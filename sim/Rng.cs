@@ -1,4 +1,4 @@
-namespace RobotChess.Sim;
+namespace IronGambit.Sim;
 
 /// <summary>Gerador próprio (SplitMix64): a sequência não depende da versão do .NET.</summary>
 public sealed class Rng(ulong seed)

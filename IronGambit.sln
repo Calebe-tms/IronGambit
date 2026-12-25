@@ -3,15 +3,15 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
 VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RobotChess", "RobotChess.csproj", "{7E5A0BFC-4E64-4FCF-AFF6-50F57F934135}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IronGambit", "IronGambit.csproj", "{7E5A0BFC-4E64-4FCF-AFF6-50F57F934135}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "sim", "sim", "{810A42C1-0309-B29B-2828-D52D429D8E2D}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RobotChess.Sim", "sim\RobotChess.Sim.csproj", "{99EC2DEE-8E86-40E4-8CB3-B0B8B0222C06}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IronGambit.Sim", "sim\IronGambit.Sim.csproj", "{99EC2DEE-8E86-40E4-8CB3-B0B8B0222C06}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RobotChess.Sim.Tests", "tests\RobotChess.Sim.Tests.csproj", "{1FEF2421-9251-4298-9B4C-EDCC9DC7C216}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IronGambit.Sim.Tests", "tests\IronGambit.Sim.Tests.csproj", "{1FEF2421-9251-4298-9B4C-EDCC9DC7C216}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

@@ -3,10 +3,10 @@
     <TargetFramework>net10.0</TargetFramework>
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <Nullable>enable</Nullable>
-    <RootNamespace>RobotChess</RootNamespace>
+    <RootNamespace>IronGambit</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="sim/**;tests/**" />
-    <ProjectReference Include="sim/RobotChess.Sim.csproj" />
+    <ProjectReference Include="sim/IronGambit.Sim.csproj" />
   </ItemGroup>
 </Project>

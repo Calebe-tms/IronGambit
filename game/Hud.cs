@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 
-namespace RobotChess;
+namespace IronGambit;
 
 /// <summary>Placar, FPS e botões de controle da batalha.</summary>
 public partial class Hud : CanvasLayer

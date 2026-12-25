@@ -1,7 +1,7 @@
 using System;
 using Godot;
 
-namespace RobotChess;
+namespace IronGambit;
 
 public struct Particle
 {

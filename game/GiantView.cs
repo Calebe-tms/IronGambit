@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 
-namespace RobotChess;
+namespace IronGambit;
 
 /// <summary>Mecha pesado com esqueleto: anda, gira o tronco para mirar e lança mísseis dos ombros.</summary>
 public partial class GiantView : Node3D, IUnitView

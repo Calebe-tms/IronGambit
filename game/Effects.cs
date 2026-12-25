@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Godot;
 
-namespace RobotChess;
+namespace IronGambit;
 
 /// <summary>Todos os efeitos de combate. Puramente visual: não afeta a simulação.</summary>
 public partial class Effects : Node3D

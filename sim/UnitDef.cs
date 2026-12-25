@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace RobotChess.Sim;
+namespace IronGambit.Sim;
 
 public sealed record UnitDef(
     string Id, string Name, float MaxHp, float Damage, float Range, float Speed,

@@ -1,6 +1,6 @@
 using Godot;
 
-namespace RobotChess;
+namespace IronGambit;
 
 /// <summary>Cor e materiais de um time.</summary>
 public sealed class TeamLook(Color color)

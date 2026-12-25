@@ -1,4 +1,4 @@
-namespace RobotChess.Sim;
+namespace IronGambit.Sim;
 
 public sealed class Unit
 {

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using Godot;
 
-namespace RobotChess;
+namespace IronGambit;
 
 /// <summary>Aparência de uma unidade no campo.</summary>
 public interface IUnitView

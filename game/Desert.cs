@@ -1,7 +1,7 @@
 using System;
 using Godot;
 
-namespace RobotChess;
+namespace IronGambit;
 
 /// <summary>Cenário decorativo: plano na área de combate, dunas e rochas em volta.</summary>
 public partial class Desert : Node3D

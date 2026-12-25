@@ -1,4 +1,4 @@
-namespace RobotChess.Sim;
+namespace IronGambit.Sim;
 
 /// <summary>Só usa + - * / e raiz quadrada, para manter a simulação determinística.</summary>
 public readonly record struct Vec2(float X, float Y)

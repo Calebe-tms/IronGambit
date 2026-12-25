@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Godot;
 
-namespace RobotChess;
+namespace IronGambit;
 
 /// <summary>Desenha todos os drones de um time em um único lote. As patas são animadas no shader.</summary>
 public partial class SwarmRenderer : MultiMeshInstance3D

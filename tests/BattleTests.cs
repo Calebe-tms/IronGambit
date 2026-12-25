@@ -1,8 +1,8 @@
-using RobotChess.Sim;
+using IronGambit.Sim;
 using Xunit;
 using Xunit.Abstractions;
 
-namespace RobotChess.Tests;
+namespace IronGambit.Tests;
 
 public class BattleTests(ITestOutputHelper output)
 {

@@ -1,6 +1,6 @@
 using Godot;
 
-namespace RobotChess;
+namespace IronGambit;
 
 /// <summary>Câmera de estratégia: WASD move, roda dá zoom, botão direito ou Q/E gira.</summary>
 public partial class RtsCamera : Camera3D

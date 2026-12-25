@@ -1,7 +1,7 @@
 using System;
 using Godot;
 
-namespace RobotChess;
+namespace IronGambit;
 
 /// <summary>Pedaços de metal que voam, quicam e ficam no chão por um tempo.</summary>
 public partial class DebrisLayer : MultiMeshInstance3D

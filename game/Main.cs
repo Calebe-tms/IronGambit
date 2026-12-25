@@ -2,9 +2,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Godot;
-using RobotChess.Sim;
+using IronGambit.Sim;
 
-namespace RobotChess;
+namespace IronGambit;
 
 /// <summary>Mostra a simulação. Não decide nada do combate.</summary>
 public partial class Main : Node3D
