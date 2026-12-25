@@ -1,0 +1,12 @@
+[
+  {
+    "id": "swarm", "name": "Enxame",
+    "maxHp": 100, "damage": 14, "range": 5, "speed": 5, "radius": 0.45,
+    "cooldownTicks": 30, "projectileSpeed": 30, "splashRadius": 0
+  },
+  {
+    "id": "giant", "name": "Gigante",
+    "maxHp": 2600, "damage": 70, "range": 14, "speed": 2, "radius": 1.6,
+    "cooldownTicks": 45, "projectileSpeed": 26, "splashRadius": 1.4
+  }
+]

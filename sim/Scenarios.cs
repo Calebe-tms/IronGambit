@@ -1,0 +1,26 @@
+namespace RobotChess.Sim;
+
+public static class Scenarios
+{
+    /// <summary>Cena de teste: 60 do enxame (time 0) contra 2 gigantes (time 1).</summary>
+    public static Battle SwarmVsGiants(IReadOnlyDictionary<string, UnitDef> defs, ulong seed)
+    {
+        var battle = new Battle(seed);
+        battle.AddGroup(defs["swarm"], 0, new Vec2(-20, 0), columns: 5, rows: 12, spacing: 1.8f);
+        battle.AddGroup(defs["giant"], 1, new Vec2(20, 0), columns: 1, rows: 2, spacing: 9f);
+        return battle;
+    }
+
+    /// <summary>Teste de carga: 104 unidades de cada lado.</summary>
+    public static Battle LargeBattle(IReadOnlyDictionary<string, UnitDef> defs, ulong seed)
+    {
+        var battle = new Battle(seed);
+        for (int team = 0; team < 2; team++)
+        {
+            float side = team == 0 ? -1 : 1;
+            battle.AddGroup(defs["swarm"], team, new Vec2(side * 21, 0), columns: 5, rows: 20, spacing: 1.9f);
+            battle.AddGroup(defs["giant"], team, new Vec2(side * 32, 0), columns: 1, rows: 4, spacing: 9f);
+        }
+        return battle;
+    }
+}

@@ -1,0 +1,256 @@
+namespace RobotChess.Sim;
+
+public sealed class Unit
+{
+    public required int Id { get; init; }
+    public required int Team { get; init; }
+    public required UnitDef Def { get; init; }
+    public Vec2 Pos { get; internal set; }
+    public Vec2 PrevPos { get; internal set; }
+    public Vec2 Facing { get; internal set; }
+    public float Hp { get; internal set; }
+    public int Cooldown { get; internal set; }
+    public Unit? Target { get; internal set; }
+    public bool Alive { get; internal set; } = true;
+    internal Vec2 Move;
+}
+
+public sealed class Projectile
+{
+    public required int Id { get; init; }
+    public required Unit Source { get; init; }
+    public required Unit Target { get; init; }
+    public Vec2 Pos { get; internal set; }
+    public Vec2 PrevPos { get; internal set; }
+    internal Vec2 Aim;
+}
+
+public enum BattleEventKind { Fired, Impact, Died }
+
+public readonly record struct BattleEvent(BattleEventKind Kind, Unit Unit, Vec2 Pos);
+
+/// <summary>Combate automático em passos fixos. Mesma entrada, mesmo resultado.</summary>
+public sealed class Battle
+{
+    public const int TicksPerSecond = 30;
+    public const float Dt = 1f / TicksPerSecond;
+    public const int MaxTicks = 120 * TicksPerSecond;
+    public const int Draw = -1;
+    private const int RetargetTicks = 10;
+
+    private readonly List<Unit> _units = [];
+    private readonly List<Projectile> _projectiles = [];
+    private readonly List<BattleEvent> _events = [];
+    private readonly Rng _rng;
+    private int _nextProjectileId;
+
+    public Battle(ulong seed) => _rng = new Rng(seed);
+
+    public IReadOnlyList<Unit> Units => _units;
+    public IReadOnlyList<Projectile> Projectiles => _projectiles;
+    /// <summary>Acontecimentos do último Step, para a parte visual.</summary>
+    public IReadOnlyList<BattleEvent> Events => _events;
+    public int Tick { get; private set; }
+    public bool Finished { get; private set; }
+    /// <summary>0 ou 1; Draw em empate ou enquanto a luta não termina.</summary>
+    public int Winner { get; private set; } = Draw;
+
+    public Unit AddUnit(UnitDef def, int team, Vec2 pos)
+    {
+        if (team is not (0 or 1)) throw new ArgumentOutOfRangeException(nameof(team));
+        if (Tick > 0) throw new InvalidOperationException("A batalha já começou.");
+        var unit = new Unit
+        {
+            Id = _units.Count, Team = team, Def = def, Pos = pos, PrevPos = pos, Hp = def.MaxHp,
+            Facing = new Vec2(team == 0 ? 1 : -1, 0),
+            Cooldown = _rng.NextInt(def.CooldownTicks), // evita salvas em uníssono
+        };
+        _units.Add(unit);
+        return unit;
+    }
+
+    /// <summary>Coloca unidades em grade, centrada em <paramref name="center"/>, com leve variação.</summary>
+    public void AddGroup(UnitDef def, int team, Vec2 center, int columns, int rows, float spacing)
+    {
+        for (int c = 0; c < columns; c++)
+            for (int r = 0; r < rows; r++)
+            {
+                float jitter = spacing * 0.15f;
+                AddUnit(def, team, center + new Vec2(
+                    (c - (columns - 1) / 2f) * spacing + _rng.Range(-jitter, jitter),
+                    (r - (rows - 1) / 2f) * spacing + _rng.Range(-jitter, jitter)));
+            }
+    }
+
+    public void Step()
+    {
+        if (Finished) return;
+        _events.Clear();
+        Tick++;
+        foreach (var u in _units)
+        {
+            u.PrevPos = u.Pos;
+            u.Move = default;
+        }
+        foreach (var u in _units)
+            if (u.Alive) Act(u);
+        Separate();
+        foreach (var u in _units)
+            if (u.Alive) u.Pos += u.Move;
+        StepProjectiles();
+        ResolveDeaths();
+        CheckEnd();
+    }
+
+    private void Act(Unit u)
+    {
+        if (u.Cooldown > 0) u.Cooldown--;
+        if (u.Target is not { Alive: true } || (Tick + u.Id) % RetargetTicks == 0)
+            u.Target = NearestEnemy(u);
+        if (u.Target is not { } target) return;
+
+        Vec2 delta = target.Pos - u.Pos;
+        float dist = delta.Length;
+        if (dist > 0.0001f) u.Facing = delta * (1f / dist);
+
+        float gap = dist - u.Def.Radius - target.Def.Radius;
+        // Atira assim que alcança, mas só para com folga: no limite exato, um empurrão impediria o tiro.
+        float stopAt = u.Def.Range * 0.95f;
+        if (gap > stopAt) u.Move = u.Facing * MathF.Min(u.Def.Speed * Dt, gap - stopAt);
+        if (gap <= u.Def.Range && u.Cooldown == 0)
+        {
+            u.Cooldown = u.Def.CooldownTicks;
+            Vec2 muzzle = u.Pos + u.Facing * u.Def.Radius;
+            _projectiles.Add(new Projectile
+            {
+                Id = _nextProjectileId++, Source = u, Target = target,
+                Pos = muzzle, PrevPos = muzzle, Aim = target.Pos,
+            });
+            _events.Add(new BattleEvent(BattleEventKind.Fired, u, muzzle));
+        }
+    }
+
+    private Unit? NearestEnemy(Unit u)
+    {
+        Unit? best = null;
+        float bestDist = float.MaxValue;
+        foreach (var other in _units)
+        {
+            if (!other.Alive || other.Team == u.Team) continue;
+            float d = (other.Pos - u.Pos).LengthSquared;
+            if (d < bestDist) { bestDist = d; best = other; }
+        }
+        return best;
+    }
+
+    /// <summary>Afasta unidades sobrepostas; a mais larga cede menos.</summary>
+    private void Separate()
+    {
+        for (int i = 0; i < _units.Count; i++)
+        {
+            var a = _units[i];
+            if (!a.Alive) continue;
+            for (int j = i + 1; j < _units.Count; j++)
+            {
+                var b = _units[j];
+                if (!b.Alive) continue;
+                Vec2 delta = b.Pos - a.Pos;
+                float min = a.Def.Radius + b.Def.Radius;
+                float distSq = delta.LengthSquared;
+                if (distSq >= min * min) continue;
+                float dist = MathF.Sqrt(distSq);
+                Vec2 dir = dist > 0.0001f ? delta * (1f / dist) : new Vec2(0, 1);
+                float massA = a.Def.Radius * a.Def.Radius, massB = b.Def.Radius * b.Def.Radius;
+                Vec2 push = dir * ((min - dist) * 0.5f / (massA + massB));
+                a.Move -= push * massB;
+                b.Move += push * massA;
+            }
+        }
+    }
+
+    private void StepProjectiles()
+    {
+        for (int i = _projectiles.Count - 1; i >= 0; i--)
+        {
+            var p = _projectiles[i];
+            p.PrevPos = p.Pos;
+            if (p.Target.Alive) p.Aim = p.Target.Pos;
+            Vec2 delta = p.Aim - p.Pos;
+            float dist = delta.Length;
+            float step = p.Source.Def.ProjectileSpeed * Dt;
+            if (dist > step)
+            {
+                p.Pos += delta * (step / dist);
+                continue;
+            }
+            p.Pos = p.Aim;
+            Impact(p);
+            _projectiles.RemoveAt(i);
+        }
+    }
+
+    private void Impact(Projectile p)
+    {
+        var def = p.Source.Def;
+        _events.Add(new BattleEvent(BattleEventKind.Impact, p.Source, p.Pos));
+        if (def.SplashRadius <= 0)
+        {
+            if (p.Target.Alive) p.Target.Hp -= def.Damage;
+            return;
+        }
+        foreach (var u in _units)
+        {
+            if (!u.Alive || u.Team == p.Source.Team) continue;
+            float reach = def.SplashRadius + u.Def.Radius;
+            if ((u.Pos - p.Pos).LengthSquared <= reach * reach) u.Hp -= def.Damage;
+        }
+    }
+
+    private void ResolveDeaths()
+    {
+        foreach (var u in _units)
+        {
+            if (!u.Alive || u.Hp > 0) continue;
+            u.Alive = false;
+            _events.Add(new BattleEvent(BattleEventKind.Died, u, u.Pos));
+        }
+    }
+
+    private void CheckEnd()
+    {
+        int a = AliveCount(0), b = AliveCount(1);
+        if (a > 0 && b > 0 && Tick < MaxTicks) return;
+        Finished = true;
+        Winner = a > 0 && b == 0 ? 0 : b > 0 && a == 0 ? 1 : Draw;
+    }
+
+    public int AliveCount(int team)
+    {
+        int n = 0;
+        foreach (var u in _units)
+            if (u.Alive && u.Team == team) n++;
+        return n;
+    }
+
+    /// <summary>Impressão digital do estado (FNV-1a), para comparar simulações.</summary>
+    public ulong StateHash()
+    {
+        ulong h = 14695981039346656037UL;
+        void Mix(int v) { h = (h ^ (uint)v) * 1099511628211UL; }
+        Mix(Tick);
+        foreach (var u in _units)
+        {
+            Mix(BitConverter.SingleToInt32Bits(u.Pos.X));
+            Mix(BitConverter.SingleToInt32Bits(u.Pos.Y));
+            Mix(BitConverter.SingleToInt32Bits(u.Hp));
+            Mix(u.Cooldown);
+        }
+        foreach (var p in _projectiles)
+        {
+            Mix(p.Id);
+            Mix(BitConverter.SingleToInt32Bits(p.Pos.X));
+            Mix(BitConverter.SingleToInt32Bits(p.Pos.Y));
+        }
+        return h;
+    }
+}
