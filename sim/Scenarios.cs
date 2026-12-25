@@ -11,6 +11,16 @@ public static class Scenarios
         return battle;
     }
 
+    /// <summary>Aranhas (time 0) contra um exército misto (time 1).</summary>
+    public static Battle SpidersVsMixed(IReadOnlyDictionary<string, UnitDef> defs, ulong seed)
+    {
+        var battle = new Battle(seed);
+        battle.AddGroup(defs["spider"], 0, new Vec2(-20, 0), columns: 1, rows: 5, spacing: 5.8f);
+        battle.AddGroup(defs["swarm"], 1, new Vec2(18, 0), columns: 3, rows: 15, spacing: 1.8f);
+        battle.AddGroup(defs["giant"], 1, new Vec2(26, 0), columns: 1, rows: 1, spacing: 9f);
+        return battle;
+    }
+
     /// <summary>Teste de carga: 104 unidades de cada lado.</summary>
     public static Battle LargeBattle(IReadOnlyDictionary<string, UnitDef> defs, ulong seed)
     {

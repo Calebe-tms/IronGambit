@@ -1,5 +1,5 @@
+using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using Godot;
 using IronGambit.Sim;
@@ -9,8 +9,17 @@ namespace IronGambit;
 /// <summary>Mostra a simulação. Não decide nada do combate.</summary>
 public partial class Main : Node3D
 {
-    private static readonly Color[] TeamColors = [new("2f74e6"), new("cc3a20")];
-    private static readonly string[] TeamNames = ["Azul", "Vermelho"];
+    public static readonly Color[] TeamColors = [new("2f74e6"), new("cc3a20")];
+    public static readonly string[] TeamNames = ["Azul", "Vermelho"];
+
+    private sealed record Scene(string Name, Func<IReadOnlyDictionary<string, UnitDef>, ulong, Battle> Create);
+
+    private static readonly Scene[] Scenes =
+    [
+        new("Batalha pequena", Scenarios.SwarmVsGiants),
+        new("Batalha das aranhas", Scenarios.SpidersVsMixed),
+        new("Batalha grande", Scenarios.LargeBattle),
+    ];
 
     private sealed record Shot(Projectile Projectile, MeshInstance3D Node, Vector3 Muzzle)
     {
@@ -19,7 +28,7 @@ public partial class Main : Node3D
         public float TrailLeft { get; set; }
     }
 
-    private sealed class Dying { public required GiantView Mech; public required Color Team; public float Age, NextBurst; }
+    private sealed class Dying { public required IHeavyView Mech; public required Color Team; public float Age, NextBurst; }
 
     private readonly TeamLook[] _teams = [new(TeamColors[0]), new(TeamColors[1])];
     private readonly BoxMesh _tracerMesh = new() { Size = new Vector3(0.07f, 0.07f, 1.1f) };
@@ -35,35 +44,47 @@ public partial class Main : Node3D
     private Battle _battle = null!;
     private Node3D _world = null!;
     private readonly Hud _hud = new();
+    private Lab _lab = null!;
+    private readonly ResultPanel _result = new();
+    private float _sinceEnd;
     private float _speed = 1, _speedBeforePause = 1;
-    private bool _large;
+    private int _scene = Scenes.Length - 1; // a primeira depois do laboratório é a 0
     private ulong _seed = 1;
     private double _accumulator;
 
-    // Verificação automática: godot -- --capture=PASTA [--view=giro,inclinação,distância,x,z] [--every=segundos] [--seed=N] [--large] [--stop=segundos]
-    private string? _captureDir;
-    private double _worstFrame, _clock, _endClock, _nextCapture, _captureEvery = 3, _stopAfter = double.MaxValue;
+    // Além das opções de Automation: [--small|--spiders|--large] [--seed=N] [--view=giro,inclinação,distância,x,z]. Sem escolher batalha, abre o laboratório.
 
     public override void _Ready()
     {
         _defs = UnitDef.ParseAll(FileAccess.GetFileAsString("res://data/units.json"));
-        _large = OS.GetCmdlineUserArgs().Contains("--large");
         BuildEnvironment();
-        _captureDir = Argument("--capture=");
-        if (_captureDir != null) GetWindow().Unfocusable = true; // não rouba o teclado de quem está usando o PC
-        if (Argument("--view=") is { } view)
+        int scene = Array.FindIndex(["--small", "--spiders", "--large"], OS.GetCmdlineUserArgs().Contains);
+        if (scene >= 0) _scene = scene;
+        else
         {
-            float[] v = [.. view.Split(',').Select(s => float.Parse(s, CultureInfo.InvariantCulture))];
+            _lab.Show(true, true);
+            _camera.ShowLab();
+        }
+        if (Automation.Argument("--view=") is { } view)
+        {
+            float[] v = Automation.Numbers(view);
             _camera.SetView(v[0], v[1], v[2], new Vector3(v[3], 0, v[4]));
         }
-        if (Argument("--every=") is { } every) _captureEvery = double.Parse(every, CultureInfo.InvariantCulture);
-        if (Argument("--stop=") is { } stop) _stopAfter = double.Parse(stop, CultureInfo.InvariantCulture);
-        if (Argument("--seed=") is { } seed) _seed = ulong.Parse(seed);
+        if (Automation.Argument("--seed=") is { } seed) _seed = ulong.Parse(seed);
         StartBattle();
+        if (Automation.Running && GetParent() is Window)
+            AddChild(new Automation(() => _battle.Finished, () => $"vencedor={_battle.Winner} ticks={_battle.Tick} hash={_battle.StateHash():x16}"));
     }
 
-    private static string? Argument(string prefix) =>
-        OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith(prefix))?[prefix.Length..];
+    /// <summary>Monta uma luta no laboratório e já começa.</summary>
+    public void Simulate(IEnumerable<Lab.Placement> placements)
+    {
+        _lab.Fill(placements);
+        _lab.Show(true, false);
+        _camera.ShowLab();
+        SetSpeed(1);
+        StartBattle();
+    }
 
     private void BuildEnvironment()
     {
@@ -97,8 +118,15 @@ public partial class Main : Node3D
         _hud.SpeedChosen += SetSpeed;
         _hud.Repeat += StartBattle;
         _hud.Next += NextBattle;
-        _hud.SizeToggled += ToggleSize;
-        _hud.ShowSize(_large);
+        _hud.SceneToggled += NextScene;
+        _hud.LabChosen += OpenLab;
+        AddChild(_result);
+        _result.AgainPressed += NextBattle; // outra semente: a mesma daria a mesma luta
+        _result.BuildPressed += OpenLab;
+        AddChild(_lab = new Lab(_defs.Values, TeamColors, TeamNames));
+        _lab.Added += p => AddUnit(p);
+        _lab.Removed += StartBattle;
+        _lab.FightPressed += ToggleLabFight;
         SetSpeed(1);
     }
 
@@ -111,16 +139,41 @@ public partial class Main : Node3D
         _dying.Clear();
         _effects.Clear();
         _accumulator = 0;
+        _sinceEnd = 0;
+        _result.Visible = false;
         _world = new Node3D();
         AddChild(_world);
-        _battle = _large ? Scenarios.LargeBattle(_defs, _seed) : Scenarios.SwarmVsGiants(_defs, _seed);
+        _battle = _lab.Active ? new Battle(_seed) : Scenes[_scene].Create(_defs, _seed);
+        _hud.ShowNextScene(Scenes[(_scene + 1) % Scenes.Length].Name);
         for (int t = 0; t < 2; t++)
         {
-            int count = _battle.Units.Count(u => u.Team == t && u.Def.Id == "swarm");
+            int count = _lab.Active ? Lab.MaxPerTeam : _battle.Units.Count(u => u.Team == t && u.Def.Id == "swarm");
             _swarms[t] = count > 0 ? new SwarmRenderer(_teams[t], count) : null;
             if (_swarms[t] is { } swarm) _world.AddChild(swarm);
         }
         foreach (var u in _battle.Units) _views[u.Id] = CreateView(u);
+        if (_lab.Active)
+            foreach (var p in _lab.Placed) AddUnit(p);
+    }
+
+    private void AddUnit(Lab.Placement p)
+    {
+        var unit = _battle.AddUnit(p.Def, p.Team, p.Pos);
+        _views[unit.Id] = CreateView(unit);
+    }
+
+    private void OpenLab()
+    {
+        if (!_lab.Active) _camera.ShowLab();
+        _lab.Show(true, true);
+        StartBattle();
+    }
+
+    private void ToggleLabFight()
+    {
+        if (!_lab.Active || _lab.Editing && !_lab.CanFight) return;
+        _lab.Show(true, !_lab.Editing);
+        StartBattle();
     }
 
     private IUnitView CreateView(Unit u)
@@ -133,6 +186,10 @@ public partial class Main : Node3D
                 var giant = new GiantView(_teams[u.Team], Ground(u.Pos), Ground(u.Facing));
                 _world.AddChild(giant);
                 return giant;
+            case "spider":
+                var spider = new SpiderView(_teams[u.Team], Ground(u.Pos), Ground(u.Facing));
+                _world.AddChild(spider);
+                return spider;
             default:
                 throw new KeyNotFoundException($"Unidade sem modelo: {u.Def.Id}");
         }
@@ -142,14 +199,15 @@ public partial class Main : Node3D
     {
         // Limite evita que um travamento gere uma avalanche de passos.
         float realDt = (float)Mathf.Min(delta, 0.25), dt = realDt * _speed;
-        _accumulator += dt;
+        if (!_lab.Editing) _accumulator += dt;
         while (_accumulator >= Battle.Dt)
         {
             _accumulator -= Battle.Dt;
             _battle.Step();
         }
         Draw(_battle.Finished ? 1f : (float)(_accumulator / Battle.Dt), dt);
-        if (_captureDir != null) Capture(realDt);
+        // Deixa a última explosão aparecer antes do resumo.
+        if (_battle.Finished && !_result.Visible && (_sinceEnd += realDt) > 1.5f) _result.Display(_battle, _lab.Active);
     }
 
     private void Draw(float alpha, float dt)
@@ -164,24 +222,28 @@ public partial class Main : Node3D
             }
             Vector3 velocity = _battle.Finished ? Vector3.Zero : Ground(u.Pos - u.PrevPos) / Battle.Dt;
             mech.Animate(Ground(u.PrevPos).Lerp(Ground(u.Pos), alpha), velocity, Ground(u.Facing), dt);
-            foreach (var foot in mech.Footfalls) _effects.FootDust(foot);
+            foreach (var foot in mech.Footfalls) _effects.FootDust(foot, mech.StepWeight);
         }
         foreach (var swarm in _swarms) swarm?.Flush();
         DrawShots(alpha);
         DrawDying(dt);
 
-        string result = !_battle.Finished ? ""
-            : _battle.Winner == Battle.Draw ? "\nEmpate" : $"\n{TeamNames[_battle.Winner]} venceu";
-        _hud.ShowStatus($"Azul {_battle.AliveCount(0)}  x  {_battle.AliveCount(1)} Vermelho   {_battle.Tick * Battle.Dt:F1}s{result}"
-            + "\n[WASD] mover  [Roda] zoom  [Botão direito ou Q/E] girar");
+        if (_lab.Editing)
+        {
+            _hud.ShowStatus($"Laboratório   Azul {_lab.Count(0)}  x  {_lab.Count(1)} Vermelho"
+                + "\n[Clique] adicionar  [Arrastar] fileira\n[WASD] mover  [Roda] zoom  [Botão direito] girar");
+            return;
+        }
+        _hud.ShowStatus($"Azul {_battle.AliveCount(0)}  x  {_battle.AliveCount(1)} Vermelho   {_battle.Tick * Battle.Dt:F1}s"
+            + "\n[WASD] mover  [Roda] zoom  [Botão direito] girar");
     }
 
     private void StartDeath(Unit u, IUnitView view)
     {
-        if (view is GiantView giant)
+        if (view is IHeavyView heavy)
         {
-            giant.StartFall();
-            _dying.Add(new Dying { Mech = giant, Team = _teams[u.Team].Color });
+            heavy.StartFall();
+            _dying.Add(new Dying { Mech = heavy, Team = _teams[u.Team].Color });
             return;
         }
         view.Hide();
@@ -278,12 +340,14 @@ public partial class Main : Node3D
 
     public override void _UnhandledKeyInput(InputEvent e)
     {
-        if (_captureDir != null || e is not InputEventKey { Pressed: true, Echo: false } key) return;
+        if (Automation.Running || e is not InputEventKey { Pressed: true, Echo: false } key) return;
         switch (key.Keycode)
         {
             case Key.R: StartBattle(); break;
             case Key.N: NextBattle(); break;
-            case Key.T: ToggleSize(); break;
+            case Key.T: NextScene(); break;
+            case Key.L: OpenLab(); break;
+            case Key.Enter or Key.KpEnter: ToggleLabFight(); break;
             case Key.Space: SetSpeed(0); break;
             case Key.Key1: SetSpeed(1); break;
             case Key.Key2: SetSpeed(2); break;
@@ -306,28 +370,11 @@ public partial class Main : Node3D
         StartBattle();
     }
 
-    private void ToggleSize()
+    private void NextScene()
     {
-        _large = !_large;
-        _hud.ShowSize(_large);
+        if (_lab.Active) _camera.ShowBattle();
+        _lab.Show(false, false);
+        _scene = (_scene + 1) % Scenes.Length;
         StartBattle();
-    }
-
-    /// <summary>Salva imagens em intervalos e fecha 3 s após o fim, para incluir as últimas explosões.</summary>
-    private async void Capture(float dt)
-    {
-        _clock += dt;
-        if (_clock > 1 && _clock - dt > 1) _worstFrame = Mathf.Max(_worstFrame, dt);
-        if (_battle.Finished) _endClock += dt;
-        bool last = _endClock > 3 || _clock > _stopAfter;
-        if (_clock < _nextCapture && !last) return;
-        _nextCapture = _clock + _captureEvery;
-        string file = $"{_captureDir}/{(int)(_clock * 100):D5}.png";
-        if (last) _captureDir = null;
-        await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
-        GetViewport().GetTexture().GetImage().SavePng(file);
-        if (!last) return;
-        GD.Print($"pior quadro {_worstFrame * 1000:F1} ms\nFIM vencedor={_battle.Winner} ticks={_battle.Tick} hash={_battle.StateHash():x16}");
-        GetTree().Quit();
     }
 }

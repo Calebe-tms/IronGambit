@@ -11,11 +11,24 @@ public interface IUnitView
     float CenterHeight { get; }
     /// <summary>Pontos onde pés pesados tocaram o chão neste quadro.</summary>
     IEnumerable<Vector3> Footfalls { get; }
+    /// <summary>Força da poeira e do tremor de cada passo; 1 é o gigante.</summary>
+    float StepWeight => 1;
 
     void Animate(Vector3 position, Vector3 velocity, Vector3 facing, float dt);
     /// <summary>Dispara e devolve a posição da boca da arma no mundo.</summary>
     Vector3 Fire();
     void Hide();
+}
+
+/// <summary>Unidade grande: desaba e deixa a carcaça no campo.</summary>
+public interface IHeavyView : IUnitView
+{
+    /// <summary>Duração da queda, em segundos.</summary>
+    float FallTime { get; }
+    void StartFall();
+    void AdvanceFall(float dt);
+    /// <summary>Deixa a carcaça queimada no campo.</summary>
+    void BecomeWreck();
 }
 
 public static class Motion

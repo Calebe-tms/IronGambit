@@ -8,5 +8,10 @@
     "id": "giant", "name": "Gigante",
     "maxHp": 2600, "damage": 70, "range": 14, "speed": 2, "radius": 1.6,
     "cooldownTicks": 45, "projectileSpeed": 26, "splashRadius": 1.4
+  },
+  {
+    "id": "spider", "name": "Aranha",
+    "maxHp": 1100, "damage": 30, "range": 9, "speed": 3.2, "radius": 1.5,
+    "cooldownTicks": 10, "projectileSpeed": 40, "splashRadius": 0
   }
 ]

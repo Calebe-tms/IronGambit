@@ -11,6 +11,19 @@ public sealed class TeamLook(Color color)
     /// <summary>Mísseis dos gigantes.</summary>
     public StandardMaterial3D Shell { get; } = Emissive(new Color("ff8a35"), 5);
 
+    /// <summary>Pintura das aranhas.</summary>
+    public ShaderMaterial Spider { get; } = SpiderPaint(color);
+
+    private static ShaderMaterial SpiderPaint(Color color)
+    {
+        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://game/spider.gdshader") };
+        material.SetShaderParameter("team", color);
+        material.SetShaderParameter("albedo_map", GD.Load<Texture2D>("res://assets/polyhaven/green_metal_rust_diffuse.jpg"));
+        material.SetShaderParameter("normal_map", GD.Load<Texture2D>("res://assets/polyhaven/green_metal_rust_nor_gl.jpg"));
+        material.SetShaderParameter("arm_map", GD.Load<Texture2D>("res://assets/polyhaven/green_metal_rust_arm.jpg"));
+        return material;
+    }
+
     private static StandardMaterial3D Emissive(Color color, float energy) => new()
     {
         AlbedoColor = Colors.Black, EmissionEnabled = true, Emission = color, EmissionEnergyMultiplier = energy,

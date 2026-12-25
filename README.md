@@ -18,6 +18,9 @@ godot --path .
 
 Na primeira vez, abra o projeto no editor (`godot --editor --path .`) para importar as texturas.
 
+O jogo abre no laboratório: escolha o robô e o time, clique no chão para adicionar e aperte Enter para lutar.
+A tecla T passa pelas batalhas prontas e L volta ao laboratório.
+
 ## Testes
 
 ```powershell
@@ -31,6 +34,16 @@ Ajuste em `export_presets.cfg` o caminho dos modelos de exportação do Godot (`
 ```powershell
 godot --headless --path . --export-release Windows build/IronGambit/IronGambit.exe
 ```
+
+### IronGambit Lab
+
+Exposição dos robôs em 3D e arena para montar batalhas, em um executável próprio:
+
+```powershell
+godot --headless --path . --export-release Lab "build/IronGambitLab/IronGambit Lab.exe"
+```
+
+Sem exportar: `godot --path . res://game/LabApp.tscn`.
 
 ## Organização
 

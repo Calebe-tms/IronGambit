@@ -18,14 +18,14 @@ public partial class Effects : Node3D
     public float Speed { get; set; } = 1;
 
     private readonly Random _random = new(1);
-    private readonly RtsCamera _camera;
+    private readonly Camera3D _camera;
     private readonly ParticleLayer _scorch, _smoke, _fire, _sparks;
     private readonly DebrisLayer _debris = new();
     private readonly List<Smolder> _smolders = [];
     private readonly Flash[] _flashes = new Flash[8];
     private int _nextFlash;
 
-    public Effects(RtsCamera camera)
+    public Effects(Camera3D camera)
     {
         _camera = camera;
         var puff = PuffTexture();
@@ -85,7 +85,7 @@ public partial class Effects : Node3D
         for (int i = 0; i < 9; i++) Spark(position, direction * Range(6, 16) + Scatter(3), 0.07f, Range(0.1f, 0.25f));
         for (int i = 0; i < 6; i++)
             Smoke(position, direction * Range(1, 6) + Scatter(1), 0.4f, 1.6f, Range(0.5f, 1.0f), new Color(0.45f, 0.4f, 0.35f), 0.35f, 2.5f);
-        _camera.Shake(0.10f, position);
+        (_camera as RtsCamera)?.Shake(0.10f, position);
     }
 
     public void ShellTrail(Vector3 position)
@@ -102,14 +102,15 @@ public partial class Effects : Node3D
 
     public void ShellHit(Vector3 position) => Explosion(position, 1.5f, 0.22f);
 
-    public void FootDust(Vector3 position)
+    public void FootDust(Vector3 position, float weight)
     {
-        for (int i = 0; i < 9; i++)
+        float size = Mathf.Sqrt(weight);
+        for (int i = 0; i < Mathf.CeilToInt(9 * weight); i++)
         {
             Vector3 dir = Flat(Range(0, Mathf.Tau));
-            Smoke(position + dir * 0.5f + Vector3.Up * 0.15f, dir * Range(1.2f, 2.6f) + Vector3.Up * 0.4f, 0.45f, 1.5f, Range(0.6f, 1.1f), Sand, 0.4f, 2.5f);
+            Smoke(position + dir * 0.5f * size + Vector3.Up * 0.15f, dir * Range(1.2f, 2.6f) * size + Vector3.Up * 0.4f, 0.45f * size, 1.5f * size, Range(0.6f, 1.1f), Sand, 0.4f, 2.5f);
         }
-        _camera.Shake(0.05f, position);
+        (_camera as RtsCamera)?.Shake(0.05f * weight * weight, position);
     }
 
     public void SmallDeath(Vector3 position, Color team)
@@ -160,7 +161,7 @@ public partial class Effects : Node3D
             Spark(position, dir * Range(5, 13) * Mathf.Sqrt(size), 0.05f + size * 0.012f, Range(0.25f, 0.7f));
         }
         if (position.Y < size) Scorch(position, size * 1.9f);
-        if (shake > 0) _camera.Shake(shake, position);
+        if (shake > 0) (_camera as RtsCamera)?.Shake(shake, position);
     }
 
     private void Debris(Vector3 position, int count, float min, float max, float speed, Color team)

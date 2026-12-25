@@ -12,8 +12,8 @@ public partial class Hud : CanvasLayer
     private readonly Dictionary<float, Button> _speeds = [];
 
     public event Action<float>? SpeedChosen;
-    public event Action? Repeat, Next, SizeToggled;
-    private readonly Button _size;
+    public event Action? Repeat, Next, SceneToggled, LabChosen;
+    private readonly Button _scene;
 
     public Hud()
     {
@@ -44,7 +44,8 @@ public partial class Hud : CanvasLayer
         }
         AddButton("Repetir [R]", () => Repeat?.Invoke());
         AddButton("Nova batalha [N]", () => Next?.Invoke());
-        _size = AddButton("", () => SizeToggled?.Invoke());
+        AddButton("Laboratório [L]", () => LabChosen?.Invoke());
+        _scene = AddButton("", () => SceneToggled?.Invoke());
     }
 
     public void ShowSpeed(float speed)
@@ -52,7 +53,8 @@ public partial class Hud : CanvasLayer
         foreach (var (value, button) in _speeds) button.SetPressedNoSignal(value == speed);
     }
 
-    public void ShowSize(bool large) => _size.Text = large ? "Batalha pequena [T]" : "Batalha grande [T]";
+    /// <summary>Nome da batalha que o botão vai abrir.</summary>
+    public void ShowNextScene(string name) => _scene.Text = $"{name} [T]";
 
     public void ShowStatus(string text)
     {

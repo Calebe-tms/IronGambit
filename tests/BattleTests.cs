@@ -46,17 +46,20 @@ public class BattleTests(ITestOutputHelper output)
         Assert.NotEqual(Run(Scenarios.SwarmVsGiants(Defs, 1)).StateHash(),
                         Run(Scenarios.SwarmVsGiants(Defs, 2)).StateHash());
 
-    [Fact]
-    public void ScenarioEndsWithAWinnerInReasonableTime()
+    public static TheoryData<string, float> Contested => new() { { "SwarmVsGiants", 35 }, { "SpidersVsMixed", 45 } };
+
+    [Theory]
+    [MemberData(nameof(Contested))]
+    public void ScenarioEndsWithAWinnerInReasonableTime(string scenario, float maxSeconds)
     {
         var wins = new int[2];
         for (ulong seed = 1; seed <= 20; seed++)
         {
-            var b = Run(Scenarios.SwarmVsGiants(Defs, seed));
+            var b = Run(scenario == "SwarmVsGiants" ? Scenarios.SwarmVsGiants(Defs, seed) : Scenarios.SpidersVsMixed(Defs, seed));
             float seconds = b.Tick * Battle.Dt;
             output.WriteLine($"seed {seed}: time {b.Winner}, {seconds:F1}s, vivos {b.AliveCount(0)} x {b.AliveCount(1)}");
             Assert.NotEqual(Battle.Draw, b.Winner);
-            Assert.InRange(seconds, 12, 35);
+            Assert.InRange(seconds, 12, maxSeconds);
             wins[b.Winner]++;
         }
         // A cena deve ser disputada: os dois lados precisam poder vencer.

@@ -5,7 +5,7 @@ using Godot;
 namespace IronGambit;
 
 /// <summary>Mecha pesado com esqueleto: anda, gira o tronco para mirar e lança mísseis dos ombros.</summary>
-public partial class GiantView : Node3D, IUnitView
+public partial class GiantView : Node3D, IHeavyView
 {
     private const float ModelScale = 0.32f;
     private const string Idle = "a4IdlePose", Walk = "a5WalkCycle", Fall = "b2DeathFallDown1";
@@ -26,7 +26,6 @@ public partial class GiantView : Node3D, IUnitView
 
     public float CenterHeight => 3.1f;
     public IEnumerable<Vector3> Footfalls => _footfalls;
-    /// <summary>Duração da queda, em segundos.</summary>
     public float FallTime { get; }
 
     public GiantView(TeamLook look, Vector3 position, Vector3 facing)
@@ -128,7 +127,6 @@ public partial class GiantView : Node3D, IUnitView
 
     public void AdvanceFall(float dt) => _player.Advance(dt);
 
-    /// <summary>Deixa a carcaça queimada no campo.</summary>
     public void BecomeWreck()
     {
         foreach (var material in _materials) material.SetShaderParameter("burn", 1);

@@ -1,0 +1,89 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Godot;
+
+namespace IronGambit;
+
+/// <summary>
+/// Verificação automática: salva imagens da tela, clica sozinho e fecha.
+/// godot [cena] -- --capture=PASTA [--every=segundos] [--stop=segundos] [--clicks=x,y;x,y,x2,y2;...]
+/// Um clique a cada 0,4 s; com quatro números, arrasta; com três (x,y,n), gira a roda n vezes (negativo afasta).
+/// </summary>
+public partial class Automation : Node
+{
+    private readonly Func<bool> _finished;
+    private readonly Func<string> _summary;
+    private readonly string _dir = Argument("--capture=") ?? "";
+    private readonly double _every = Number("--every=") ?? 3, _stopAfter = Number("--stop=") ?? double.MaxValue;
+    private readonly Queue<float[]> _clicks = [];
+    private double _worstFrame, _clock, _endClock, _nextCapture;
+    private bool _closing;
+
+    /// <summary>O jogo está sendo verificado; o teclado de quem usa o PC não deve interferir.</summary>
+    public static bool Running { get; } = Argument("--capture=") != null;
+
+    /// <summary>Fecha 3 s depois de <paramref name="finished"/>, para incluir as últimas explosões.</summary>
+    public Automation(Func<bool> finished, Func<string> summary)
+    {
+        (_finished, _summary) = (finished, summary);
+        foreach (string click in Argument("--clicks=")?.Split(';') ?? [])
+        {
+            float[] p = Numbers(click);
+            _clicks.Enqueue(p);
+        }
+    }
+
+    public static string? Argument(string prefix) =>
+        OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith(prefix))?[prefix.Length..];
+
+    public static float[] Numbers(string list) => [.. list.Split(',').Select(s => float.Parse(s, CultureInfo.InvariantCulture))];
+
+    private static double? Number(string prefix) => Argument(prefix) is { } text ? Numbers(text)[0] : null;
+
+    public override void _Ready() => GetWindow().Unfocusable = true;
+
+    public override void _Process(double delta)
+    {
+        if (_closing) return;
+        float dt = (float)Mathf.Min(delta, 0.25);
+        if (_clicks.Count > 0 && _clock > 0.5 && (int)(_clock / 0.4) != (int)((_clock + dt) / 0.4)) Click(_clicks.Dequeue());
+        _clock += dt;
+        if (_clock > 1 && _clock - dt > 1) _worstFrame = Mathf.Max(_worstFrame, dt);
+        if (_finished()) _endClock += dt;
+        _closing = _endClock > 3 || _clock > _stopAfter;
+        if (_clock >= _nextCapture || _closing) Capture(_closing);
+    }
+
+    private async void Capture(bool last)
+    {
+        _nextCapture = _clock + _every;
+        string file = $"{_dir}/{(int)(_clock * 100):D5}.png";
+        await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        GetViewport().GetTexture().GetImage().SavePng(file);
+        if (!last) return;
+        GD.Print($"pior quadro {_worstFrame * 1000:F1} ms\nFIM {_summary()}");
+        GetTree().Quit();
+    }
+
+    private void Click(float[] p)
+    {
+        Vector2[] path = [new(p[0], p[1]), p.Length == 4 ? new(p[2], p[3]) : new(p[0], p[1])];
+        if (p.Length == 3)
+        {
+            for (int i = 0; i < Mathf.Abs(p[2]); i++) Press(path[0], true, p[2] > 0 ? MouseButton.WheelUp : MouseButton.WheelDown);
+            return;
+        }
+        Move(path[0], 0);
+        Press(path[0], true);
+        for (int i = 1; i <= 20 && path[0] != path[1]; i++)
+            Move(path[0].Lerp(path[1], i / 20f), MouseButtonMask.Left, (path[1] - path[0]) / 20);
+        Press(path[1], false);
+
+        void Move(Vector2 at, MouseButtonMask held, Vector2 step = default) =>
+            GetViewport().PushInput(new InputEventMouseMotion { Position = at, GlobalPosition = at, Relative = step, ButtonMask = held }, true);
+        void Press(Vector2 at, bool pressed, MouseButton button = MouseButton.Left) =>
+            GetViewport().PushInput(new InputEventMouseButton { Position = at, GlobalPosition = at, ButtonIndex = button, Pressed = pressed }, true);
+    }
+}
