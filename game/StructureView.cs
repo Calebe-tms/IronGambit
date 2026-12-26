@@ -26,6 +26,12 @@ public partial class StructureView : Node3D, IHeavyView
         float yaw = Motion.Yaw(BattleView.Ground(unit.Facing));
         AddChild(_rise);
         Part(_rise, _model.Body, look.Structure).Rotation = new Vector3(0, yaw, 0);
+        foreach (var (mesh, material) in _model.Masonry)
+        {
+            var part = Part(_rise, mesh, material);
+            part.SetMeta("masonry", true);
+            part.Rotation = new Vector3(0, yaw, 0);
+        }
         if (_model.Turret != null)
         {
             _rise.AddChild(_turret);
@@ -81,6 +87,11 @@ public partial class StructureView : Node3D, IHeavyView
 
     public void BecomeWreck()
     {
-        foreach (var part in _parts) part.SetInstanceShaderParameter("burn", 1f);
+        var charred = new StandardMaterial3D { AlbedoColor = new Color("1b1815"), Roughness = 1 };
+        foreach (var part in _parts)
+        {
+            if (part.MaterialOverride is ShaderMaterial) part.SetInstanceShaderParameter("burn", 1f);
+            if (part.HasMeta("masonry")) part.MaterialOverride = charred;
+        }
     }
 }

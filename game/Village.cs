@@ -24,12 +24,25 @@ public partial class Village : Node3D
 
     /// <summary>Quarteirões, igrejas e postes em volta do mapa.</summary>
     public bool Surroundings { get; init; } = true;
+    /// <summary>Materiais gastos, com sujeira e musgo, iguais aos da base.</summary>
+    public bool Weathered { get; init; }
 
     public override void _Ready()
     {
         if (_map is null) BuildSquare();
         else BuildTown(_map);
 
+        if (Weathered)
+        {
+            Add(_metal, Fortress.Masonry("green_metal_rust", new Color("4a4a46"), 0.5f, Vector2.Zero, 0, metal: 0.6f));
+            Add(_sacks, Fortress.Masonry("gravelly_sand", new Color("8d8467"), 0.9f, Vector2.Zero, 0));
+            Add(_stone, Fortress.Masonry("rock_face_03", new Color("7d7a6f"), 0.32f, new Vector2(0.9f, 0.45f), 0.6f));
+            Add(_plaster, Fortress.Masonry("gravelly_sand", new Color("9d9684"), 0.3f, Vector2.Zero, 0));
+            Add(_roof, Fortress.Masonry("rock_boulder_dry", new Color("525a62"), 0.4f, new Vector2(0.45f, 0.35f), 0.7f));
+            Add(_wood, Fortress.Masonry("rock_boulder_dry", new Color("4a3422"), 0.7f, new Vector2(3, 0.22f), 0.8f));
+            Add(_glass, new StandardMaterial3D { AlbedoColor = new Color("10151a"), Roughness = 0.2f });
+            return;
+        }
         Add(_metal, new StandardMaterial3D { AlbedoColor = new Color("1d2022"), Metallic = 0.6f, Roughness = 0.6f });
         Add(_sacks, Surface("gravelly_sand", new Color("8d8467"), 0.9f));
         Add(_stone, Surface("rock_face_03", new Color("9a988f"), 0.35f));

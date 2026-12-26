@@ -10,7 +10,8 @@ Você tem uma base no meio de um mapa enorme e precisa sobreviver a 10 ondas. O 
 | Câmera | Botão direito arrasta o mapa, roda do mouse dá zoom, botão do meio (segurado) gira |
 | Tropas | Andam sozinhas até o inimigo mais próximo. Não há controle de movimento |
 | Coletores | Andam sozinhos até o metal mais próximo, carregam e voltam à base ou ao depósito |
-| Bunker | Abriga tropas, protege quem está dentro e soma o dano de cada uma ao próprio tiro |
+| Bunker | Abriga até 8 drones (os grandes não passam pela porta), protege-os e soma o dano de cada um ao próprio tiro |
+| Escala | 1 unidade = 1 m. Núcleo 24 × 24 m e 29 m até a antena; torre 6 × 6 m e 13 m; bunker 8 × 8 m e 3,5 m |
 
 ## Recursos
 
@@ -32,7 +33,7 @@ Você tem uma base no meio de um mapa enorme e precisa sobreviver a 10 ondas. O 
 | 5 | Ninho | 200 | -12 | 1 aranha a cada 14 s (35 de metal) |
 | 6 | Forja | 320 | -20 | 1 gigante a cada 30 s (90 de metal) |
 | 7 | Torre | 150 | -8 | Tiro longo e forte |
-| 8 | Bunker | 180 | 0 | 8 vagas: drone 1, aranha 3, gigante 4. Funciona sem energia |
+| 8 | Bunker | 180 | 0 | 8 vagas para drones. Funciona sem energia |
 | 9 | Muralha | 10 | 0 | Desvia o inimigo |
 
 Valores em `data/survival.json`; ondas em `sim/Survival.cs`.
@@ -41,7 +42,7 @@ Valores em `data/survival.json`; ondas em `sim/Survival.cs`.
 
 1. São 90 segundos antes da primeira onda e 70 entre as seguintes.
 2. O aviso mostra de que lado a próxima onda vem; o minimapa marca o ponto.
-3. Construa a até 40 m de outra construção sua.
+3. Construa a até 55 m de outra construção sua.
 4. Tropas prontas enchem os bunkers abertos; as demais vão atrás do inimigo.
 5. Sem nada escolhido, clique numa fábrica ou torre para desligar, ou num bunker para esvaziar e fechar.
 6. Vence quem destruir toda a 10ª onda.

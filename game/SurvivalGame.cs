@@ -36,7 +36,7 @@ public partial class SurvivalGame : Node3D
         _structures = StructureDef.ParseAll(FileAccess.GetFileAsString("res://data/survival.json"));
         _seed = Automation.Argument("--seed=") is { } seed ? ulong.Parse(seed) : Automation.Running ? 1 : (ulong)Time.GetTicksUsec();
 
-        World.AddLighting(this, 0.0005f, 260);
+        World.AddLighting(this, 0.0004f, 260, warm: true);
         AddChild(_world);
         AddChild(_camera);
         AddChild(_effects = new Effects(_camera));
@@ -63,8 +63,8 @@ public partial class SurvivalGame : Node3D
         var map = _game.Map;
         var buildable = _structures.Where(s => s.Kind != StructureKind.Core).ToArray();
 
-        _world.AddChild(new Terrain(map, 34));
-        _world.AddChild(new Village(map) { Surroundings = false });
+        _world.AddChild(new Terrain(map, meadow: true));
+        _world.AddChild(new Village(map) { Surroundings = false, Weathered = true });
         AddDeposits();
         AddMarkers();
         _world.AddChild(_cursor = new BuildCursor(map, _teams[0], _structures, hasZone: false)
@@ -90,14 +90,14 @@ public partial class SurvivalGame : Node3D
 
     private void Demo()
     {
-        foreach (var (id, x, y) in ((string, float, float)[])[("generator", -14, 0), ("hive", 14, 10), ("bunker", 16, -8), ("tower", -10, 16), ("depot", 4, 22), ("pylon", -4, -18)])
+        foreach (var (id, x, y) in ((string, float, float)[])[("generator", -22, 0), ("hive", 22, 14), ("bunker", 22, -10), ("tower", -16, 24), ("depot", 8, 30), ("pylon", -8, -26)])
         {
             _game.Issue(new Order(0, OrderKind.Build, id, new Vec2(x, y)));
             Step();
         }
     }
 
-    private void ShowHome() => _camera.SetView(0, 55, 85, Vector3.Zero);
+    private void ShowHome() => _camera.SetView(0, 46, 125, Vector3.Zero);
 
     /// <summary>Jazidas: pedras de metal que encolhem enquanto são gastas.</summary>
     private void AddDeposits()

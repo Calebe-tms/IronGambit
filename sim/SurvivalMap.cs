@@ -20,7 +20,7 @@ public static class SurvivalMap
         var obstacles = new List<Obstacle>();
 
         // Anéis: quanto mais longe, mais metal. Os primeiros ficam sempre ao alcance da base.
-        foreach (var (count, near, far, amount) in ((int, float, float, int)[])[(3, 24, 32, 700), (5, 55, 80, 1000), (8, 100, 150, 1800), (10, 165, 225, 3000)])
+        foreach (var (count, near, far, amount) in ((int, float, float, int)[])[(3, 36, 44, 700), (5, 62, 85, 1000), (8, 100, 150, 1800), (10, 165, 225, 3000)])
             for (int i = 0; i < count; i++)
             {
                 float angle = MathF.Tau * (i + rng.Range(0.15f, 0.85f)) / count, distance = rng.Range(near, far);
@@ -32,7 +32,7 @@ public static class SurvivalMap
             var at = new Vec2(rng.Range(-Half + 12, Half - 12), rng.Range(-Half + 12, Half - 12));
             bool building = rng.NextInt(3) != 0;
             float radius = building ? rng.Range(3, 6.5f) : rng.Range(1, 2.2f);
-            if (at.Length < 48 || deposits.Any(d => (d.Pos - at).Length < radius + 9)
+            if (at.Length < 66 || deposits.Any(d => (d.Pos - at).Length < radius + 9)
                 || obstacles.Any(o => (o.Pos - at).Length < radius + o.Radius + 8)) continue;
             obstacles.Add(new Obstacle(building ? ObstacleKind.Building : ObstacleKind.Rubble, at.X, at.Y, radius));
         }

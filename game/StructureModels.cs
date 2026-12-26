@@ -13,14 +13,23 @@ public static class StructureModels
     /// <param name="Turret">Parte que gira para mirar, ou nula.</param>
     /// <param name="Mount">Onde a torre se apoia.</param>
     /// <param name="Muzzles">Bocas das armas a partir do apoio.</param>
-    public sealed record Model(ArrayMesh Body, ArrayMesh? Turret, Vector3 Mount, Vector3[] Muzzles, float Height);
+    public sealed record Model(ArrayMesh Body, ArrayMesh? Turret, Vector3 Mount, Vector3[] Muzzles, float Height)
+    {
+        /// <summary>Alvenaria, concreto e madeira, com materiais próprios; Body leva a pintura do time.</summary>
+        public (ArrayMesh Mesh, Material Material)[] Masonry { get; init; } = [];
+    }
 
     private static readonly Dictionary<string, Model> Cache = [];
 
     public static Model Get(StructureDef def)
     {
-        if (Cache.TryGetValue(def.Id, out var model)) return model;
-        return Cache[def.Id] = def.Id switch
+        // A Sobrevivência usa as mesmas construções em escala real, maiores.
+        string key = $"{def.Id}:{def.SizeX}";
+        if (Cache.TryGetValue(key, out var model)) return model;
+        if (def.Id == "core" && def.SizeX >= 20) return Cache[key] = Fortress.Core();
+        if (def.Id == "tower" && def.SizeX >= 6) return Cache[key] = Fortress.Tower();
+        if (def.Id == "bunker" && def.SizeX >= 8) return Cache[key] = Fortress.Bunker();
+        return Cache[key] = def.Id switch
         {
             "core" => Core(), "hive" => Hive(), "nest" => Nest(), "forge" => Forge(),
             "refinery" => Refinery(), "tower" => Tower(), "bunker" => Bunker(), "wall" => Wall(),
@@ -51,7 +60,7 @@ public static class StructureModels
     }
 
     /// <summary>Peça redonda em pé: pares de altura e raio, fechada embaixo e em cima.</summary>
-    private static HullBuilder Turned(this HullBuilder b, Paint paint, Vector3 origin, int sides, params (float Y, float R)[] profile)
+    internal static HullBuilder Turned(this HullBuilder b, Paint paint, Vector3 origin, int sides, params (float Y, float R)[] profile)
     {
         var points = new List<Vector2> { new(profile[0].Y, 0) };
         foreach (var (y, r) in profile) points.Add(new(y, r));

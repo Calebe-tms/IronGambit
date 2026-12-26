@@ -6,7 +6,7 @@ public sealed class Survival : Battle, IBuildSite
     public const int Player = 0, Enemy = 1;
     public const int FirstWaveTicks = 90 * TicksPerSecond, WaveTicks = 70 * TicksPerSecond;
     public const int StartMetal = 600, MaxTroops = 120, CargoSize = 10;
-    public const float BuildReach = 40, SpawnDistance = 170, SellRefund = 0.5f;
+    public const float BuildReach = 55, SpawnDistance = 170, SellRefund = 0.5f;
     private const float SmallRadius = 0.5f, LargeRadius = 1.65f, HuntRange = 25, DropReach = 3, MineReach = 4;
     private const int MineTicks = 4, RespawnTicks = 20 * TicksPerSecond, NetworkTicks = 10, RefreshTicks = 3;
 
@@ -66,12 +66,13 @@ public sealed class Survival : Battle, IBuildSite
         foreach (var goal in Enum.GetValues<Goal>())
             for (int size = 0; size < 2; size++)
             {
-                if (size == 1 && goal is Goal.Metal or Goal.Drop) continue; // coletor é pequeno
+                if (size == 1 && goal is Goal.Metal or Goal.Drop or Goal.Bunkers) continue; // coletores e drones são pequenos
                 _fields[(goal, size)] = new FlowField(Map, size == 0 ? SmallRadius : LargeRadius);
             }
         _refresh = [.. _fields.Keys];
         var core = _structures.Values.Single(s => s.Kind == StructureKind.Core);
         Core = Spawn(core.Body, Player, default, core);
+        Core.Facing = new Vec2(0, 1); // o portão fica para o sul
         for (int i = 0; i < core.Collectors; i++) SpawnCollector(Core);
         PlanWave();
         UpdateNetwork();
@@ -85,8 +86,7 @@ public sealed class Survival : Battle, IBuildSite
     public int Collectors => _units.Count(u => u.Alive && u.Def == Collector);
     public bool Powered(Unit u) => _powered.Contains(u);
     public bool SwitchedOff(Unit u) => _off.Contains(u);
-    public int SlotsUsed(Unit bunker) => _garrisons.TryGetValue(bunker, out var g) ? g.Sum(t => SlotsOf(t.Def)) : 0;
-    public static int SlotsOf(UnitDef def) => def.Radius < 1 ? 1 : def.Radius < 1.55f ? 3 : 4;
+    public int SlotsUsed(Unit bunker) => _garrisons.TryGetValue(bunker, out var g) ? g.Count : 0;
     private static bool IsTroop(Unit u) => u is { Alive: true, Team: Player, Structure: null } && u.Def != Collector;
 
     public BuildCheck CanBuild(int team, StructureDef def, Vec2 pos)
@@ -138,6 +138,8 @@ public sealed class Survival : Battle, IBuildSite
             if (CanBuild(Player, def, pos) != BuildCheck.Ok) return;
             Metal -= def.Cost;
             var built = Spawn(def.Body, Player, pos, def);
+            // A frente fica para fora da base: frestas e canhões olham o campo.
+            built.Facing = MathF.Abs(pos.X) >= MathF.Abs(pos.Y) ? new Vec2(MathF.Sign(pos.X), 0) : new Vec2(0, MathF.Sign(pos.Y));
             built.BuildLeft = Math.Max(1, (int)(def.BuildSeconds * TicksPerSecond));
             return;
         }
@@ -274,8 +276,8 @@ public sealed class Survival : Battle, IBuildSite
     }
 
     private bool HasRoom(Unit bunker, UnitDef troop) =>
-        bunker is { Alive: true, BuildLeft: 0, Structure.Slots: > 0 } && !_off.Contains(bunker)
-        && SlotsUsed(bunker) + SlotsOf(troop) <= bunker.Structure.Slots;
+        troop.Radius < 1 && bunker is { Alive: true, BuildLeft: 0, Structure.Slots: > 0 } && !_off.Contains(bunker)
+        && SlotsUsed(bunker) < bunker.Structure.Slots;
 
     private void Release(Unit bunker)
     {
@@ -368,7 +370,7 @@ public sealed class Survival : Battle, IBuildSite
         }
         var enemies = Field(u, Goal.Enemies);
         if (enemies.HasGoal && _units.Exists(e => e.Alive && e.Team == Enemy)) Follow(u, enemies);
-        else if ((u.Pos - Core.Pos).LengthSquared > 18 * 18) Follow(u, Field(u, Goal.Drop, small: true), Core.Pos);
+        else if ((u.Pos - Core.Pos).LengthSquared > 28 * 28) Follow(u, Field(u, Goal.Drop, small: true), Core.Pos);
     }
 
     private void Collect(Unit u)

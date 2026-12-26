@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Godot;
 using IronGambit.Sim;
 
@@ -9,24 +10,25 @@ public partial class Terrain : Node3D
 {
     private readonly float _size, _cell;
     private readonly Vector2 _flat;
-    private readonly Vector2? _paved;
+    private readonly bool _meadow;
     private readonly FastNoiseLite _hills = new() { Seed = 11, Frequency = 0.014f, FractalOctaves = 3 };
     private readonly Random _random = new(5);
 
     /// <summary>Sem mapa, é a praça da arena.</summary>
-    /// <param name="paved">Meia medida do calçamento; sem isto ele cobre toda a área plana.</param>
-    public Terrain(MapDef? map = null, float paved = 0)
+    /// <param name="meadow">Campo com capim, moitas e estradas de terra em vez de calçamento.</param>
+    public Terrain(MapDef? map = null, bool meadow = false)
     {
         _flat = map is null ? new Vector2(66, 54) : new Vector2(map.HalfX + 30, map.HalfY + 30);
-        _paved = paved > 0 ? Vector2.One * paved : null;
+        _meadow = meadow;
         _size = Mathf.Max(320, Mathf.Max(_flat.X, _flat.Y) * 2 + 200);
         _cell = _size / 160 < 2.5f ? 2.5f : _size / 160;
     }
 
     public override void _Ready()
     {
-        var ground = GroundMaterial();
-        ground.SetShaderParameter("town_half", _paved ?? _flat - Vector2.One * 4);
+        var ground = GroundMaterial(_meadow ? "field" : "ground");
+        if (!_meadow) ground.SetShaderParameter("town_half", _flat - Vector2.One * 4);
+        else AddVegetation();
         AddChild(new MeshInstance3D { Mesh = BuildGround(), MaterialOverride = ground });
         var rubble = RockMaterial("rock_boulder_dry", new Color("77736c"));
         var trunk = new StandardMaterial3D { AlbedoColor = new Color("2e241b"), Roughness = 1 };
@@ -41,6 +43,39 @@ public partial class Terrain : Node3D
             Place(trunkMesh, trunk, trees, size => new Vector3(1, 1, 1) * size, size => 1.5f * size);
             Place(mesh, leaves[variant % 2], trees, size => new Vector3(2.2f, 2.8f, 2.2f) * size, size => 4.2f * size);
         }
+    }
+
+    /// <summary>Tufos de capim e moitas no campo de jogo; só enfeite, ninguém esbarra neles.</summary>
+    private void AddVegetation()
+    {
+        var tuft = new SurfaceTool();
+        tuft.Begin(Mesh.PrimitiveType.Triangles);
+        for (int i = 0; i < 7; i++)
+        {
+            float angle = i * 2.4f, reach = 0.08f + i * 0.04f;
+            var foot = new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * reach;
+            var side = new Vector3(-Mathf.Sin(angle), 0, Mathf.Cos(angle)) * 0.05f;
+            foreach (var v in (Vector3[])[foot - side, foot + side, foot * 2.2f + Vector3.Up * (0.3f + i % 3 * 0.1f)])
+            {
+                tuft.SetNormal(Vector3.Up);
+                tuft.AddVertex(v);
+            }
+        }
+        var blade = tuft.Commit();
+        Material Leaf(string color) => new StandardMaterial3D
+        {
+            AlbedoColor = new Color(color), Roughness = 1, CullMode = BaseMaterial3D.CullModeEnum.Disabled, MetallicSpecular = 0.1f,
+        };
+        var area = _flat - Vector2.One * 30;
+        foreach (string color in (string[])["56652f", "6b7236", "77703f"])
+        {
+            var spots = Spots(9000, Vector2.Zero, area);
+            Place(blade, Leaf(color), [.. spots.Where(s => new Vector2(s.X, s.Z).Length() > 26)], size => Vector3.One * size, _ => 0, shadows: false);
+        }
+        var shrub = BuildRock(1);
+        var leaves = Leaf("47602a");
+        var clumps = Spots(260, Vector2.Zero, area).Where(s => new Vector2(s.X, s.Z).Length() > 45).ToArray();
+        Place(shrub, leaves, clumps, size => new Vector3(1.1f, 0.8f, 1.1f) * size, size => 0.2f * size);
     }
 
     private float HeightAt(float x, float z)
@@ -74,9 +109,9 @@ public partial class Terrain : Node3D
 
     public static Texture2D Texture(string name) => GD.Load<Texture2D>($"res://assets/polyhaven/{name}.jpg");
 
-    private static ShaderMaterial GroundMaterial()
+    private static ShaderMaterial GroundMaterial(string shader)
     {
-        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://game/ground.gdshader") };
+        var material = new ShaderMaterial { Shader = GD.Load<Shader>($"res://game/{shader}.gdshader") };
         material.SetShaderParameter("dirt_albedo", Texture("gravelly_sand_diffuse"));
         material.SetShaderParameter("dirt_normal", Texture("gravelly_sand_nor_gl"));
         material.SetShaderParameter("stone_albedo", Texture("rock_boulder_dry_diffuse"));
@@ -141,7 +176,7 @@ public partial class Terrain : Node3D
     }
 
     private void Place(Mesh mesh, Material material, (float X, float Z, float Turn, float Size)[] spots,
-        Func<float, Vector3> scale, Func<float, float> lift)
+        Func<float, Vector3> scale, Func<float, float> lift, bool shadows = true)
     {
         var multi = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = mesh, InstanceCount = spots.Length };
         for (int i = 0; i < spots.Length; i++)
@@ -150,7 +185,11 @@ public partial class Terrain : Node3D
             var basis = new Basis(Vector3.Up, turn) * Basis.FromScale(scale(size));
             multi.SetInstanceTransform(i, new Transform3D(basis, new Vector3(x, HeightAt(x, z) + lift(size), z)));
         }
-        AddChild(new MultiMeshInstance3D { Multimesh = multi, MaterialOverride = material });
+        AddChild(new MultiMeshInstance3D
+        {
+            Multimesh = multi, MaterialOverride = material,
+            CastShadow = shadows ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
+        });
     }
 
     private float Range(float min, float max) => min + (max - min) * _random.NextSingle();

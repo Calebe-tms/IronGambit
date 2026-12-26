@@ -86,6 +86,8 @@ public partial class BuildCursor : Node3D
         {
             var model = StructureModels.Get(_def);
             _ghost.Mesh = model.Body;
+            foreach (var child in _ghost.GetChildren()) child.QueueFree();
+            foreach (var (mesh, _) in model.Masonry) _ghost.AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = _ghostPaint });
             _turret.Mesh = model.Turret;
             _footprint.Mesh = new PlaneMesh { Size = new Vector2(_def.SizeX, _def.SizeY) };
             if (_def.Armed) (_rangeMesh.InnerRadius, _rangeMesh.OuterRadius) = (_def.Range + _def.Body.Radius - 0.12f, _def.Range + _def.Body.Radius);

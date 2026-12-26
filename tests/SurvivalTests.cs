@@ -50,7 +50,7 @@ public class SurvivalTests(ITestOutputHelper output)
     {
         var s = Create(free: true);
         var near = Build(s, "hive", 16, 0);
-        var far = Build(s, "tower", -52 + 16, 0);
+        var far = Build(s, "tower", -40, 0);
         Step(s, 1);
         Assert.True(s.Powered(near));
         Assert.Equal(20, s.EnergySupply);
@@ -64,8 +64,8 @@ public class SurvivalTests(ITestOutputHelper output)
     public void BunkerAbsorbsTroopsAndAddsTheirDamage()
     {
         var s = Create(free: true);
-        var bunker = Build(s, "bunker", 14, -10);
-        Build(s, "hive", 14, 8);
+        var bunker = Build(s, "bunker", 22, -12);
+        Build(s, "hive", 22, 12);
         Step(s, 45);
         Assert.Equal(bunker.Structure!.Slots, s.SlotsUsed(bunker));
         var drone = Troops["swarm"];
@@ -94,10 +94,10 @@ public class SurvivalTests(ITestOutputHelper output)
     public void ADefendedBaseHoldsTheFirstWaves()
     {
         var s = Create();
-        Build(s, "generator", -12, 0);
-        Build(s, "tower", 12, 10);
-        Build(s, "tower", -12, 12);
-        Build(s, "tower", 0, -14);
+        Build(s, "generator", -22, 0);
+        Build(s, "tower", 22, 14);
+        Build(s, "tower", -18, 22);
+        Build(s, "tower", 0, -26);
         Step(s, 250);
         Assert.False(s.Finished);
         Assert.True(s.Wave >= 3);
