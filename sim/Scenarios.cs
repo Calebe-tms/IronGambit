@@ -21,6 +21,16 @@ public static class Scenarios
         return battle;
     }
 
+    /// <summary>Bastiões (time 0) contra um gigante e o enxame (time 1), para comparar os modelos.</summary>
+    public static Battle BastionVsGiants(IReadOnlyDictionary<string, UnitDef> defs, ulong seed)
+    {
+        var battle = new Battle(seed);
+        battle.AddGroup(defs["bastion"], 0, new Vec2(-17, 0), columns: 1, rows: 4, spacing: 6f);
+        battle.AddGroup(defs["giant"], 1, new Vec2(17, 0), columns: 1, rows: 1, spacing: 9f);
+        battle.AddGroup(defs["swarm"], 1, new Vec2(13, 0), columns: 2, rows: 14, spacing: 1.8f);
+        return battle;
+    }
+
     /// <summary>Teste de carga: 104 unidades de cada lado.</summary>
     public static Battle LargeBattle(IReadOnlyDictionary<string, UnitDef> defs, ulong seed)
     {

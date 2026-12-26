@@ -223,6 +223,16 @@ public partial class Showroom : Node3D
                 _carrier.AddChild(giant);
                 _view = giant;
                 break;
+            case "bastion":
+                var bastion = new BastionView(look, Vector3.Zero, Facing);
+                _carrier.AddChild(bastion);
+                _view = bastion;
+                break;
+            case "tarantula":
+                var tarantula = new TarantulaView(look, Vector3.Zero, Facing);
+                _carrier.AddChild(tarantula);
+                _view = tarantula;
+                break;
             case "spider":
                 var spider = new SpiderView(look, Vector3.Zero, Facing);
                 _carrier.AddChild(spider);

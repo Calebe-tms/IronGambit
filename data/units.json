@@ -10,6 +10,16 @@
     "cooldownTicks": 45, "projectileSpeed": 26, "splashRadius": 1.4
   },
   {
+    "id": "bastion", "name": "Bastião",
+    "maxHp": 1500, "damage": 38, "range": 12, "speed": 2.4, "radius": 1.5,
+    "cooldownTicks": 14, "projectileSpeed": 38, "splashRadius": 0
+  },
+  {
+    "id": "tarantula", "name": "Tarântula",
+    "maxHp": 3200, "damage": 95, "range": 15, "speed": 1.8, "radius": 2.4,
+    "cooldownTicks": 30, "projectileSpeed": 32, "splashRadius": 1.2
+  },
+  {
     "id": "spider", "name": "Aranha",
     "maxHp": 1100, "damage": 30, "range": 9, "speed": 3.2, "radius": 1.5,
     "cooldownTicks": 10, "projectileSpeed": 40, "splashRadius": 0

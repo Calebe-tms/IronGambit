@@ -19,6 +19,7 @@ public partial class Main : Node3D
         new("Batalha pequena", Scenarios.SwarmVsGiants),
         new("Batalha das aranhas", Scenarios.SpidersVsMixed),
         new("Batalha grande", Scenarios.LargeBattle),
+        new("Teste do Bastião", Scenarios.BastionVsGiants),
     ];
 
     private sealed record Shot(Projectile Projectile, MeshInstance3D Node, Vector3 Muzzle)
@@ -52,13 +53,13 @@ public partial class Main : Node3D
     private ulong _seed = 1;
     private double _accumulator;
 
-    // Além das opções de Automation: [--small|--spiders|--large] [--seed=N] [--view=giro,inclinação,distância,x,z]. Sem escolher batalha, abre o laboratório.
+    // Além das opções de Automation: [--small|--spiders|--large|--bastion] [--seed=N] [--view=giro,inclinação,distância,x,z]. Sem escolher batalha, abre o laboratório.
 
     public override void _Ready()
     {
         _defs = UnitDef.ParseAll(FileAccess.GetFileAsString("res://data/units.json"));
         BuildEnvironment();
-        int scene = Array.FindIndex(["--small", "--spiders", "--large"], OS.GetCmdlineUserArgs().Contains);
+        int scene = Array.FindIndex(["--small", "--spiders", "--large", "--bastion"], OS.GetCmdlineUserArgs().Contains);
         if (scene >= 0) _scene = scene;
         else
         {
@@ -186,6 +187,14 @@ public partial class Main : Node3D
                 var giant = new GiantView(_teams[u.Team], Ground(u.Pos), Ground(u.Facing));
                 _world.AddChild(giant);
                 return giant;
+            case "bastion":
+                var bastion = new BastionView(_teams[u.Team], Ground(u.Pos), Ground(u.Facing));
+                _world.AddChild(bastion);
+                return bastion;
+            case "tarantula":
+                var tarantula = new TarantulaView(_teams[u.Team], Ground(u.Pos), Ground(u.Facing));
+                _world.AddChild(tarantula);
+                return tarantula;
             case "spider":
                 var spider = new SpiderView(_teams[u.Team], Ground(u.Pos), Ground(u.Facing));
                 _world.AddChild(spider);
