@@ -1,14 +1,23 @@
 namespace IronGambit.Sim;
 
-public enum OrderKind { Build, Sell }
+public enum OrderKind { Build, Sell, Toggle }
 
 /// <summary>Tudo o que um jogador pode fazer. Em rede, basta trocar estas ordens.</summary>
 public readonly record struct Order(int Team, OrderKind Kind, string Def, Vec2 Pos);
 
 public enum BuildCheck { Ok, NoMoney, OutOfZone, Occupied, Limit, BlocksPath }
 
+/// <summary>Um modo em que se constrói: o que o cursor de construção precisa saber.</summary>
+public interface IBuildSite
+{
+    bool Finished { get; }
+    BuildCheck CanBuild(int team, StructureDef def, Vec2 pos);
+    Unit? StructureAt(Vec2 pos);
+    void Issue(Order order);
+}
+
 /// <summary>Cerco: cada lado constrói fábricas e defesas; as tropas saem em ondas e marcham sozinhas até o núcleo inimigo.</summary>
-public sealed class Siege : Battle
+public sealed class Siege : Battle, IBuildSite
 {
     /// <summary>Lado do quadrado da malha de construção, em metros.</summary>
     public const float BuildCell = 2;
@@ -106,7 +115,7 @@ public sealed class Siege : Battle
         pos + new Vec2((def.SizeX / 2 + LargeRadius + 0.6f) * (team == 0 ? 1 : -1), 0);
 
     /// <summary>Parte de um deslocamento que fica fora do retângulo; zero quando está dentro.</summary>
-    private static Vec2 Outside(Vec2 d, float halfX, float halfY) =>
+    internal static Vec2 Outside(Vec2 d, float halfX, float halfY) =>
         new(d.X - Math.Clamp(d.X, -halfX, halfX), d.Y - Math.Clamp(d.Y, -halfY, halfY));
 
     public Unit? StructureAt(Vec2 pos) => _units.Find(u => u is { Alive: true, Structure: { } s }
@@ -140,6 +149,7 @@ public sealed class Siege : Battle
 
     private void Execute(Order order)
     {
+        if (order.Kind == OrderKind.Toggle) return;
         if (order.Kind == OrderKind.Sell)
         {
             if (StructureAt(order.Pos) is not { Structure: { Kind: not StructureKind.Core } sold } old || old.Team != order.Team) return;
@@ -240,14 +250,17 @@ public sealed class Siege : Battle
         if (u.Target == null) u.Facing = dir;
     }
 
+    protected override void Constrain() => PushOut(_units, Map);
+
     /// <summary>Ninguém atravessa rocha, construção ou a borda do mapa.</summary>
-    protected override void Constrain()
+    internal static void PushOut(List<Unit> units, MapDef map)
     {
-        foreach (var u in _units)
+        var solids = units.Where(u => u is { Alive: true, Structure: not null }).ToArray();
+        foreach (var u in units)
         {
             if (!u.Alive || u.Structure != null) continue;
             float r = u.Def.Radius;
-            foreach (var o in Map.Obstacles)
+            foreach (var o in map.Obstacles)
             {
                 Vec2 d = u.Pos - o.Pos;
                 float min = o.Radius + r, distSq = d.LengthSquared;
@@ -255,9 +268,9 @@ public sealed class Siege : Battle
                 float dist = MathF.Sqrt(distSq);
                 u.Pos = o.Pos + (dist > 0.001f ? d * (min / dist) : new Vec2(0, min));
             }
-            foreach (var wall in _units)
+            foreach (var wall in solids)
             {
-                if (wall.Structure is not { } s || !wall.Alive) continue;
+                var s = wall.Structure!;
                 Vec2 d = u.Pos - wall.Pos;
                 float halfX = s.SizeX / 2, halfY = s.SizeY / 2;
                 if (MathF.Abs(d.X) >= halfX + r || MathF.Abs(d.Y) >= halfY + r) continue;
@@ -268,7 +281,7 @@ public sealed class Siege : Battle
                 else if (halfX - MathF.Abs(d.X) < halfY - MathF.Abs(d.Y)) u.Pos += new Vec2((d.X < 0 ? -1 : 1) * (halfX + r) - d.X, 0);
                 else u.Pos += new Vec2(0, (d.Y < 0 ? -1 : 1) * (halfY + r) - d.Y);
             }
-            u.Pos = new Vec2(Math.Clamp(u.Pos.X, r - Map.HalfX, Map.HalfX - r), Math.Clamp(u.Pos.Y, r - Map.HalfY, Map.HalfY - r));
+            u.Pos = new Vec2(Math.Clamp(u.Pos.X, r - map.HalfX, map.HalfX - r), Math.Clamp(u.Pos.Y, r - map.HalfY, map.HalfY - r));
         }
     }
 

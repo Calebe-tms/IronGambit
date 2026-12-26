@@ -34,7 +34,7 @@ public partial class ParticleLayer : MultiMeshInstance3D
         };
         MaterialOverride = material;
         CastShadow = ShadowCastingSetting.Off;
-        CustomAabb = new Aabb(new Vector3(-200, -50, -200), new Vector3(400, 200, 400));
+        CustomAabb = new Aabb(new Vector3(-300, -50, -300), new Vector3(600, 200, 600));
     }
 
     public void Clear() => _count = 0;

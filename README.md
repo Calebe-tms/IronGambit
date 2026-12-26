@@ -20,6 +20,12 @@ Na primeira vez, abra o projeto no editor (`godot --editor --path .`) para impor
 
 ### Como jogar
 
+A tela inicial tem três modos: **Sobrevivência** (descrita em [modo_sobrevivencia.md](modo_sobrevivencia.md)), **Cerco** e **Lab**.
+
+Em todos os mapas, o botão direito arrasta, a roda dá zoom, o botão do meio gira e WASD move.
+
+### Cerco
+
 Você é o time azul. Vence quem destruir o núcleo do outro.
 
 | Tecla | Construção | Para que serve |
@@ -33,7 +39,7 @@ Você é o time azul. Vence quem destruir o núcleo do outro.
 | 7 | Muralha | Desvia o inimigo |
 
 X vende, Esc cancela, Espaço pausa, H volta à sua base e F1 abre o guia.
-O minimapa no canto mostra o campo todo; clique nele para levar a câmera. WASD move, a roda dá zoom e o botão direito gira.
+O minimapa no canto mostra o campo todo; clique nele para levar a câmera.
 Dominar o círculo do centro rende metal extra.
 
 Atributos em `data/units.json` e `data/structures.json`; o mapa em `data/village.json`.
@@ -49,8 +55,10 @@ dotnet test tests/IronGambit.Sim.Tests.csproj
 Ajuste em `export_presets.cfg` o caminho dos modelos de exportação do Godot (`custom_template`) e rode:
 
 ```powershell
-godot --headless --path . --export-release Windows build/IronGambit/IronGambit.exe
+powershell -ExecutionPolicy Bypass -File tools/publicar.ps1
 ```
+
+Sai sempre em `build/IronGambit/IronGambit.exe`, com os três modos.
 
 ### IronGambit Lab
 

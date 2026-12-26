@@ -19,7 +19,8 @@ public partial class BuildCursor : Node3D
         _zonePaint = Flat(new Color(0.1f, 0.55f, 1, 0.13f)), _centerPaint = Flat(new Color(1, 1, 1, 0.5f));
     private readonly MeshInstance3D _ghost = new(), _turret = new(), _footprint = new(), _range = new(), _zone = new();
     private readonly TorusMesh _rangeMesh = new() { Rings = 96, RingSegments = 4 };
-    private Siege _siege = null!;
+    private IBuildSite _siege = null!;
+    private readonly bool _hasZone;
     private StructureDef? _def;
     private string? _picked;
     private Vec2 _lastDrag;
@@ -28,8 +29,14 @@ public partial class BuildCursor : Node3D
     /// <summary>O que está escolhido e, com o mouse no campo, por que não dá para construir ali.</summary>
     public event Action<string?, string>? PickedChanged;
 
-    public BuildCursor(MapDef map, TeamLook look, IEnumerable<StructureDef> defs)
+    /// <summary>Aviso para quando o lugar fica fora de onde se pode construir.</summary>
+    public string OutOfZoneMessage { get; init; } = "Construa na área azul";
+    public bool Picking => _picked != null;
+
+    /// <param name="hasZone">Só o Cerco tem área de construção de um lado e o círculo do centro.</param>
+    public BuildCursor(MapDef map, TeamLook look, IEnumerable<StructureDef> defs, bool hasZone = true)
     {
+        _hasZone = hasZone;
         (_map, _look) = (map, look);
         _defs = defs.ToDictionary(d => d.Id);
         foreach (var node in (MeshInstance3D[])[_ghost, _turret, _footprint, _range, _zone])
@@ -46,7 +53,7 @@ public partial class BuildCursor : Node3D
         _zone.Mesh = new PlaneMesh { Size = new Vector2(width, map.HalfY * 2) };
         _zone.MaterialOverride = _zonePaint;
         _zone.Position = new Vector3(-map.BuildLimitX - width / 2, 0.04f, 0);
-        AddChild(new MeshInstance3D
+        if (hasZone) AddChild(new MeshInstance3D
         {
             Mesh = new TorusMesh { InnerRadius = map.CenterRadius - 0.3f, OuterRadius = map.CenterRadius, Rings = 96, RingSegments = 4 },
             MaterialOverride = _centerPaint, Scale = new Vector3(1, 0.15f, 1), Position = new Vector3(0, 0.06f, 0),
@@ -63,7 +70,7 @@ public partial class BuildCursor : Node3D
     public void ShowCenter(int owner) =>
         _centerPaint.AlbedoColor = owner == Battle.Draw ? new Color(1, 1, 1, 0.45f) : new Color(Main.TeamColors[owner].Lightened(0.2f), 0.85f);
 
-    public void Reset(Siege siege)
+    public void Reset(IBuildSite siege)
     {
         _siege = siege;
         Pick(null);
@@ -74,7 +81,7 @@ public partial class BuildCursor : Node3D
         _picked = id == _picked ? null : id;
         _def = _picked != null && _defs.TryGetValue(_picked, out var def) ? def : null;
         _ghost.Visible = _turret.Visible = _footprint.Visible = _range.Visible = false;
-        _zone.Visible = _def != null;
+        _zone.Visible = _hasZone && _def != null;
         if (_def != null)
         {
             var model = StructureModels.Get(_def);
@@ -138,7 +145,7 @@ public partial class BuildCursor : Node3D
         PickedChanged?.Invoke(_picked, check switch
         {
             BuildCheck.NoMoney => "Metal insuficiente",
-            BuildCheck.OutOfZone => "Construa na área azul",
+            BuildCheck.OutOfZone => OutOfZoneMessage,
             BuildCheck.Occupied => "Lugar ocupado",
             BuildCheck.Limit => $"Máximo de {_def.Limit}",
             BuildCheck.BlocksPath => "Fecharia a saída das suas tropas",

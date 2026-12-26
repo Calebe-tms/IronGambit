@@ -36,7 +36,7 @@ public partial class SiegeHud : CanvasLayer
         root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(root);
         _bars.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        _bars.Draw += DrawBars;
+        _bars.Draw += () => { if (_siege != null) Bars.Draw(_bars, _camera, _siege); };
         root.AddChild(_bars);
 
         // Topo: núcleo azul, ondas e centro, núcleo vermelho.
@@ -117,6 +117,7 @@ public partial class SiegeHud : CanvasLayer
             speeds.AddChild(_speeds[speed] = button);
         }
         speeds.AddChild(Ui.Push("Guia [F1]", ToggleGuide));
+        speeds.AddChild(Ui.Push("Menu", Menu.Open));
 
         var (panel, content) = Ui.Panel(520);
         _result = panel;
@@ -184,7 +185,7 @@ public partial class SiegeHud : CanvasLayer
     public void Reset(Siege siege)
     {
         _siege = siege;
-        _minimap.Siege = siege;
+        _minimap.Battle = siege;
         _result.Visible = false;
         _guide.Visible = false;
         for (int t = 0; t < 2; t++) _cores[t].MaxValue = siege.Core(t).Def.MaxHp;
@@ -223,7 +224,7 @@ public partial class SiegeHud : CanvasLayer
             : chosen != null ? chosen.Hint
             : _picked == null && _siege.Wave == 0 ? "Construa fábricas: a cada onda elas soltam robôs que marcham até o inimigo.\nPasse o mouse nos botões para saber o que cada um faz, ou aperte F1." : "";
         _fps.Text = $"{Engine.GetFramesPerSecond():F0} FPS  ·  {TimeSpan.FromSeconds(_siege.Tick * Battle.Dt):mm\\:ss}\n"
-            + "WASD mover · roda zoom\nbotão direito girar\nH sua base · Esc cancelar";
+            + "Botão direito arrasta · roda zoom\nbotão do meio gira · WASD move\nH sua base · Esc cancelar";
         _bars.QueueRedraw();
     }
 
@@ -234,26 +235,6 @@ public partial class SiegeHud : CanvasLayer
         _title.AddThemeColorOverride("font_color", _siege.Winner == Battle.Draw ? Colors.White : Main.TeamColors[_siege.Winner].Lightened(0.4f));
         _summary.Text = $"{TimeSpan.FromSeconds(_siege.Tick * Battle.Dt):mm\\:ss}, {_siege.Wave} ondas";
         _result.Visible = true;
-    }
-
-    /// <summary>Barra de vida em quem está ferido e barra de obra no que está sendo montado.</summary>
-    private void DrawBars()
-    {
-        if (_siege == null) return;
-        foreach (var u in _siege.Units)
-        {
-            bool building = u.BuildLeft > 0;
-            if (!u.Alive || (u.Hp >= u.Def.MaxHp && !building) || u.Def.Id == "swarm") continue;
-            float height = u.Structure != null ? StructureModels.Get(u.Structure).Height + 0.6f : u.Def.Id == "giant" ? 6.5f : 3.4f;
-            var at = new Vector3(u.Pos.X, height, u.Pos.Y);
-            if (_camera.IsPositionBehind(at)) continue;
-            Vector2 screen = _camera.UnprojectPosition(at);
-            float width = u.Structure != null ? 56 : 40;
-            float part = building ? 1 - u.BuildLeft / (u.Structure!.BuildSeconds * Battle.TicksPerSecond) : Math.Clamp(u.Hp / u.Def.MaxHp, 0, 1);
-            var corner = screen - new Vector2(width / 2, 0);
-            _bars.DrawRect(new Rect2(corner - Vector2.One, new Vector2(width + 2, 8)), new Color(0, 0, 0, 0.7f));
-            _bars.DrawRect(new Rect2(corner, new Vector2(width * part, 6)), building ? Ui.Highlight : Main.TeamColors[u.Team].Lightened(0.25f));
-        }
     }
 
     private static Label Text(int size)

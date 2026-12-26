@@ -1,0 +1,59 @@
+# Modo Sobrevivência
+
+Você tem uma base no meio de um mapa enorme e precisa sobreviver a 10 ondas. O desafio é manter a economia de pé.
+
+## Decidido
+
+| Assunto | Regra |
+|---|---|
+| Mapa | 480 × 480 m (o Cerco tem 160 × 90 m), com a base no centro e ataques por todos os lados |
+| Câmera | Botão direito arrasta o mapa, roda do mouse dá zoom, botão do meio (segurado) gira |
+| Tropas | Andam sozinhas até o inimigo mais próximo. Não há controle de movimento |
+| Coletores | Andam sozinhos até o metal mais próximo, carregam e voltam à base ou ao depósito |
+| Bunker | Abriga tropas, protege quem está dentro e soma o dano de cada uma ao próprio tiro |
+
+## Recursos
+
+| Recurso | Como funciona | Situação |
+|---|---|---|
+| Metal | Acumula. Vem das jazidas, que se esgotam. Paga construções e cada robô produzido | No protótipo |
+| Energia | Fluxo. Núcleo e geradores produzem; fábricas e torres consomem, dentro do alcance da rede. Faltando, tudo fica mais lento | No protótipo |
+| Sucata | Cai dos robôs destruídos; os coletores buscam. Paga melhorias | Depois |
+
+## Construções
+
+| Tecla | Construção | Metal | Energia | Função |
+|---|---|---|---|---|
+| - | Núcleo | - | +20 | Base. Perdeu, acabou. Tem 3 coletores |
+| 1 | Gerador | 120 | +30 | Produz energia e estende a rede |
+| 2 | Poste | 30 | 0 | Só estende a rede |
+| 3 | Depósito | 150 | 0 | Ponto de entrega perto das jazidas; traz 2 coletores |
+| 4 | Colmeia | 140 | -10 | 1 drone a cada 4 s (6 de metal) |
+| 5 | Ninho | 200 | -12 | 1 aranha a cada 14 s (35 de metal) |
+| 6 | Forja | 320 | -20 | 1 gigante a cada 30 s (90 de metal) |
+| 7 | Torre | 150 | -8 | Tiro longo e forte |
+| 8 | Bunker | 180 | 0 | 8 vagas: drone 1, aranha 3, gigante 4. Funciona sem energia |
+| 9 | Muralha | 10 | 0 | Desvia o inimigo |
+
+Valores em `data/survival.json`; ondas em `sim/Survival.cs`.
+
+## Como se joga
+
+1. São 90 segundos antes da primeira onda e 70 entre as seguintes.
+2. O aviso mostra de que lado a próxima onda vem; o minimapa marca o ponto.
+3. Construa a até 40 m de outra construção sua.
+4. Tropas prontas enchem os bunkers abertos; as demais vão atrás do inimigo.
+5. Sem nada escolhido, clique numa fábrica ou torre para desligar, ou num bunker para esvaziar e fechar.
+6. Vence quem destruir toda a 10ª onda.
+
+As ondas 5 e 9 trazem o Bastião; a 10ª traz a Tarântula.
+
+## A decidir depois de jogar
+
+- [ ] O mapa está do tamanho certo, ou ainda maior?
+- [ ] O equilíbrio das ondas e dos preços.
+- [ ] Sucata e melhorias entre ondas.
+- [ ] Inimigos que caçam geradores e postes.
+- [ ] Névoa de guerra e jazidas a descobrir.
+- [ ] Escolher quem entra em cada bunker.
+- [ ] Controlar o movimento das tropas.

@@ -2,7 +2,7 @@ using Godot;
 
 namespace IronGambit;
 
-/// <summary>Câmera de estratégia: WASD move, roda dá zoom, botão direito ou Q/E gira.</summary>
+/// <summary>Câmera de estratégia: botão direito arrasta o mapa, roda dá zoom, botão do meio ou Q/E gira, WASD move.</summary>
 public partial class RtsCamera : Camera3D
 {
     /// <summary>Até onde o foco pode ir a partir do centro.</summary>
@@ -16,7 +16,7 @@ public partial class RtsCamera : Camera3D
     public RtsCamera()
     {
         Fov = 40;
-        Far = 500;
+        Far = 1600;
         ShowBattle();
     }
 
@@ -44,12 +44,24 @@ public partial class RtsCamera : Camera3D
             float factor = button.ButtonIndex switch { MouseButton.WheelUp => 0.88f, MouseButton.WheelDown => 1 / 0.88f, _ => 1 };
             _distanceGoal = Mathf.Clamp(_distanceGoal * factor, MinDistance, MaxDistance);
         }
-        else if (e is InputEventMouseMotion motion && (motion.ButtonMask & (MouseButtonMask.Right | MouseButtonMask.Middle)) != 0)
+        else if (e is InputEventMouseMotion motion && (motion.ButtonMask & MouseButtonMask.Middle) != 0)
         {
             _yawGoal -= motion.Relative.X * 0.005f;
             _pitchGoal = Mathf.Clamp(_pitchGoal + motion.Relative.Y * 0.004f, Mathf.DegToRad(12), Mathf.DegToRad(85));
         }
+        else if (e is InputEventMouseMotion drag && (drag.ButtonMask & MouseButtonMask.Right) != 0
+            && Ground(drag.Position - drag.Relative) is { } from && Ground(drag.Position) is { } to)
+        {
+            // O chão acompanha o mouse, sem suavizar.
+            _focus = _focusGoal = Limit(_focus + from - to);
+        }
     }
+
+    private Vector3? Ground(Vector2 mouse) =>
+        new Plane(Vector3.Up, 0).IntersectsRay(ProjectRayOrigin(mouse), ProjectRayNormal(mouse));
+
+    private Vector3 Limit(Vector3 p) =>
+        new(Mathf.Clamp(p.X, -PanLimit.X, PanLimit.X), 0, Mathf.Clamp(p.Z, -PanLimit.Y, PanLimit.Y));
 
     public override void _Process(double delta)
     {
@@ -58,8 +70,7 @@ public partial class RtsCamera : Camera3D
         var pan = new Vector3(Held(Key.D) - Held(Key.A), 0, Held(Key.S) - Held(Key.W));
         if (pan != Vector3.Zero)
             _focusGoal += pan.Normalized().Rotated(Vector3.Up, _yaw) * _distance * 0.8f * dt;
-        _focusGoal.X = Mathf.Clamp(_focusGoal.X, -PanLimit.X, PanLimit.X);
-        _focusGoal.Z = Mathf.Clamp(_focusGoal.Z, -PanLimit.Y, PanLimit.Y);
+        _focusGoal = Limit(_focusGoal);
 
         float k = 1 - Mathf.Exp(-12 * dt);
         _yaw = Mathf.Lerp(_yaw, _yawGoal, k);

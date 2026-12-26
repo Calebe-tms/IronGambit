@@ -26,7 +26,7 @@ public partial class SwarmRenderer : MultiMeshInstance3D
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true,
             Mesh = BuildMesh(look), InstanceCount = capacity,
         };
-        CustomAabb = new Aabb(new Vector3(-100, -5, -100), new Vector3(200, 20, 200));
+        CustomAabb = new Aabb(new Vector3(-300, -5, -300), new Vector3(600, 20, 600));
     }
 
     /// <summary>Reaproveita o lugar de quem já morreu.</summary>

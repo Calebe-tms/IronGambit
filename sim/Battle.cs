@@ -4,7 +4,7 @@ public sealed class Unit
 {
     public required int Id { get; init; }
     public required int Team { get; init; }
-    public required UnitDef Def { get; init; }
+    public UnitDef Def { get; internal set; } = null!;
     public Vec2 Pos { get; internal set; }
     public Vec2 PrevPos { get; internal set; }
     public Vec2 Facing { get; internal set; }
@@ -16,6 +16,10 @@ public sealed class Unit
     public StructureDef? Structure { get; init; }
     /// <summary>Passos que faltam para a construção ficar pronta.</summary>
     public int BuildLeft { get; internal set; }
+    /// <summary>Metal que um coletor está levando.</summary>
+    public int Cargo { get; internal set; }
+    /// <summary>Construção de onde um coletor saiu.</summary>
+    internal Unit? Home;
     internal Vec2 Move, Waypoint;
 }
 

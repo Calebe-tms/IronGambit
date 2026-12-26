@@ -7,15 +7,13 @@ namespace IronGambit;
 /// <summary>Visão do campo inteiro. Clicar ou arrastar leva a câmera até o ponto.</summary>
 public partial class Minimap : Control
 {
-    private const float Width = 312;
-
     private readonly MapDef _map;
     private readonly RtsCamera _camera;
     private readonly float _scale;
 
-    public Siege? Siege { get; set; }
+    public Battle? Battle { get; set; }
 
-    public Minimap(MapDef map, RtsCamera camera)
+    public Minimap(MapDef map, RtsCamera camera, float Width = 312)
     {
         (_map, _camera) = (map, camera);
         _scale = Width / (map.HalfX * 2);
@@ -33,11 +31,22 @@ public partial class Minimap : Control
         DrawRect(all, new Color("6f706a"));
         foreach (var o in _map.Obstacles)
             DrawCircle(ToMap(o.X, o.Y), Math.Max(2, o.Radius * _scale), new Color(o.Kind == ObstacleKind.Building ? "2c3036" : "46443e"));
-        if (Siege != null)
+        if (Battle is Siege siege)
         {
-            Color center = Siege.CenterOwner == Battle.Draw ? Colors.White : Main.TeamColors[Siege.CenterOwner].Lightened(0.4f);
+            Color center = siege.CenterOwner == Battle.Draw ? Colors.White : Main.TeamColors[siege.CenterOwner].Lightened(0.4f);
             DrawArc(ToMap(0, 0), _map.CenterRadius * _scale, 0, Mathf.Tau, 32, center, 1.5f, true);
-            foreach (var u in Siege.Units)
+        }
+        if (Battle is Survival survival)
+        {
+            foreach (var d in survival.Deposits)
+                if (d.Left > 0) DrawCircle(ToMap(d.Pos.X, d.Pos.Y), 2 + 3f * d.Left / 3000f, Ui.Highlight);
+            if (survival.Wave < Survival.WaveCount)
+                foreach (var entry in survival.NextEntries)
+                    DrawArc(ToMap(entry.X, entry.Y), 7 + 2 * Mathf.Sin(Time.GetTicksMsec() / 150f), 0, Mathf.Tau, 24, new Color("ff4030"), 2.5f, true);
+        }
+        if (Battle != null)
+        {
+            foreach (var u in Battle.Units)
             {
                 if (!u.Alive) continue;
                 Color color = Main.TeamColors[u.Team].Lightened(u.Structure == null ? 0.45f : 0.1f);

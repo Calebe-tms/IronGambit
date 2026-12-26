@@ -22,6 +22,9 @@ public partial class Village : Node3D
     /// <summary>Sem mapa, é a praça da arena, com o meio livre.</summary>
     public Village(MapDef? map = null) => _map = map;
 
+    /// <summary>Quarteirões, igrejas e postes em volta do mapa.</summary>
+    public bool Surroundings { get; init; } = true;
+
     public override void _Ready()
     {
         if (_map is null) BuildSquare();
@@ -46,6 +49,7 @@ public partial class Village : Node3D
             else if (o.Kind == ObstacleKind.Fountain) Fountain(at, o.Radius);
         }
 
+        if (!Surroundings) return;
         // Quarteirões em volta, em duas linhas.
         for (int line = 0; line < 2; line++)
         {

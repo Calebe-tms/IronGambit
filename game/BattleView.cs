@@ -76,6 +76,7 @@ public partial class BattleView : Node3D
             "spider" => Added(new SpiderView(look, position, facing)),
             "bastion" => Added(new BastionView(look, position, facing)),
             "tarantula" => Added(new TarantulaView(look, position, facing)),
+            "collector" => Added(new CollectorView(look, u)),
             _ => throw new KeyNotFoundException($"Unidade sem modelo: {u.Def.Id}"),
         };
 

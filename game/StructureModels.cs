@@ -24,6 +24,7 @@ public static class StructureModels
         {
             "core" => Core(), "hive" => Hive(), "nest" => Nest(), "forge" => Forge(),
             "refinery" => Refinery(), "tower" => Tower(), "bunker" => Bunker(), "wall" => Wall(),
+            "generator" => Generator(), "pylon" => Pylon(), "depot" => Depot(),
             _ => throw new KeyNotFoundException($"Construção sem modelo: {def.Id}"),
         };
     }
@@ -230,6 +231,43 @@ public static class StructureModels
             t.Rod(Paint.Steel, new(side * 1.25f, 0.22f, -0.35f), new(side * 1.25f, 0.22f, -1.5f), 0.08f, 0.07f);
         }
         return new(b.Build(), t.Build(), new(0, 2.25f, 0), [new(-1.25f, 0.22f, -1.5f), new(1.25f, 0.22f, -1.5f)], 2.8f);
+    }
+
+    /// <summary>Gerador: tambor com anéis acesos.</summary>
+    private static Model Generator()
+    {
+        var b = new HullBuilder().Yard(2, 2, 8);
+        b.Turned(Paint.Metal, Vector3.Zero, 10, (0, 1.6f), (0.4f, 1.5f));
+        b.Turned(Paint.Armor, new(0, 0.4f, 0), 10, (0, 1.2f), (2.2f, 1.1f));
+        for (int i = 0; i < 3; i++) b.Turned(Paint.Glow, new(0, 0.8f + i * 0.55f, 0), 16, (0, 1.28f), (0.14f, 1.28f));
+        b.Turned(Paint.Accent, new(0, 2.6f, 0), 10, (0, 1.15f), (0.35f, 0.8f));
+        b.Rod(Paint.Steel, new(0, 2.9f, 0), new(0, 3.9f, 0), 0.14f, 0.08f);
+        return new(b.Build(), null, default, [], 3.9f);
+    }
+
+    /// <summary>Poste: leva a energia adiante.</summary>
+    private static Model Pylon()
+    {
+        var b = new HullBuilder();
+        b.Block(Paint.Metal, Vector3.Zero, 0.9f, 0.9f, 0.7f, 0.7f, 0.3f);
+        b.Rod(Paint.Steel, new(0, 0.3f, 0), new(0, 5, 0), 0.22f, 0.12f);
+        b.Block(Paint.Accent, new(0, 4.2f, 0), 0.9f, 0.12f, 0.9f, 0.12f, 0.16f);
+        b.Turned(Paint.Glow, new(0, 5, 0), 10, (0, 0.2f), (0.35f, 0.32f), (0.6f, 0.1f));
+        return new(b.Build(), null, default, [], 5.6f);
+    }
+
+    /// <summary>Depósito: caçambas abertas com o metal dentro e um guindaste.</summary>
+    private static Model Depot()
+    {
+        var b = new HullBuilder().Yard(2, 2, 9);
+        foreach (int side in (int[])[-1, 1])
+        {
+            b.Block(Paint.Armor, new(side * 0.95f, 0.12f, 0.2f), 0.75f, 1.4f, 0.85f, 1.5f, 1.1f);
+            b.Block(Paint.Ember, new(side * 0.95f, 1.22f, 0.2f), 0.6f, 1.2f, 0.2f, 0.5f, 0.5f);
+        }
+        b.Rod(Paint.Steel, new(0, 0.12f, -1.5f), new(0, 3.2f, -1.5f), 0.16f, 0.12f);
+        b.Rod(Paint.Accent, new(0, 3.2f, -1.5f), new(0, 3.2f, 0.4f), 0.14f, 0.1f);
+        return new(b.Build(), null, default, [], 3.4f);
     }
 
     private static Model Wall()

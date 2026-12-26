@@ -33,6 +33,8 @@ public partial class LabApp : Node
         tabs.AddChild(_showroomTab = Ui.Toggle("Exposição", group, true, () => Open(_showroom)));
         tabs.AddChild(_arenaTab = Ui.Toggle("Arena", group, false, () => Open(_arena ??= new Main())));
         foreach (var tab in (Button[])[_showroomTab, _arenaTab]) tab.CustomMinimumSize = new Vector2(170, 52);
+        // O executável só do laboratório não tem os outros modos.
+        if (!OS.HasFeature("lab")) tabs.AddChild(Ui.Push("Menu", Menu.Open));
 
         Open(_showroom);
         if (Automation.Running) AddChild(new Automation(() => false, () => _current!.GetType().Name));

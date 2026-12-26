@@ -1,0 +1,23 @@
+[
+  { "id": "core", "name": "Núcleo", "hint": "Sua base: produz energia, recebe metal e atira. Se for destruída, você perde.", "kind": "Core", "cost": 0,
+    "sizeX": 8, "sizeY": 8, "maxHp": 14000, "buildSeconds": 0, "damage": 60, "range": 18, "cooldownTicks": 15, "projectileSpeed": 45,
+    "energy": 20, "powerRadius": 36, "collectors": 3 },
+  { "id": "generator", "name": "Gerador", "hint": "Produz 30 de energia e estende a rede. Precisa estar ligado a ela.", "kind": "Generator", "cost": 120,
+    "sizeX": 4, "sizeY": 4, "maxHp": 900, "buildSeconds": 6, "energy": 30, "powerRadius": 20 },
+  { "id": "pylon", "name": "Poste", "hint": "Leva a energia mais longe.", "kind": "Pylon", "cost": 30,
+    "sizeX": 2, "sizeY": 2, "maxHp": 350, "buildSeconds": 2, "powerRadius": 26 },
+  { "id": "depot", "name": "Depósito", "hint": "Recebe o metal dos coletores e traz mais 2. Construa perto das jazidas. Não usa energia.", "kind": "Depot", "cost": 150,
+    "sizeX": 4, "sizeY": 4, "maxHp": 1200, "buildSeconds": 6, "collectors": 2 },
+  { "id": "hive", "name": "Colmeia", "hint": "Um drone a cada 4 s, por 6 de metal. Usa 10 de energia.", "kind": "Factory", "cost": 140,
+    "sizeX": 6, "sizeY": 6, "maxHp": 1500, "buildSeconds": 6, "energy": -10, "produces": "swarm", "produceSeconds": 4, "unitCost": 6 },
+  { "id": "nest", "name": "Ninho", "hint": "Uma aranha a cada 14 s, por 35 de metal. Usa 12 de energia.", "kind": "Factory", "cost": 200,
+    "sizeX": 6, "sizeY": 6, "maxHp": 1800, "buildSeconds": 8, "energy": -12, "produces": "spider", "produceSeconds": 14, "unitCost": 35 },
+  { "id": "forge", "name": "Forja", "hint": "Um gigante a cada 30 s, por 90 de metal. Usa 20 de energia.", "kind": "Factory", "cost": 320,
+    "sizeX": 6, "sizeY": 6, "maxHp": 2200, "buildSeconds": 10, "energy": -20, "produces": "giant", "produceSeconds": 30, "unitCost": 90 },
+  { "id": "tower", "name": "Torre", "hint": "Tiro longo e forte. Usa 8 de energia.", "kind": "Tower", "cost": 150,
+    "sizeX": 4, "sizeY": 4, "maxHp": 1100, "buildSeconds": 6, "damage": 95, "range": 18, "cooldownTicks": 45, "projectileSpeed": 60, "energy": -8 },
+  { "id": "bunker", "name": "Bunker", "hint": "Abriga suas tropas: elas ficam protegidas e somam o dano ao tiro do bunker. Não usa energia.", "kind": "Bunker", "cost": 180,
+    "sizeX": 4, "sizeY": 6, "maxHp": 3200, "buildSeconds": 8, "damage": 10, "range": 11, "cooldownTicks": 6, "projectileSpeed": 45, "slots": 8 },
+  { "id": "wall", "name": "Muralha", "hint": "Barreira barata: o inimigo dá a volta ou para para derrubar. Arraste para fazer uma linha.", "kind": "Wall", "cost": 10,
+    "sizeX": 2, "sizeY": 2, "maxHp": 900, "buildSeconds": 2 }
+]

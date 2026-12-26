@@ -7,18 +7,26 @@ namespace IronGambit;
 /// <summary>Terreno: plano sob a vila, morros baixos e árvores em volta.</summary>
 public partial class Terrain : Node3D
 {
-    private const float Size = 320, Cell = 2.5f;
+    private readonly float _size, _cell;
     private readonly Vector2 _flat;
+    private readonly Vector2? _paved;
     private readonly FastNoiseLite _hills = new() { Seed = 11, Frequency = 0.014f, FractalOctaves = 3 };
     private readonly Random _random = new(5);
 
     /// <summary>Sem mapa, é a praça da arena.</summary>
-    public Terrain(MapDef? map = null) => _flat = map is null ? new Vector2(66, 54) : new Vector2(map.HalfX + 30, map.HalfY + 30);
+    /// <param name="paved">Meia medida do calçamento; sem isto ele cobre toda a área plana.</param>
+    public Terrain(MapDef? map = null, float paved = 0)
+    {
+        _flat = map is null ? new Vector2(66, 54) : new Vector2(map.HalfX + 30, map.HalfY + 30);
+        _paved = paved > 0 ? Vector2.One * paved : null;
+        _size = Mathf.Max(320, Mathf.Max(_flat.X, _flat.Y) * 2 + 200);
+        _cell = _size / 160 < 2.5f ? 2.5f : _size / 160;
+    }
 
     public override void _Ready()
     {
         var ground = GroundMaterial();
-        ground.SetShaderParameter("town_half", _flat - Vector2.One * 4);
+        ground.SetShaderParameter("town_half", _paved ?? _flat - Vector2.One * 4);
         AddChild(new MeshInstance3D { Mesh = BuildGround(), MaterialOverride = ground });
         var rubble = RockMaterial("rock_boulder_dry", new Color("77736c"));
         var trunk = new StandardMaterial3D { AlbedoColor = new Color("2e241b"), Roughness = 1 };
@@ -28,7 +36,8 @@ public partial class Terrain : Node3D
         {
             var mesh = BuildRock(variant);
             Scatter(mesh, rubble, 80, 0.06f, 0.16f, Vector2.Zero, _flat, 0);
-            var trees = Spots(120, _flat + Vector2.One * 4, new Vector2(155, 150));
+            var trees = Spots(_flat.X > 100 ? 450 : 120, _flat + Vector2.One * 4,
+                new Vector2(Mathf.Max(155, _flat.X + 70), Mathf.Max(150, _flat.Y + 70)));
             Place(trunkMesh, trunk, trees, size => new Vector3(1, 1, 1) * size, size => 1.5f * size);
             Place(mesh, leaves[variant % 2], trees, size => new Vector3(2.2f, 2.8f, 2.2f) * size, size => 4.2f * size);
         }
@@ -42,13 +51,13 @@ public partial class Terrain : Node3D
 
     private ArrayMesh BuildGround()
     {
-        int n = (int)(Size / Cell);
+        int n = (int)(_size / _cell);
         var st = new SurfaceTool();
         st.Begin(Mesh.PrimitiveType.Triangles);
         for (int i = 0; i <= n; i++)
             for (int j = 0; j <= n; j++)
             {
-                float x = j * Cell - Size / 2, z = i * Cell - Size / 2;
+                float x = j * _cell - _size / 2, z = i * _cell - _size / 2;
                 st.SetUV(new Vector2(x, z));
                 st.AddVertex(new Vector3(x, HeightAt(x, z), z));
             }

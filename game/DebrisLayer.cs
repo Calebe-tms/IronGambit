@@ -28,7 +28,7 @@ public partial class DebrisLayer : Node3D
             Shard([new(0.75f, 0.08f), new(0.6f, 0.17f), new(-0.7f, 0.1f), new(-0.62f, -0.12f), new(0.7f, -0.1f)], 0.18f, 0.05f),
             Shard([new(0.45f, 0.1f), new(0.1f, 0.4f), new(-0.4f, 0.2f), new(-0.25f, -0.35f), new(0.3f, -0.3f)], 0.45f, 0.2f),
         ];
-        var bounds = new Aabb(new Vector3(-200, -50, -200), new Vector3(400, 200, 400));
+        var bounds = new Aabb(new Vector3(-300, -50, -300), new Vector3(600, 200, 600));
         for (int s = 0; s < Shapes; s++)
         {
             _meshes[s] = new MultiMesh
