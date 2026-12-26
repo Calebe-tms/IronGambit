@@ -2,7 +2,7 @@
   {
     "id": "swarm", "name": "Enxame",
     "maxHp": 100, "damage": 14, "range": 5, "speed": 5, "radius": 0.45,
-    "cooldownTicks": 30, "projectileSpeed": 30, "splashRadius": 0
+    "cooldownTicks": 30, "projectileSpeed": 30, "splashRadius": 0, "strongAgainst": "spider", "strongFactor": 1.9
   },
   {
     "id": "giant", "name": "Gigante",
@@ -22,6 +22,6 @@
   {
     "id": "spider", "name": "Aranha",
     "maxHp": 1100, "damage": 30, "range": 9, "speed": 3.2, "radius": 1.5,
-    "cooldownTicks": 10, "projectileSpeed": 40, "splashRadius": 0
+    "cooldownTicks": 10, "projectileSpeed": 40, "splashRadius": 0, "strongAgainst": "giant", "strongFactor": 1.6
   }
 ]

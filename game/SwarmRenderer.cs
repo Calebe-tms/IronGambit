@@ -16,6 +16,7 @@ public partial class SwarmRenderer : MultiMeshInstance3D
 
     private readonly float[] _buffer;
     private int _used;
+    private readonly Stack<int> _free = [];
 
     public SwarmRenderer(TeamLook look, int capacity)
     {
@@ -25,10 +26,12 @@ public partial class SwarmRenderer : MultiMeshInstance3D
             TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true,
             Mesh = BuildMesh(look), InstanceCount = capacity,
         };
-        CustomAabb = new Aabb(new Vector3(-60, -5, -60), new Vector3(120, 20, 120));
+        CustomAabb = new Aabb(new Vector3(-100, -5, -100), new Vector3(200, 20, 200));
     }
 
-    public IUnitView Add(Vector3 position, Vector3 facing) => new Drone(this, _used++, position, facing);
+    /// <summary>Reaproveita o lugar de quem já morreu.</summary>
+    public IUnitView Add(Vector3 position, Vector3 facing) =>
+        new Drone(this, _free.TryPop(out int index) ? index : _used++, position, facing);
 
     /// <summary>Envia o estado de todos à placa de vídeo; chamar uma vez por quadro.</summary>
     public void Flush() => Multimesh.Buffer = _buffer;
@@ -127,6 +130,10 @@ public partial class SwarmRenderer : MultiMeshInstance3D
             return Position + Muzzle.Rotated(Vector3.Up, _aim);
         }
 
-        public void Hide() => _owner._buffer.AsSpan(_index * Stride, 12).Clear();
+        public void Hide()
+        {
+            _owner._buffer.AsSpan(_index * Stride, 12).Clear();
+            _owner._free.Push(_index);
+        }
     }
 }

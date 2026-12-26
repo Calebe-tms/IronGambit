@@ -11,6 +11,10 @@ uniform sampler2D rock_normal : hint_normal, repeat_enable, filter_linear_mipmap
 uniform sampler2D rock_arm : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform vec3 tint : source_color = vec3(1.0);
+// Desenho do mapa visto de cima: r estrada de terra batida, g concreto, b manchas e marcas.
+uniform sampler2D plan : hint_default_black, repeat_disable, filter_linear_mipmap;
+// Canto e tamanho, em metros, da área que o desenho cobre.
+uniform vec4 plan_rect = vec4(0.0, 0.0, 1.0, 1.0);
 
 varying vec2 ground;
 varying float steep;
@@ -43,4 +47,20 @@ void fragment() {
 	AO = arm.r;
 	ROUGHNESS = arm.g;
 	SPECULAR = 0.3;
+
+	vec3 drawn = texture(plan, (ground - plan_rect.xy) / plan_rect.zw).rgb;
+	float grit = texture(noise, ground / 5.0).r;
+	float road = drawn.r * smoothstep(0.15, 0.55, grit + drawn.r * 0.4);
+	ALBEDO = mix(ALBEDO, ALBEDO * vec3(0.72, 0.68, 0.66) + vec3(0.025, 0.018, 0.012), road);
+	NORMAL_MAP_DEPTH = mix(NORMAL_MAP_DEPTH, 0.5, road);
+
+	float slab = smoothstep(0.45, 0.55, drawn.g + (grit - 0.5) * 0.35);
+	vec2 joint = abs(fract(ground / 4.0 + 0.5) - 0.5) * 4.0;
+	float seam = 1.0 - smoothstep(0.03, 0.09, min(joint.x, joint.y));
+	vec3 concrete = vec3(0.11, 0.095, 0.085) * mix(0.6, 1.3, grit) * mix(0.6, 1.2, texture(noise, ground / 11.0 + 0.2).r) * mix(0.8, 1.15, fine) * (1.0 - seam * 0.55);
+	ALBEDO = mix(ALBEDO, concrete, slab);
+	ROUGHNESS = mix(ROUGHNESS, 0.75, slab);
+	NORMAL_MAP_DEPTH = mix(NORMAL_MAP_DEPTH, 0.25, slab);
+
+	ALBEDO *= 1.0 - drawn.b * mix(0.3, 0.75, grit);
 }

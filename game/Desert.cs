@@ -1,5 +1,6 @@
 using System;
 using Godot;
+using IronGambit.Sim;
 
 namespace IronGambit;
 
@@ -7,27 +8,70 @@ namespace IronGambit;
 public partial class Desert : Node3D
 {
     private const float Size = 320, Cell = 2.5f;
-    private static readonly Vector2 FlatHalf = new(38, 26);
+    private readonly Vector2 _flat;
+    private readonly MapDef? _map;
     private readonly FastNoiseLite _dunes = new() { Seed = 11, Frequency = 0.014f, FractalOctaves = 3 };
     private readonly Random _random = new(5);
 
+    /// <summary>Sem mapa, é o campo aberto dos testes e do laboratório.</summary>
+    public Desert(MapDef? map = null)
+    {
+        _map = map;
+        _flat = map is null ? new Vector2(38, 26) : new Vector2(map.HalfX + 16, map.HalfY + 16);
+    }
+
     public override void _Ready()
     {
-        AddChild(new MeshInstance3D { Mesh = BuildGround(), MaterialOverride = SandMaterial() });
+        var sand = SandMaterial();
+        AddChild(new MeshInstance3D { Mesh = BuildGround(), MaterialOverride = sand });
         Material[] rocks = [RockMaterial("rock_boulder_dry"), RockMaterial("rock_face_03")];
         for (int variant = 0; variant < 3; variant++)
         {
             var mesh = BuildRock(variant);
             var rock = rocks[variant % 2];
-            Scatter(mesh, rock, 60, 0.08f, 0.22f, Vector2.Zero, FlatHalf, 0);
-            Scatter(mesh, rock, 40, 0.8f, 3f, FlatHalf, new Vector2(90, 80), 0.25f);
-            Scatter(mesh, rock, 10, 8, 20, new Vector2(85, 75), new Vector2(145, 145), 0.2f);
+            Scatter(mesh, rock, 60, 0.08f, 0.22f, Vector2.Zero, _flat, 0);
+            Scatter(mesh, rock, 40, 0.8f, 3f, _flat, _flat + new Vector2(52, 54), 0.25f);
+            Scatter(mesh, rock, 10, 8, 20, _flat + new Vector2(47, 49), new Vector2(155, 145), 0.2f);
+        }
+        if (_map == null) return;
+        AddObstacles(_map, rocks);
+        Scenery.PaintGround(sand, _map);
+        AddChild(new Scenery(_map));
+    }
+
+    /// <summary>Formações rochosas que correspondem aos obstáculos da simulação.</summary>
+    private void AddObstacles(MapDef map, Material[] rocks)
+    {
+        ArrayMesh[] shapes = [BuildRock(0), BuildRock(1), BuildRock(2)];
+        ArrayMesh pebble = BuildRock(1);
+        foreach (var o in map.Obstacles)
+        {
+            if (o.Kind is ObstacleKind.Wreck or ObstacleKind.Pylon) continue;
+            bool mesa = o.Kind == ObstacleKind.Mesa;
+            float height = o.Radius * (mesa ? Range(1f, 1.35f) : 0.85f);
+            var basis = new Basis(Vector3.Up, Range(0, Mathf.Tau)) * Basis.FromScale(new Vector3(o.Radius, height, o.Radius));
+            AddChild(new MeshInstance3D
+            {
+                Mesh = shapes[_random.Next(3)], MaterialOverride = rocks[mesa ? 1 : 0],
+                Transform = new Transform3D(basis, new Vector3(o.X, height * 0.25f, o.Y)),
+            });
+            // Pedras soltas ao pé da formação.
+            for (int i = 0; i < (mesa ? 7 : 3); i++)
+            {
+                float angle = Range(0, Mathf.Tau), size = o.Radius * Range(0.1f, 0.24f);
+                AddChild(new MeshInstance3D
+                {
+                    Mesh = pebble, MaterialOverride = rocks[0],
+                    Transform = new Transform3D(new Basis(Vector3.Up, Range(0, Mathf.Tau)).Scaled(Vector3.One * size),
+                        new Vector3(o.X + Mathf.Cos(angle) * o.Radius * 0.92f, size * 0.3f, o.Y + Mathf.Sin(angle) * o.Radius * 0.92f)),
+                });
+            }
         }
     }
 
     private float HeightAt(float x, float z)
     {
-        float outside = new Vector2(Mathf.Max(0, Mathf.Abs(x) - FlatHalf.X), Mathf.Max(0, Mathf.Abs(z) - FlatHalf.Y)).Length();
+        float outside = new Vector2(Mathf.Max(0, Mathf.Abs(x) - _flat.X), Mathf.Max(0, Mathf.Abs(z) - _flat.Y)).Length();
         return Mathf.SmoothStep(0, 45, outside) * (_dunes.GetNoise2D(x, z) * 9 + 4);
     }
 
@@ -65,7 +109,7 @@ public partial class Desert : Node3D
             material.SetShaderParameter($"{slot}_normal", Texture($"{file}_nor_gl"));
             material.SetShaderParameter($"{slot}_arm", Texture($"{file}_arm"));
         }
-        material.SetShaderParameter("tint", new Color("e2d2c0"));
+        material.SetShaderParameter("tint", new Color("b5a196"));
         material.SetShaderParameter("noise", new NoiseTexture2D
         {
             Width = 512, Height = 512, Seamless = true, GenerateMipmaps = true,
@@ -76,7 +120,7 @@ public partial class Desert : Node3D
 
     private static StandardMaterial3D RockMaterial(string file) => new()
     {
-        AlbedoColor = new Color("b08a6a"), AlbedoTexture = Texture($"{file}_diffuse"),
+        AlbedoColor = new Color("96796a"), AlbedoTexture = Texture($"{file}_diffuse"),
         NormalEnabled = true, NormalScale = 1.2f, NormalTexture = Texture($"{file}_nor_gl"),
         RoughnessTexture = Texture($"{file}_arm"), RoughnessTextureChannel = BaseMaterial3D.TextureChannel.Green,
         AOEnabled = true, AOTexture = Texture($"{file}_arm"), AOTextureChannel = BaseMaterial3D.TextureChannel.Red,

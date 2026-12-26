@@ -16,7 +16,7 @@ public static class Scenarios
     {
         var battle = new Battle(seed);
         battle.AddGroup(defs["spider"], 0, new Vec2(-20, 0), columns: 1, rows: 5, spacing: 5.8f);
-        battle.AddGroup(defs["swarm"], 1, new Vec2(18, 0), columns: 3, rows: 15, spacing: 1.8f);
+        battle.AddGroup(defs["swarm"], 1, new Vec2(18, 0), columns: 3, rows: 11, spacing: 1.8f);
         battle.AddGroup(defs["giant"], 1, new Vec2(26, 0), columns: 1, rows: 1, spacing: 9f);
         return battle;
     }

@@ -1,7 +1,7 @@
 # IronGambit
 
-Jogo de estratégia com mechas: você posiciona o exército e a batalha acontece sozinha.
-Em desenvolvimento; por enquanto há uma cena de batalha para testar o visual.
+Jogo de cerco com robôs: construa fábricas e defesas, e as tropas saem em ondas rumo ao núcleo inimigo.
+Em desenvolvimento; por enquanto você joga contra o computador, no mapa do deserto.
 
 ## Requisitos
 
@@ -18,8 +18,25 @@ godot --path .
 
 Na primeira vez, abra o projeto no editor (`godot --editor --path .`) para importar as texturas.
 
-O jogo abre no laboratório: escolha o robô e o time, clique no chão para adicionar e aperte Enter para lutar.
-A tecla T passa pelas batalhas prontas e L volta ao laboratório.
+### Como jogar
+
+Você é o time azul. Vence quem destruir o núcleo do outro.
+
+| Tecla | Construção | Para que serve |
+|---|---|---|
+| 1 | Colmeia | Drones; cercam as aranhas |
+| 2 | Ninho | Aranhas; caçam gigantes |
+| 3 | Forja | Gigantes; arrasam enxames |
+| 4 | Refinaria | Mais metal por onda |
+| 5 | Torre | Tiro longo e forte |
+| 6 | Bunker | Resistente, curto alcance |
+| 7 | Muralha | Desvia o inimigo |
+
+X vende, Esc cancela, Espaço pausa, H volta à sua base e F1 abre o guia.
+O minimapa no canto mostra o campo todo; clique nele para levar a câmera. WASD move, a roda dá zoom e o botão direito gira.
+Dominar o círculo do centro rende metal extra.
+
+Atributos em `data/units.json` e `data/structures.json`; o mapa em `data/desert.json`.
 
 ## Testes
 

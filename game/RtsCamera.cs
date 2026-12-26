@@ -5,12 +5,12 @@ namespace IronGambit;
 /// <summary>Câmera de estratégia: WASD move, roda dá zoom, botão direito ou Q/E gira.</summary>
 public partial class RtsCamera : Camera3D
 {
-    private static readonly Vector2 PanLimit = new(34, 24);
-    private const float MinDistance = 8, MaxDistance = 75;
+    /// <summary>Até onde o foco pode ir a partir do centro.</summary>
+    public Vector2 PanLimit { get; set; } = new(34, 24);
+    public float MaxDistance { get; set; } = 75;
+    private const float MinDistance = 8;
 
     private Vector3 _focus, _focusGoal;
-    private readonly FastNoiseLite _noise = new() { Frequency = 1 };
-    private float _shake, _time;
     private float _yaw, _yawGoal, _pitch, _pitchGoal, _distance, _distanceGoal;
 
     public RtsCamera()
@@ -34,9 +34,8 @@ public partial class RtsCamera : Camera3D
         _focus = _focusGoal = focus;
     }
 
-    /// <summary>Tremor de 0 a 1; enfraquece com a distância até a origem.</summary>
-    public void Shake(float amount, Vector3 origin) =>
-        _shake = Mathf.Min(1, _shake + amount * Mathf.Clamp(35 / Position.DistanceTo(origin), 0.3f, 1.3f));
+    /// <summary>Leva o foco a um ponto do chão, suavemente.</summary>
+    public void FocusOn(Vector3 point) => _focusGoal = point;
 
     public override void _UnhandledInput(InputEvent e)
     {
@@ -71,11 +70,6 @@ public partial class RtsCamera : Camera3D
         var basis = new Basis(Vector3.Up, _yaw) * new Basis(Vector3.Right, -_pitch);
         Vector3 position = _focus + basis.Z * _distance;
 
-        _time += dt;
-        _shake = Mathf.Max(0, _shake - dt * 1.6f);
-        float angle = _shake * _shake * 0.035f;
-        Vector3 Noise(float t) => new(_noise.GetNoise2D(t, 0), _noise.GetNoise2D(t, 50), _noise.GetNoise2D(t, 100));
-        basis *= Basis.FromEuler(Noise(_time * 18) * angle);
         Transform = new Transform3D(basis, position);
     }
 

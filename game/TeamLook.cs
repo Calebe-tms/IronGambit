@@ -15,6 +15,16 @@ public sealed class TeamLook(Color color)
     /// <summary>Pintura das aranhas.</summary>
     public ShaderMaterial Spider { get; } = SpiderPaint(color);
 
+    /// <summary>A mesma pintura nas construções, que mantêm o grafite mesmo vistas de longe.</summary>
+    public ShaderMaterial Structure { get; } = StructurePaint(color);
+
+    private static ShaderMaterial StructurePaint(Color color)
+    {
+        var material = SpiderPaint(color);
+        material.SetShaderParameter("team_fade", 0f);
+        return material;
+    }
+
     private static ShaderMaterial SpiderPaint(Color color)
     {
         var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://game/spider.gdshader") };
@@ -22,6 +32,7 @@ public sealed class TeamLook(Color color)
         material.SetShaderParameter("albedo_map", GD.Load<Texture2D>("res://assets/polyhaven/green_metal_rust_diffuse.jpg"));
         material.SetShaderParameter("normal_map", GD.Load<Texture2D>("res://assets/polyhaven/green_metal_rust_nor_gl.jpg"));
         material.SetShaderParameter("arm_map", GD.Load<Texture2D>("res://assets/polyhaven/green_metal_rust_arm.jpg"));
+        material.SetShaderParameter("grime_map", GD.Load<Texture2D>("res://assets/polyhaven/rock_face_03_diffuse.jpg"));
         return material;
     }
 
