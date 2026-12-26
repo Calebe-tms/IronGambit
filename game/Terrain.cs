@@ -3,32 +3,35 @@ using Godot;
 
 namespace IronGambit;
 
-/// <summary>Cenário decorativo: plano na área de combate, dunas e rochas em volta.</summary>
-public partial class Desert : Node3D
+/// <summary>Terreno: plano sob a vila, morros baixos e árvores em volta.</summary>
+public partial class Terrain : Node3D
 {
     private const float Size = 320, Cell = 2.5f;
-    private static readonly Vector2 FlatHalf = new(38, 26);
-    private readonly FastNoiseLite _dunes = new() { Seed = 11, Frequency = 0.014f, FractalOctaves = 3 };
+    private static readonly Vector2 FlatHalf = new(66, 54);
+    private readonly FastNoiseLite _hills = new() { Seed = 11, Frequency = 0.014f, FractalOctaves = 3 };
     private readonly Random _random = new(5);
 
     public override void _Ready()
     {
-        AddChild(new MeshInstance3D { Mesh = BuildGround(), MaterialOverride = SandMaterial() });
-        Material[] rocks = [RockMaterial("rock_boulder_dry"), RockMaterial("rock_face_03")];
+        AddChild(new MeshInstance3D { Mesh = BuildGround(), MaterialOverride = GroundMaterial() });
+        var rubble = RockMaterial("rock_boulder_dry", new Color("77736c"));
+        var trunk = new StandardMaterial3D { AlbedoColor = new Color("2e241b"), Roughness = 1 };
+        Material[] leaves = [RockMaterial("rock_face_03", new Color("46512f")), RockMaterial("rock_boulder_dry", new Color("5c5a34"))];
+        var trunkMesh = new CylinderMesh { TopRadius = 0.12f, BottomRadius = 0.28f, Height = 3, RadialSegments = 7 };
         for (int variant = 0; variant < 3; variant++)
         {
             var mesh = BuildRock(variant);
-            var rock = rocks[variant % 2];
-            Scatter(mesh, rock, 60, 0.08f, 0.22f, Vector2.Zero, FlatHalf, 0);
-            Scatter(mesh, rock, 40, 0.8f, 3f, FlatHalf, new Vector2(90, 80), 0.25f);
-            Scatter(mesh, rock, 10, 8, 20, new Vector2(85, 75), new Vector2(145, 145), 0.2f);
+            Scatter(mesh, rubble, 80, 0.06f, 0.16f, Vector2.Zero, FlatHalf, 0);
+            var trees = Spots(90, FlatHalf + Vector2.One * 4, new Vector2(150, 150));
+            Place(trunkMesh, trunk, trees, size => new Vector3(1, 1, 1) * size, size => 1.5f * size);
+            Place(mesh, leaves[variant % 2], trees, size => new Vector3(2.2f, 2.8f, 2.2f) * size, size => 4.2f * size);
         }
     }
 
     private float HeightAt(float x, float z)
     {
         float outside = new Vector2(Mathf.Max(0, Mathf.Abs(x) - FlatHalf.X), Mathf.Max(0, Mathf.Abs(z) - FlatHalf.Y)).Length();
-        return Mathf.SmoothStep(0, 45, outside) * (_dunes.GetNoise2D(x, z) * 9 + 4);
+        return Mathf.SmoothStep(0, 45, outside) * (_hills.GetNoise2D(x, z) * 6 + 2);
     }
 
     private ArrayMesh BuildGround()
@@ -56,16 +59,12 @@ public partial class Desert : Node3D
 
     public static Texture2D Texture(string name) => GD.Load<Texture2D>($"res://assets/polyhaven/{name}.jpg");
 
-    private static ShaderMaterial SandMaterial()
+    private static ShaderMaterial GroundMaterial()
     {
         var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://game/ground.gdshader") };
-        foreach (var (slot, file) in ((string, string)[])[("gravel", "gravelly_sand"), ("sand", "coast_sand_01"), ("rock", "rock_face_03")])
-        {
-            material.SetShaderParameter($"{slot}_albedo", Texture($"{file}_diffuse"));
-            material.SetShaderParameter($"{slot}_normal", Texture($"{file}_nor_gl"));
-            material.SetShaderParameter($"{slot}_arm", Texture($"{file}_arm"));
-        }
-        material.SetShaderParameter("tint", new Color("e2d2c0"));
+        material.SetShaderParameter("dirt_albedo", Texture("gravelly_sand_diffuse"));
+        material.SetShaderParameter("dirt_normal", Texture("gravelly_sand_nor_gl"));
+        material.SetShaderParameter("stone_albedo", Texture("rock_boulder_dry_diffuse"));
         material.SetShaderParameter("noise", new NoiseTexture2D
         {
             Width = 512, Height = 512, Seamless = true, GenerateMipmaps = true,
@@ -74,13 +73,11 @@ public partial class Desert : Node3D
         return material;
     }
 
-    private static StandardMaterial3D RockMaterial(string file) => new()
+    private static StandardMaterial3D RockMaterial(string file, Color color) => new()
     {
-        AlbedoColor = new Color("b08a6a"), AlbedoTexture = Texture($"{file}_diffuse"),
+        AlbedoColor = color, AlbedoTexture = Texture($"{file}_diffuse"),
         NormalEnabled = true, NormalScale = 1.2f, NormalTexture = Texture($"{file}_nor_gl"),
-        RoughnessTexture = Texture($"{file}_arm"), RoughnessTextureChannel = BaseMaterial3D.TextureChannel.Green,
-        AOEnabled = true, AOTexture = Texture($"{file}_arm"), AOTextureChannel = BaseMaterial3D.TextureChannel.Red,
-        MetallicSpecular = 0.3f, Uv1Triplanar = true, Uv1WorldTriplanar = true, Uv1Scale = Vector3.One * 0.22f,
+        Roughness = 0.95f, MetallicSpecular = 0.2f, Uv1Triplanar = true, Uv1WorldTriplanar = true, Uv1Scale = Vector3.One * 0.22f,
     };
 
     /// <summary>Esfera deformada por ruído em camadas, com degraus que lembram rocha sedimentar.</summary>
@@ -104,10 +101,17 @@ public partial class Desert : Node3D
         return st.Commit();
     }
 
-    /// <summary>Espalha rochas fora do retângulo inner e dentro do outer.</summary>
+    /// <summary>Espalha pedras fora do retângulo inner e dentro do outer.</summary>
     private void Scatter(Mesh mesh, Material material, int count, float minSize, float maxSize, Vector2 inner, Vector2 outer, float sink)
     {
-        var multi = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = mesh, InstanceCount = count };
+        var spots = Spots(count, inner, outer);
+        for (int i = 0; i < count; i++) spots[i] = spots[i] with { Size = Range(minSize, maxSize) };
+        Place(mesh, material, spots, size => new Vector3(size, size, size), size => -size * sink);
+    }
+
+    private (float X, float Z, float Turn, float Size)[] Spots(int count, Vector2 inner, Vector2 outer)
+    {
+        var spots = new (float X, float Z, float Turn, float Size)[count];
         for (int i = 0; i < count; i++)
         {
             float x, z;
@@ -116,9 +120,20 @@ public partial class Desert : Node3D
                 x = Range(-outer.X, outer.X);
                 z = Range(-outer.Y, outer.Y);
             } while (Mathf.Abs(x) < inner.X && Mathf.Abs(z) < inner.Y);
-            float size = Range(minSize, maxSize);
-            var basis = new Basis(Vector3.Up, Range(0, Mathf.Tau)).Scaled(new Vector3(size * Range(0.8f, 1.3f), size, size));
-            multi.SetInstanceTransform(i, new Transform3D(basis, new Vector3(x, HeightAt(x, z) - size * sink, z)));
+            spots[i] = (x, z, Range(0, Mathf.Tau), Range(0.8f, 1.3f));
+        }
+        return spots;
+    }
+
+    private void Place(Mesh mesh, Material material, (float X, float Z, float Turn, float Size)[] spots,
+        Func<float, Vector3> scale, Func<float, float> lift)
+    {
+        var multi = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, Mesh = mesh, InstanceCount = spots.Length };
+        for (int i = 0; i < spots.Length; i++)
+        {
+            var (x, z, turn, size) = spots[i];
+            var basis = new Basis(Vector3.Up, turn) * Basis.FromScale(scale(size));
+            multi.SetInstanceTransform(i, new Transform3D(basis, new Vector3(x, HeightAt(x, z) + lift(size), z)));
         }
         AddChild(new MultiMeshInstance3D { Multimesh = multi, MaterialOverride = material });
     }
