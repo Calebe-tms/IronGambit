@@ -20,10 +20,10 @@ public partial class RtsCamera : Camera3D
         ShowBattle();
     }
 
-    public void ShowBattle() => SetView(0, 45, 42, new Vector3(3, 0, 1));
+    public void ShowBattle() => SetView(0, 45, 54, new Vector3(2, 0, -5));
 
     /// <summary>Campo deslocado para a direita, livre do painel do laboratório.</summary>
-    public void ShowLab() => SetView(0, 48, 45, new Vector3(-5, 0, 2));
+    public void ShowLab() => SetView(0, 48, 56, new Vector3(-6, 0, -4));
 
     /// <summary>Ângulos em graus. Aplica na hora, sem suavizar.</summary>
     public void SetView(float yaw, float pitch, float distance, Vector3 focus)

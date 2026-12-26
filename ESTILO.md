@@ -6,7 +6,7 @@ As partes marcadas com **(proposta)** são sugestões: mude o que não gostar.
 
 ## Em uma frase
 
-Robôs de guerra pesados e foscos, lutando sozinhos em um deserto quente, legíveis mesmo vistos de cima e de longe. **(proposta)**
+Robôs de guerra pesados e foscos, lutando sozinhos em vilas europeias de guerra, legíveis mesmo vistos de cima e de longe.
 
 ## As regras que mais importam
 
@@ -18,16 +18,16 @@ Robôs de guerra pesados e foscos, lutando sozinhos em um deserto quente, legív
 
 ## Cenário
 
-O que o jogo já tem:
+A vila é o cenário da arena do laboratório. O modo Cerco ainda usa o mapa do deserto (`data/desert.json`).
 
 | Item | Como é |
 |---|---|
-| Lugar | Deserto de areia e cascalho, com rochas |
-| Luz | Sol baixo e quente, sombras longas |
-| Ar | Névoa de poeira cor de areia |
-| Destaque | Tiros, explosões e luzes dos robôs brilham |
+| Lugar | Vila europeia: praça de paralelepípedo, casas de pedra e reboco com telhado de ardósia, igreja, torres |
+| Luz | Céu encoberto, luz fria e suave |
+| Ar | Névoa cinzenta leve |
+| Destaque | Tiros, explosões, luzes dos robôs e a cor dos times sobre o cinza |
 
-Como o chão é laranja e marrom, robôs nesses tons somem no fundo. Prefira corpo escuro ou frio, com uma cor forte. **(proposta)**
+O cenário é dessaturado; robôs cinzentos somem nele, então precisam de uma cor forte.
 
 ## Cores
 
@@ -71,6 +71,25 @@ Como o chão é laranja e marrom, robôs nesses tons somem no fundo. Prefira cor
 | Tarântula | Muito grande, canhões | 2,4 m |
 
 O Gigante tem cerca de 4,5 m de altura e serve de referência.
+
+## Mapas e estruturas
+
+A referência máxima para mapas e estruturas é **Commandos 3**: construções densas, detalhadas e com tamanho quase realista. Serve de referência de escala e acabamento; os mapas e a arte são nossos.
+
+1 unidade do jogo = 1 metro. As medidas partem de uma pessoa de 1,75 m.
+
+| Elemento | Medida |
+|---|---|
+| Porta | 1,1 × 2,2 m |
+| Janela | 1,0 × 1,3 m, peitoril a 1 m do piso |
+| Pavimento | 3 m |
+| Casa térrea | 8 × 7 m, cumeeira a uns 5,5 m |
+| Sobrado | 10 × 8 m, cumeeira a uns 9 m |
+| Casarão de 3 pavimentos | 12 × 9 m, cumeeira a uns 12 m |
+| Torre | 4,5 a 5 m de lado, 16 a 22 m com o telhado |
+| Muro | 2,5 m de altura |
+
+O Gigante (4,5 m) chega ao segundo pavimento.
 
 ## Lista de conferência de um desenho novo
 
