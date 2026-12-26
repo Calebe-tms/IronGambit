@@ -1,12 +1,13 @@
 using System;
 using Godot;
+using IronGambit.Sim;
 using static IronGambit.HullBuilder;
 
 namespace IronGambit;
 
 /// <summary>
-/// Vila decorativa em volta do campo, em escala real (1 unidade = 1 m; medidas em ESTILO.md).
-/// Fica fora da área de combate porque a simulação ainda não conhece obstáculos.
+/// Vila em escala real (1 unidade = 1 m; medidas em ESTILO.md). No cerco, cada obstáculo do mapa vira uma construção
+/// que cabe no círculo que a simulação usa; o resto é decoração fora da área de jogo.
 /// </summary>
 public partial class Village : Node3D
 {
@@ -16,7 +17,98 @@ public partial class Village : Node3D
     private readonly HullBuilder _stone = new(), _plaster = new(), _roof = new(), _wood = new(), _glass = new(),
         _metal = new(), _sacks = new();
 
+    private readonly MapDef? _map;
+
+    /// <summary>Sem mapa, é a praça da arena, com o meio livre.</summary>
+    public Village(MapDef? map = null) => _map = map;
+
     public override void _Ready()
+    {
+        if (_map is null) BuildSquare();
+        else BuildTown(_map);
+
+        Add(_metal, new StandardMaterial3D { AlbedoColor = new Color("1d2022"), Metallic = 0.6f, Roughness = 0.6f });
+        Add(_sacks, Surface("gravelly_sand", new Color("8d8467"), 0.9f));
+        Add(_stone, Surface("rock_face_03", new Color("9a988f"), 0.35f));
+        Add(_plaster, Surface("gravelly_sand", new Color("b9b4a4"), 0.3f));
+        Add(_roof, Surface("rock_boulder_dry", new Color("4a525c"), 0.5f));
+        Add(_wood, new StandardMaterial3D { AlbedoColor = new Color("2b1c12"), Roughness = 0.95f, MetallicSpecular = 0.15f });
+        Add(_glass, new StandardMaterial3D { AlbedoColor = new Color("10151a"), Roughness = 0.2f });
+    }
+
+    private void BuildTown(MapDef map)
+    {
+        foreach (var o in map.Obstacles)
+        {
+            var at = new Vector2(o.X, o.Y);
+            if (o.Kind == ObstacleKind.Building) Block(at, o.Radius);
+            else if (o.Kind == ObstacleKind.Rubble) Rubble(at, o.Radius);
+            else if (o.Kind == ObstacleKind.Fountain) Fountain(at, o.Radius);
+        }
+
+        // Quarteirões em volta, em duas linhas.
+        for (int line = 0; line < 2; line++)
+        {
+            float north = map.HalfY + 10 + line * 15, side = map.HalfX + 11 + line * 15;
+            int i = line;
+            for (float x = -map.HalfX - 8; x <= map.HalfX + 8; x += 13.5f, i++)
+                foreach (int s in (int[])[-1, 1])
+                    House(new Vector2(x, s * north), 9 + i % 3, 7 + i % 2, 1 + (i + s + 1) % 3, s < 0 ? 0 : 180);
+            for (float z = -map.HalfY + 4; z <= map.HalfY - 4; z += 13, i++)
+                foreach (int s in (int[])[-1, 1])
+                    House(new Vector2(s * side, z), 9 + i % 3, 7 + i % 2, 1 + (i + s + 1) % 3, -s * 90);
+        }
+        foreach (int s in (int[])[-1, 1])
+        {
+            Church(new Vector2(s * 24, -map.HalfY - 40));
+            Tower(new Vector2(s * (map.HalfX + 8), s * (map.HalfY + 10)), 5, 17);
+            for (float x = -map.HalfX + 6; x < map.HalfX; x += 18) Lamp(new Vector2(x, s * (map.HalfY + 2)));
+        }
+    }
+
+    /// <summary>Casa ou torre que cabe num círculo do raio dado.</summary>
+    private void Block(Vector2 at, float radius)
+    {
+        // Só ao norte: uma torre alta ao sul taparia o centro para a câmera.
+        if (radius >= 5.8f && at.Y < 0) Tower(at, radius * 1.3f, 16);
+        else if (radius < 3.4f) Tower(at, radius * 1.3f, 10);
+        else
+        {
+            // 0,8 x 0,6 do raio em cada meia medida: os cantos encostam no círculo.
+            int floors = radius >= 5.8f ? 3 : radius >= 3.8f ? 2 : 1;
+            bool turned = Mathf.Abs(at.X) > 25;
+            float degrees = turned ? (at.X < 0 ? 90 : -90) : at.Y < 0 ? 0 : 180;
+            House(at, radius * 1.6f, radius * 1.2f, floors, degrees);
+        }
+    }
+
+    /// <summary>Entulho de um muro caído: blocos soltos dentro do círculo.</summary>
+    private void Rubble(Vector2 at, float radius)
+    {
+        var random = new Random(HashCode.Combine(at.X, at.Y));
+        float Next(float min, float max) => min + (max - min) * random.NextSingle();
+        for (int i = 0; i < 14; i++)
+        {
+            float distance = radius * MathF.Sqrt(random.NextSingle()) * 0.8f, angle = Next(0, Mathf.Tau);
+            var place = Place(at + Vector2.FromAngle(angle) * distance, Next(0, 180));
+            float size = radius * Next(0.15f, 0.3f), height = (radius - distance) * Next(0.35f, 0.7f) + 0.2f;
+            Box(_stone, place, new Vector3(-size, 0, -size * 0.7f), new Vector3(size, height, size * 0.7f));
+        }
+        var beam = Place(at, Next(0, 180));
+        _wood.Rod(Paint.Armor, beam * new Vector3(-radius * 0.8f, 0.1f, 0), beam * new Vector3(radius * 0.6f, radius * 0.7f, 0.2f), 0.14f, 0.14f, 6);
+    }
+
+    private void Fountain(Vector2 at, float radius)
+    {
+        var foot = new Vector3(at.X, 0, at.Y);
+        _stone.Rod(Paint.Armor, foot, foot + Vector3.Up * 0.7f, radius, radius, 8);
+        _glass.Rod(Paint.Armor, foot + Vector3.Up * 0.7f, foot + Vector3.Up * 0.74f, radius * 0.8f, radius * 0.8f, 8);
+        _stone.Rod(Paint.Armor, foot, foot + Vector3.Up * 1.9f, 0.28f, 0.18f, 8);
+        _stone.Rod(Paint.Armor, foot + Vector3.Up * 1.9f, foot + Vector3.Up * 2.1f, 0.2f, 0.6f, 8);
+        Lamp(at + new Vector2(0, 0.01f));
+    }
+
+    private void BuildSquare()
     {
         // Fileira norte, atrás do campo para a câmera de batalha.
         House(new Vector2(-30, -31), 9, 7, 2, 4);
@@ -70,18 +162,12 @@ public partial class Village : Node3D
         Sandbags(new Vector2(3, -26.8f), new Vector2(8, -26.8f));
         Sandbags(new Vector2(37.5f, 6), new Vector2(37.5f, 12));
         Sandbags(new Vector2(-37.5f, -14), new Vector2(-37.5f, -9));
-
-        Add(_metal, new StandardMaterial3D { AlbedoColor = new Color("1d2022"), Metallic = 0.6f, Roughness = 0.6f });
-        Add(_sacks, Surface("gravelly_sand", new Color("8d8467"), 0.9f));
-        Add(_stone, Surface("rock_face_03", new Color("9a988f"), 0.35f));
-        Add(_plaster, Surface("gravelly_sand", new Color("b9b4a4"), 0.3f));
-        Add(_roof, Surface("rock_boulder_dry", new Color("4a525c"), 0.5f));
-        Add(_wood, new StandardMaterial3D { AlbedoColor = new Color("2b1c12"), Roughness = 0.95f, MetallicSpecular = 0.15f });
-        Add(_glass, new StandardMaterial3D { AlbedoColor = new Color("10151a"), Roughness = 0.2f });
     }
 
-    private void Add(HullBuilder builder, Material material) =>
-        AddChild(new MeshInstance3D { Mesh = builder.Build(), MaterialOverride = material });
+    private void Add(HullBuilder builder, Material material)
+    {
+        if (!builder.IsEmpty) AddChild(new MeshInstance3D { Mesh = builder.Build(), MaterialOverride = material });
+    }
 
     private static StandardMaterial3D Surface(string file, Color color, float scale) => new()
     {

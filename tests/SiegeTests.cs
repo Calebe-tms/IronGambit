@@ -12,10 +12,10 @@ public abstract class SiegeTestBase(ITestOutputHelper output)
 
     protected static readonly Dictionary<string, UnitDef> Troops = UnitDef.ParseAll(Data("units.json"));
     protected static readonly StructureDef[] Structures = StructureDef.ParseAll(Data("structures.json"));
-    protected static readonly MapDef Desert = MapDef.Parse(Data("desert.json"));
+    protected static readonly MapDef Village = MapDef.Parse(Data("village.json"));
 
     protected static Siege Create(ulong seed = 1, IEnumerable<StructureDef>? structures = null) =>
-        new(Desert, Troops, structures ?? Structures, seed);
+        new(Village, Troops, structures ?? Structures, seed);
 
     protected static void Step(Siege s, float seconds)
     {
@@ -82,7 +82,7 @@ public class SiegeRuleTests(ITestOutputHelper output) : SiegeTestBase(output)
         var s = Create(1, Free);
         var wall = s.Structure("wall");
         int refused = 0;
-        for (float y = -Desert.HalfY + 1; y < Desert.HalfY; y += 2)
+        for (float y = -Village.HalfY + 1; y < Village.HalfY; y += 2)
         {
             Vec2 pos = Siege.Snap(wall, new Vec2(-31, y));
             var check = s.CanBuild(0, wall, pos);
@@ -123,7 +123,7 @@ public class SiegeMarchTests(ITestOutputHelper output) : SiegeTestBase(output)
     public void TroopsBreakThroughWallsInTheWay()
     {
         var s = Create(1, Free);
-        for (float y = -Desert.HalfY + 1; y < Desert.HalfY; y += 2)
+        for (float y = -Village.HalfY + 1; y < Village.HalfY; y += 2)
         {
             Vec2 pos = Siege.Snap(s.Structure("wall"), new Vec2(31, y));
             if (s.CanBuild(1, s.Structure("wall"), pos) != BuildCheck.Ok) continue;

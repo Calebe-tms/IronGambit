@@ -30,9 +30,9 @@ public partial class Minimap : Control
     public override void _Draw()
     {
         var all = new Rect2(Vector2.Zero, Size);
-        DrawRect(all, new Color("8a5f3c"));
+        DrawRect(all, new Color("6f706a"));
         foreach (var o in _map.Obstacles)
-            DrawCircle(ToMap(o.X, o.Y), Math.Max(2, o.Radius * _scale), new Color(o.Kind == ObstacleKind.Wreck ? "3d332c" : "4a3021"));
+            DrawCircle(ToMap(o.X, o.Y), Math.Max(2, o.Radius * _scale), new Color(o.Kind == ObstacleKind.Building ? "2c3036" : "46443e"));
         if (Siege != null)
         {
             Color center = Siege.CenterOwner == Battle.Draw ? Colors.White : Main.TeamColors[Siege.CenterOwner].Lightened(0.4f);

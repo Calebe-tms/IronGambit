@@ -1,5 +1,6 @@
 using System;
 using Godot;
+using IronGambit.Sim;
 
 namespace IronGambit;
 
@@ -7,13 +8,18 @@ namespace IronGambit;
 public partial class Terrain : Node3D
 {
     private const float Size = 320, Cell = 2.5f;
-    private static readonly Vector2 FlatHalf = new(66, 54);
+    private readonly Vector2 _flat;
     private readonly FastNoiseLite _hills = new() { Seed = 11, Frequency = 0.014f, FractalOctaves = 3 };
     private readonly Random _random = new(5);
 
+    /// <summary>Sem mapa, é a praça da arena.</summary>
+    public Terrain(MapDef? map = null) => _flat = map is null ? new Vector2(66, 54) : new Vector2(map.HalfX + 30, map.HalfY + 30);
+
     public override void _Ready()
     {
-        AddChild(new MeshInstance3D { Mesh = BuildGround(), MaterialOverride = GroundMaterial() });
+        var ground = GroundMaterial();
+        ground.SetShaderParameter("town_half", _flat - Vector2.One * 4);
+        AddChild(new MeshInstance3D { Mesh = BuildGround(), MaterialOverride = ground });
         var rubble = RockMaterial("rock_boulder_dry", new Color("77736c"));
         var trunk = new StandardMaterial3D { AlbedoColor = new Color("2e241b"), Roughness = 1 };
         Material[] leaves = [RockMaterial("rock_face_03", new Color("46512f")), RockMaterial("rock_boulder_dry", new Color("5c5a34"))];
@@ -21,8 +27,8 @@ public partial class Terrain : Node3D
         for (int variant = 0; variant < 3; variant++)
         {
             var mesh = BuildRock(variant);
-            Scatter(mesh, rubble, 80, 0.06f, 0.16f, Vector2.Zero, FlatHalf, 0);
-            var trees = Spots(90, FlatHalf + Vector2.One * 4, new Vector2(150, 150));
+            Scatter(mesh, rubble, 80, 0.06f, 0.16f, Vector2.Zero, _flat, 0);
+            var trees = Spots(120, _flat + Vector2.One * 4, new Vector2(155, 150));
             Place(trunkMesh, trunk, trees, size => new Vector3(1, 1, 1) * size, size => 1.5f * size);
             Place(mesh, leaves[variant % 2], trees, size => new Vector3(2.2f, 2.8f, 2.2f) * size, size => 4.2f * size);
         }
@@ -30,7 +36,7 @@ public partial class Terrain : Node3D
 
     private float HeightAt(float x, float z)
     {
-        float outside = new Vector2(Mathf.Max(0, Mathf.Abs(x) - FlatHalf.X), Mathf.Max(0, Mathf.Abs(z) - FlatHalf.Y)).Length();
+        float outside = new Vector2(Mathf.Max(0, Mathf.Abs(x) - _flat.X), Mathf.Max(0, Mathf.Abs(z) - _flat.Y)).Length();
         return Mathf.SmoothStep(0, 45, outside) * (_hills.GetNoise2D(x, z) * 6 + 2);
     }
 
@@ -61,7 +67,7 @@ public partial class Terrain : Node3D
 
     private static ShaderMaterial GroundMaterial()
     {
-        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://game/town.gdshader") };
+        var material = new ShaderMaterial { Shader = GD.Load<Shader>("res://game/ground.gdshader") };
         material.SetShaderParameter("dirt_albedo", Texture("gravelly_sand_diffuse"));
         material.SetShaderParameter("dirt_normal", Texture("gravelly_sand_nor_gl"));
         material.SetShaderParameter("stone_albedo", Texture("rock_boulder_dry_diffuse"));

@@ -18,7 +18,7 @@ Robôs de guerra pesados e foscos, lutando sozinhos em vilas europeias de guerra
 
 ## Cenário
 
-A vila é o cenário da arena do laboratório. O modo Cerco ainda usa o mapa do deserto (`data/desert.json`).
+A vila é o cenário do Cerco (`data/village.json`) e da arena do laboratório. No Cerco, cada obstáculo é uma construção, entulho ou fonte que cabe no círculo usado pela simulação.
 
 | Item | Como é |
 |---|---|

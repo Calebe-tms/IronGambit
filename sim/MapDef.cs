@@ -3,8 +3,8 @@ using System.Text.Json.Serialization;
 
 namespace IronGambit.Sim;
 
-/// <summary>Mesa: alta, segura tiros. os outros só atrapalham o caminho.</summary>
-public enum ObstacleKind { Mesa, Rock, Wreck, Pylon }
+/// <summary>Building: construção alta, segura tiros. Os outros só atrapalham o caminho.</summary>
+public enum ObstacleKind { Building, Rubble, Wreck, Fountain }
 
 public readonly record struct Obstacle(ObstacleKind Kind, float X, float Y, float Radius)
 {
@@ -27,17 +27,17 @@ public sealed record MapDef(string Name, float HalfX, float HalfY, float CoreX, 
 
     public Vec2 Core(int team) => new(team == 0 ? -CoreX : CoreX, 0);
 
-    /// <summary>Verdadeiro se nenhuma formação alta corta a linha de tiro.</summary>
+    /// <summary>Verdadeiro se nenhuma construção corta a linha de tiro.</summary>
     public bool CanSee(Vec2 a, Vec2 b)
     {
         Vec2 d = b - a;
         float lengthSq = MathF.Max(d.LengthSquared, 0.0001f);
         foreach (var o in Obstacles)
         {
-            if (o.Kind != ObstacleKind.Mesa) continue;
+            if (o.Kind != ObstacleKind.Building) continue;
             Vec2 toRock = o.Pos - a;
             float t = Math.Clamp((toRock.X * d.X + toRock.Y * d.Y) / lengthSq, 0, 1);
-            // As beiradas são mais baixas que o miolo.
+            // Tiro de raspão na quina passa.
             float r = o.Radius * 0.8f;
             if ((a + d * t - o.Pos).LengthSquared < r * r) return false;
         }

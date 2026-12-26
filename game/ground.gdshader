@@ -1,66 +1,65 @@
 shader_type spatial;
 
-uniform sampler2D gravel_albedo : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
-uniform sampler2D gravel_normal : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
-uniform sampler2D gravel_arm : repeat_enable, filter_linear_mipmap_anisotropic;
-uniform sampler2D sand_albedo : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
-uniform sampler2D sand_normal : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
-uniform sampler2D sand_arm : repeat_enable, filter_linear_mipmap_anisotropic;
-uniform sampler2D rock_albedo : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
-uniform sampler2D rock_normal : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
-uniform sampler2D rock_arm : repeat_enable, filter_linear_mipmap_anisotropic;
+// Paralelepípedo dentro da vila, terra com mato fora dela.
+uniform sampler2D dirt_albedo : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D dirt_normal : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D stone_albedo : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
-uniform vec3 tint : source_color = vec3(1.0);
-// Desenho do mapa visto de cima: r estrada de terra batida, g concreto, b manchas e marcas.
-uniform sampler2D plan : hint_default_black, repeat_disable, filter_linear_mipmap;
-// Canto e tamanho, em metros, da área que o desenho cobre.
-uniform vec4 plan_rect = vec4(0.0, 0.0, 1.0, 1.0);
+uniform vec2 town_half = vec2(62.0, 50.0);
 
 varying vec2 ground;
-varying float steep;
 
 void vertex() {
 	ground = VERTEX.xz;
-	steep = 1.0 - NORMAL.y;
 }
 
-// Duas escalas giradas, misturadas por ruído: esconde a repetição da textura.
-vec3 varied(sampler2D tex, vec2 p, float k) {
-	vec2 q = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p;
-	return mix(texture(tex, p / 7.0).rgb, texture(tex, q / 11.3 + 0.37).rgb, k);
+float hash(vec2 p) {
+	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+// Pedras em fiadas desencontradas: xy = inclinação da borda, z = quanto é pedra, w = sorteio da pedra.
+vec4 cobble(vec2 p) {
+	const vec2 size = vec2(0.62, 0.44);
+	float row = floor(p.y / size.y);
+	p.x += hash(vec2(row, 3.0)) * size.x;
+	vec2 cell = vec2(floor(p.x / size.x), row);
+	vec2 local = (p - (cell + 0.5) * size) / (size * 0.5);
+	vec2 sq = local * local * local;
+	float dist = pow(dot(sq * sq, vec2(1.0)), 1.0 / 6.0);
+	float stone = 1.0 - smoothstep(0.82, 0.98, dist);
+	vec2 slope = local * smoothstep(0.55, 0.95, dist);
+	return vec4(slope, stone, hash(cell));
 }
 
 void fragment() {
-	float broad = texture(noise, ground / 90.0).r;
-	float fine = texture(noise, ground / 23.0 + 0.5).r;
-	float k = smoothstep(0.35, 0.65, fine);
-	float sandy = smoothstep(0.42, 0.62, broad * 0.7 + fine * 0.3);
-	float rocky = smoothstep(0.05, 0.13, steep + (fine - 0.5) * 0.06);
+	float broad = texture(noise, ground / 80.0).r;
+	float fine = texture(noise, ground / 17.0 + 0.5).r;
 
-	vec3 albedo = mix(varied(gravel_albedo, ground, k), varied(sand_albedo, ground, k), sandy);
-	vec3 normal = mix(varied(gravel_normal, ground, k), varied(sand_normal, ground, k), sandy);
-	vec3 arm = mix(varied(gravel_arm, ground, k), varied(sand_arm, ground, k), sandy);
-	ALBEDO = mix(albedo, texture(rock_albedo, ground / 9.0).rgb, rocky) * tint * mix(0.75, 1.2, broad);
-	NORMAL_MAP = mix(normal, texture(rock_normal, ground / 9.0).rgb, rocky);
-	NORMAL_MAP_DEPTH = 1.3;
-	arm = mix(arm, texture(rock_arm, ground / 9.0).rgb, rocky);
-	AO = arm.r;
-	ROUGHNESS = arm.g;
-	SPECULAR = 0.3;
+	vec2 outside = max(abs(ground) - town_half, vec2(0.0));
+	float wild = smoothstep(0.0, 4.0, length(outside) + (fine - 0.5) * 9.0);
 
-	vec3 drawn = texture(plan, (ground - plan_rect.xy) / plan_rect.zw).rgb;
-	float grit = texture(noise, ground / 5.0).r;
-	float road = drawn.r * smoothstep(0.15, 0.55, grit + drawn.r * 0.4);
-	ALBEDO = mix(ALBEDO, ALBEDO * vec3(0.72, 0.68, 0.66) + vec3(0.025, 0.018, 0.012), road);
-	NORMAL_MAP_DEPTH = mix(NORMAL_MAP_DEPTH, 0.5, road);
+	vec4 c = cobble(ground);
+	// Longe da câmera as pedras são menores que um pixel: some com o relevo para não cintilar.
+	float near = 1.0 - smoothstep(0.12, 0.4, length(fwidth(ground)));
+	vec3 grain = texture(stone_albedo, ground / 3.0).rgb;
+	float luma = dot(grain, vec3(0.3, 0.6, 0.1));
+	vec3 stone = vec3(0.135, 0.13, 0.12) * (0.65 + 0.7 * mix(0.5, c.w, near)) * (0.6 + luma * 1.6);
+	vec3 joint = vec3(0.05, 0.047, 0.04);
+	vec3 paving = mix(joint, stone, mix(0.82, c.z, near));
+	// Manchas de terra acumulada sobre o calçamento.
+	float grime = smoothstep(0.52, 0.72, broad * 0.6 + fine * 0.4);
+	vec3 dirt = texture(dirt_albedo, ground / 7.0).rgb;
+	float dirt_luma = dot(dirt, vec3(0.3, 0.6, 0.1));
+	paving = mix(paving, vec3(0.13, 0.11, 0.08) * (0.5 + dirt_luma * 1.8), grime * 0.75);
 
-	float slab = smoothstep(0.45, 0.55, drawn.g + (grit - 0.5) * 0.35);
-	vec2 joint = abs(fract(ground / 4.0 + 0.5) - 0.5) * 4.0;
-	float seam = 1.0 - smoothstep(0.03, 0.09, min(joint.x, joint.y));
-	vec3 concrete = vec3(0.11, 0.095, 0.085) * mix(0.6, 1.3, grit) * mix(0.6, 1.2, texture(noise, ground / 11.0 + 0.2).r) * mix(0.8, 1.15, fine) * (1.0 - seam * 0.55);
-	ALBEDO = mix(ALBEDO, concrete, slab);
-	ROUGHNESS = mix(ROUGHNESS, 0.75, slab);
-	NORMAL_MAP_DEPTH = mix(NORMAL_MAP_DEPTH, 0.25, slab);
+	vec3 grass = mix(vec3(0.09, 0.11, 0.05), vec3(0.16, 0.14, 0.09), smoothstep(0.4, 0.6, fine)) * (0.4 + dirt_luma * 2.0);
 
-	ALBEDO *= 1.0 - drawn.b * mix(0.3, 0.75, grit);
+	ALBEDO = mix(paving, grass, wild) * mix(0.8, 1.2, broad);
+	vec3 bumps = vec3(c.x * 0.45 * near * (1.0 - grime * 0.6) + 0.5, -c.y * 0.45 * near * (1.0 - grime * 0.6) + 0.5, 1.0);
+	NORMAL_MAP = mix(bumps, texture(dirt_normal, ground / 7.0).rgb, wild);
+	// Poças nas partes baixas do calçamento.
+	float wet = smoothstep(0.62, 0.7, texture(noise, ground / 31.0 + 0.2).r) * (1.0 - wild);
+	ALBEDO *= 1.0 - wet * 0.35;
+	ROUGHNESS = mix(mix(0.85, 0.95, wild), 0.25, wet);
+	SPECULAR = 0.35;
 }

@@ -1,7 +1,7 @@
 # IronGambit
 
 Jogo de cerco com robôs: construa fábricas e defesas, e as tropas saem em ondas rumo ao núcleo inimigo.
-Em desenvolvimento; por enquanto você joga contra o computador, no mapa do deserto.
+Em desenvolvimento; por enquanto você joga contra o computador, no mapa da vila.
 
 ## Requisitos
 
@@ -36,7 +36,7 @@ X vende, Esc cancela, Espaço pausa, H volta à sua base e F1 abre o guia.
 O minimapa no canto mostra o campo todo; clique nele para levar a câmera. WASD move, a roda dá zoom e o botão direito gira.
 Dominar o círculo do centro rende metal extra.
 
-Atributos em `data/units.json` e `data/structures.json`; o mapa em `data/desert.json`.
+Atributos em `data/units.json` e `data/structures.json`; o mapa em `data/village.json`.
 
 ## Testes
 

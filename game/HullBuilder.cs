@@ -18,6 +18,9 @@ public sealed class HullBuilder
     private readonly List<Vector2> _uvs = [], _edges = [];
     private readonly List<Color> _colors = [];
 
+    /// <summary>Nada foi somado; o Godot não aceita uma malha vazia.</summary>
+    public bool IsEmpty => _vertices.Count == 0;
+
     /// <summary>Ponto da malha. Edge: distância até a borda da chapa e a maior distância possível nela.</summary>
     private readonly record struct Point(Vector3 P, Vector3 N, Vector2 Edge = default);
 

@@ -73,7 +73,7 @@ public partial class Main : Node3D
 
     private void BuildEnvironment()
     {
-        World.AddTownLighting(this);
+        World.AddLighting(this);
         AddChild(new Terrain());
         AddChild(new Village());
         AddChild(_camera);

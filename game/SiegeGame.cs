@@ -34,12 +34,13 @@ public partial class SiegeGame : Node3D
     {
         _troops = UnitDef.ParseAll(FileAccess.GetFileAsString("res://data/units.json"));
         _structures = StructureDef.ParseAll(FileAccess.GetFileAsString("res://data/structures.json"));
-        _map = MapDef.Parse(FileAccess.GetFileAsString("res://data/desert.json"));
+        _map = MapDef.Parse(FileAccess.GetFileAsString("res://data/village.json"));
         _seed = Automation.Argument("--seed=") is { } seed ? ulong.Parse(seed) : Automation.Running ? 1 : (ulong)Time.GetTicksUsec();
 
         _camera.PanLimit = new Vector2(_map.HalfX - 4, _map.HalfY - 3);
-        World.AddLighting(this, 0.0014f);
-        AddChild(new Desert(_map));
+        World.AddLighting(this, 0.0014f, 220);
+        AddChild(new Terrain(_map));
+        AddChild(new Village(_map));
         AddWrecks();
         AddChild(_camera);
         AddChild(_effects = new Effects(_camera));
