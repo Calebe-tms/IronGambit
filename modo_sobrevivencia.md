@@ -7,7 +7,7 @@ Você tem uma base no meio de um mapa enorme e precisa sobreviver a 10 ondas. O 
 | Assunto | Regra |
 |---|---|
 | Mapa | 480 × 480 m (o Cerco tem 160 × 90 m), com a base no centro e ataques por todos os lados |
-| Câmera | Botão direito arrasta o mapa, roda do mouse dá zoom, botão do meio (segurado) gira |
+| Câmera | Como em Age of Empires e LoL: mouse na borda da tela, setas ou WASD movem o mapa; botão direito arrasta; roda dá zoom; botão do meio (segurado) ou Q/E gira; F11 alterna a tela cheia |
 | Tropas | Andam sozinhas até o inimigo mais próximo. Não há controle de movimento |
 | Coletores | Andam sozinhos até o metal mais próximo, carregam e voltam à base ou ao depósito |
 | Bunker | Abriga até 8 drones (os grandes não passam pela porta), protege-os e soma o dano de cada um ao próprio tiro |

@@ -13,6 +13,8 @@ public partial class Menu : Node
         ("Lab", "Os robôs em 3D e uma arena para montar batalhas.", "res://game/LabApp.tscn"),
     ];
 
+    private static bool _opened;
+
     public static void Open() => Go("res://game/Menu.tscn");
 
     private static void Go(string scene) => ((SceneTree)Engine.GetMainLoop()).ChangeSceneToFile(scene);
@@ -20,6 +22,9 @@ public partial class Menu : Node
     public override void _Ready()
     {
         GetWindow().Title = "IronGambit";
+        // Só na abertura: quem sair da tela cheia com F11 não é puxado de volta a cada volta ao menu.
+        if (!_opened && !Automation.Running) DisplayServer.WindowSetMode(DisplayServer.WindowMode.Fullscreen);
+        _opened = true;
         var layer = new CanvasLayer();
         AddChild(layer);
         var back = new ColorRect { Color = new Color("14171b") };
@@ -52,6 +57,7 @@ public partial class Menu : Node
     public override void _UnhandledKeyInput(InputEvent e)
     {
         if (e is not InputEventKey { Pressed: true, Echo: false } key) return;
+        if (key.Keycode == Key.F11) RtsCamera.ToggleFullscreen();
         int i = (int)key.Keycode - (int)Key.Key1;
         if (i >= 0 && i < Modes.Length) Go(Modes[i].Scene);
     }

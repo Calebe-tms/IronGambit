@@ -224,7 +224,7 @@ public partial class SiegeHud : CanvasLayer
             : chosen != null ? chosen.Hint
             : _picked == null && _siege.Wave == 0 ? "Construa fábricas: a cada onda elas soltam robôs que marcham até o inimigo.\nPasse o mouse nos botões para saber o que cada um faz, ou aperte F1." : "";
         _fps.Text = $"{Engine.GetFramesPerSecond():F0} FPS  ·  {TimeSpan.FromSeconds(_siege.Tick * Battle.Dt):mm\\:ss}\n"
-            + "Botão direito arrasta · roda zoom\nbotão do meio gira · WASD move\nH sua base · Esc cancelar";
+            + "Mouse na borda move · roda zoom\nbotão do meio gira · F11 janela\nH sua base · Esc cancelar";
         _bars.QueueRedraw();
     }
 

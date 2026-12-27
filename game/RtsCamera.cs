@@ -1,14 +1,23 @@
+using System;
 using Godot;
 
 namespace IronGambit;
 
-/// <summary>Câmera de estratégia: botão direito arrasta o mapa, roda dá zoom, botão do meio ou Q/E gira, WASD move.</summary>
+/// <summary>
+/// Câmera de estratégia como em Age of Empires e LoL: o mouse na borda da tela, as setas ou WASD movem o mapa;
+/// o botão direito arrasta, a roda dá zoom, o botão do meio ou Q/E gira e F11 alterna a tela cheia.
+/// </summary>
 public partial class RtsCamera : Camera3D
 {
     /// <summary>Até onde o foco pode ir a partir do centro.</summary>
     public Vector2 PanLimit { get; set; } = new(34, 24);
     public float MaxDistance { get; set; } = 75;
     private const float MinDistance = 8;
+    /// <summary>Faixa junto à borda que move o mapa, em pixels da tela de 1920×1080.</summary>
+    private const float EdgeWidth = 14;
+
+    /// <summary>Última posição do mouse; nula enquanto ele está fora da janela.</summary>
+    private Vector2? _mouse;
 
     private Vector3 _focus, _focusGoal;
     private float _yaw, _yawGoal, _pitch, _pitchGoal, _distance, _distanceGoal;
@@ -36,6 +45,30 @@ public partial class RtsCamera : Camera3D
 
     /// <summary>Leva o foco a um ponto do chão, suavemente.</summary>
     public void FocusOn(Vector3 point) => _focusGoal = point;
+
+    public static void ToggleFullscreen()
+    {
+        bool full = DisplayServer.WindowGetMode() == DisplayServer.WindowMode.Fullscreen;
+        DisplayServer.WindowSetMode(full ? DisplayServer.WindowMode.Maximized : DisplayServer.WindowMode.Fullscreen);
+    }
+
+    // A borda vale também por cima dos painéis, por isso o mouse é lido antes da interface.
+    public override void _Input(InputEvent e)
+    {
+        if (e is InputEventMouse mouse) _mouse = mouse.Position;
+    }
+
+    public override void _Notification(int what)
+    {
+        if (what == NotificationWMMouseExit) _mouse = null;
+    }
+
+    public override void _ExitTree() => Input.MouseMode = Input.MouseModeEnum.Visible;
+
+    public override void _UnhandledKeyInput(InputEvent e)
+    {
+        if (e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F11 }) ToggleFullscreen();
+    }
 
     public override void _UnhandledInput(InputEvent e)
     {
@@ -67,9 +100,17 @@ public partial class RtsCamera : Camera3D
     {
         float dt = (float)delta;
         _yawGoal += (Held(Key.E) - Held(Key.Q)) * 1.8f * dt;
-        var pan = new Vector3(Held(Key.D) - Held(Key.A), 0, Held(Key.S) - Held(Key.W));
+        // Em tela cheia o mouse fica preso na janela, para a borda não escapar para outro monitor.
+        var mode = !Automation.Running && DisplayServer.WindowGetMode() == DisplayServer.WindowMode.Fullscreen
+            ? Input.MouseModeEnum.Confined : Input.MouseModeEnum.Visible;
+        if (Input.MouseMode != mode) Input.MouseMode = mode;
+
+        var keys = new Vector3(
+            Math.Max(Held(Key.D), Held(Key.Right)) - Math.Max(Held(Key.A), Held(Key.Left)), 0,
+            Math.Max(Held(Key.S), Held(Key.Down)) - Math.Max(Held(Key.W), Held(Key.Up)));
+        Vector3 pan = (keys + Edge()).LimitLength(1);
         if (pan != Vector3.Zero)
-            _focusGoal += pan.Normalized().Rotated(Vector3.Up, _yaw) * _distance * 0.8f * dt;
+            _focusGoal += pan.Rotated(Vector3.Up, _yaw) * _distance * 0.9f * dt;
         _focusGoal = Limit(_focusGoal);
 
         float k = 1 - Mathf.Exp(-12 * dt);
@@ -82,6 +123,19 @@ public partial class RtsCamera : Camera3D
         Vector3 position = _focus + basis.Z * _distance;
 
         Transform = new Transform3D(basis, position);
+    }
+
+    /// <summary>Para onde o mouse encostado na borda empurra o mapa, no referencial da tela.</summary>
+    private Vector3 Edge()
+    {
+        // Arrastando ou girando, a borda não interfere; sem foco, o mouse é de outro programa.
+        if (_mouse is not { } at || !(Automation.Running || GetWindow().HasFocus())
+            || Input.IsMouseButtonPressed(MouseButton.Right) || Input.IsMouseButtonPressed(MouseButton.Middle))
+            return Vector3.Zero;
+        Vector2 screen = GetViewport().GetVisibleRect().Size;
+        float x = at.X <= EdgeWidth ? -1 : at.X >= screen.X - EdgeWidth ? 1 : 0;
+        float z = at.Y <= EdgeWidth ? -1 : at.Y >= screen.Y - EdgeWidth ? 1 : 0;
+        return new Vector3(x, 0, z);
     }
 
     private static float Held(Key key) => Input.IsPhysicalKeyPressed(key) ? 1 : 0;

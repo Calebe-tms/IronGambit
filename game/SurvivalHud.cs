@@ -188,7 +188,7 @@ public partial class SurvivalHud : CanvasLayer
             : chosen != null ? chosen.Hint
             : _picked == null && _game.Wave == 0 ? "Os coletores já estão buscando metal. Ligue geradores à rede, construa fábricas e encha os bunkers.\nF1 abre o guia." : "";
         _fps.Text = $"{Engine.GetFramesPerSecond():F0} FPS  ·  {TimeSpan.FromSeconds(_game.Tick * Battle.Dt):mm\\:ss}\n"
-            + "Botão direito arrasta · roda zoom\nbotão do meio gira · H sua base";
+            + "Mouse na borda move · roda zoom\nbotão do meio gira · H sua base";
         _bars.QueueRedraw();
     }
 

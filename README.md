@@ -22,7 +22,7 @@ Na primeira vez, abra o projeto no editor (`godot --editor --path .`) para impor
 
 A tela inicial tem três modos: **Sobrevivência** (descrita em [modo_sobrevivencia.md](modo_sobrevivencia.md)), **Cerco** e **Lab**.
 
-Em todos os mapas, o botão direito arrasta, a roda dá zoom, o botão do meio gira e WASD move.
+Em todos os mapas, como em Age of Empires e LoL, encostar o mouse na borda da tela move o mapa (as setas e WASD também, e o botão direito arrasta); a roda dá zoom, o botão do meio gira e F11 alterna entre tela cheia e janela.
 
 ### Cerco
 

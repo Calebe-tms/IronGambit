@@ -152,11 +152,11 @@ public partial class Main : Node3D
         if (_lab.Editing)
         {
             _hud.ShowStatus($"Laboratório   Azul {_lab.Count(0)}  x  {_lab.Count(1)} Vermelho"
-                + "\n[Clique] adicionar  [Arrastar] fileira\n[Botão direito] arrastar  [Roda] zoom  [Botão do meio] girar");
+                + "\n[Clique] adicionar  [Arrastar] fileira\n[Mouse na borda] mover  [Roda] zoom  [Botão do meio] girar");
             return;
         }
         _hud.ShowStatus($"Azul {_battle.AliveCount(0)}  x  {_battle.AliveCount(1)} Vermelho   {_battle.Tick * Battle.Dt:F1}s"
-            + "\n[Botão direito] arrastar  [Roda] zoom  [Botão do meio] girar");
+            + "\n[Mouse na borda] mover  [Roda] zoom  [Botão do meio] girar");
     }
 
     public override void _UnhandledKeyInput(InputEvent e)
