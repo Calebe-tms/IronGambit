@@ -9,7 +9,7 @@ namespace IronGambit;
 /// <summary>Hangar: escolhe o robô como um personagem, monta cor, apelido e tecnologias e vê cada ação no palco.</summary>
 public partial class Showroom : Node3D
 {
-    private enum Act { Idle, Walk, Run, Fire, Destroy }
+    private enum Act { Idle, Walk, Run, Fire, Siege, Destroy }
 
     private const float WreckTime = 5; // tempo para ver a carcaça antes de o robô voltar
     private const float ShotReach = 14;
@@ -78,7 +78,7 @@ public partial class Showroom : Node3D
 
         var acts = Bar(root, Control.LayoutPreset.CenterBottom, -262);
         var group = new ButtonGroup();
-        foreach (var (act, name) in ((Act, string)[])[(Act.Idle, "Parado"), (Act.Walk, "Andar"), (Act.Run, "Correr"), (Act.Fire, "Atirar"), (Act.Destroy, "Destruir")])
+        foreach (var (act, name) in ((Act, string)[])[(Act.Idle, "Parado"), (Act.Walk, "Andar"), (Act.Run, "Correr"), (Act.Fire, "Atirar"), (Act.Siege, "Cerco"), (Act.Destroy, "Destruir")])
             acts.AddChild(_acts[act] = Ui.Toggle(name, group, act == Act.Idle, () => Play(act)));
         RenderPortraits();
         Choose(_def);
@@ -121,7 +121,7 @@ public partial class Showroom : Node3D
         AddChild(new DirectionalLight3D
         {
             RotationDegrees = new Vector3(-48, 40, 0), LightColor = new Color("fff1de"), LightEnergy = 1.5f,
-            ShadowEnabled = true, DirectionalShadowMaxDistance = 40, LightAngularDistance = 1.5f,
+            ShadowEnabled = true, DirectionalShadowMaxDistance = 24, LightAngularDistance = 0.6f, ShadowBias = 0.06f, ShadowNormalBias = 3,
         });
         AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-15, -60, 0), LightColor = new Color("9dbdff"), LightEnergy = 0.5f });
         AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-30, 190, 0), LightColor = new Color("cfe0ff"), LightEnergy = 1.1f });
@@ -304,7 +304,8 @@ public partial class Showroom : Node3D
     private void Choose(UnitDef def)
     {
         _def = def;
-        _acts[Act.Run].Visible = def.Id == "soldier"; // os outros só têm um passo
+        _acts[Act.Run].Visible = def.Id is "soldier" or "rifleman"; // os outros só têm um passo
+        _acts[Act.Siege].Visible = def.AnchorRange > 0;
         _nickname.Text = _loadout.Names.GetValueOrDefault(def.Id, "");
         _nickname.PlaceholderText = def.Name;
         ShowName();
@@ -328,6 +329,7 @@ public partial class Showroom : Node3D
         AddChild(_carrier = new Node3D());
         _swarm = null;
         (_view, _swarm) = UnitModels.Create(_carrier, _def.Id, _look, Facing);
+        if (_view is RiflemanView rifleman) rifleman.Kneeling = act == Act.Siege;
         if (act == Act.Destroy && _view is IHeavyView heavy) heavy.StartFall();
     }
 
@@ -340,7 +342,7 @@ public partial class Showroom : Node3D
         {
             float speed = _act switch
             {
-                Act.Walk => _def.Id == "soldier" ? SoldierView.WalkSpeed : _def.Speed,
+                Act.Walk => _view is SoldierView or RiflemanView ? SoldierView.WalkSpeed : _def.Speed,
                 Act.Run => _def.Speed,
                 _ => 0,
             };
@@ -353,7 +355,7 @@ public partial class Showroom : Node3D
             if (_swarm != null) _swarm.CustomAabb = new Aabb(position - Vector3.One * 3, Vector3.One * 6);
         }
         _stage.SetShaderParameter("walked", _walked);
-        if (_act == Act.Fire && _time >= _nextShot) Shoot();
+        if (_act is Act.Fire or Act.Siege && _time >= _nextShot) Shoot();
         _swarm?.Flush();
         MoveShots(dt);
     }

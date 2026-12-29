@@ -21,37 +21,29 @@ public partial class SoldierView : Node3D, IUnitView
     private const float RunFrom = 2.8f;
     private const float AimHold = 1.6f;    // segundos com a arma erguida depois do último tiro
     private static readonly string[] LegBones = ["root", "hips", "thigh", "shin", "foot", "toe"];
-    private static readonly Dictionary<string, ArrayMesh> Armor = BuildArmor(), VorrakArmor = VorrakMech.Build();
+    private static readonly Dictionary<string, ArrayMesh> Armor = BuildArmor();
     private static readonly StandardMaterial3D Suit = new() { AlbedoColor = new Color("17191c"), Roughness = 0.75f, Metallic = 0.2f };
 
     private readonly AnimationTree _tree;
-    private readonly bool _vorrak;
-    private float _heading, _move, _run, _aim, _aimTime, _kneel;
-    /// <summary>Modo cerco: ajoelha para atirar.</summary>
-    public bool Kneeling { get; set; }
+    private float _heading, _move, _run, _aim, _aimTime;
 
     public float CenterHeight => 1.45f;
     public IEnumerable<Vector3> Footfalls => [];
 
-    /// <param name="vorrak">O mecha dos Vorrak no lugar do soldado de armadura.</param>
-    public SoldierView(TeamLook look, Vector3 position, Vector3 facing, bool vorrak = false)
+    public SoldierView(TeamLook look, Vector3 position, Vector3 facing)
     {
-        _vorrak = vorrak;
         var model = GD.Load<PackedScene>("res://assets/models/soldado.glb").Instantiate<Node3D>();
         // O modelo olha para +Z; o jogo usa -Z.
-        model.Transform = new Transform3D(new Basis(Vector3.Up, Mathf.Pi).Scaled((vorrak ? new Vector3(1.12f, 1, 1.12f) : Vector3.One) * Size), Vector3.Zero);
+        model.Transform = new Transform3D(new Basis(Vector3.Up, Mathf.Pi).Scaled(Vector3.One * Size), Vector3.Zero);
         AddChild(model);
         foreach (var mesh in model.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>())
-        {
             mesh.MaterialOverride = Suit;
-            mesh.Visible = !vorrak; // o mecha não tem corpo por baixo das peças
-        }
 
         var skeleton = (Skeleton3D)model.FindChildren("*", "Skeleton3D", true, false)[0];
         var toModel = Transform3D.Identity;
         for (Node node = skeleton; node != model; node = node.GetParent())
             if (node is Node3D spatial) toModel = spatial.Transform * toModel;
-        foreach (var (bone, armor) in vorrak ? VorrakArmor : Armor)
+        foreach (var (bone, armor) in Armor)
         {
             int index = Enumerable.Range(0, skeleton.GetBoneCount())
                 .First(i => Plain(skeleton.GetBoneName(i)) == Plain("DEF-" + bone));
@@ -60,7 +52,7 @@ public partial class SoldierView : Node3D, IUnitView
             // As placas foram desenhadas no espaço do modelo parado, de braços abertos.
             holder.AddChild(new MeshInstance3D
             {
-                Mesh = armor, MaterialOverride = vorrak ? look.Vorrak : look.Structure, Transform = (toModel * skeleton.GetBoneGlobalRest(index)).AffineInverse(),
+                Mesh = armor, MaterialOverride = look.Structure, Transform = (toModel * skeleton.GetBoneGlobalRest(index)).AffineInverse(),
             });
         }
 
@@ -106,8 +98,6 @@ public partial class SoldierView : Node3D, IUnitView
         root.AddNode("stride", new AnimationNodeTimeScale());
         root.AddNode("gait", new AnimationNodeBlend2());
         root.AddNode("move", new AnimationNodeBlend2());
-        root.AddNode("crouch", Clip("Crouch_Idle_Loop"));
-        root.AddNode("kneel", new AnimationNodeBlend2());
         root.AddNode("aim", aim);
         root.AddNode("upper", upper);
         root.AddNode("shot", Clip("Pistol_Shoot", loop: false));
@@ -118,9 +108,7 @@ public partial class SoldierView : Node3D, IUnitView
         root.ConnectNode("gait", 0, "pace");
         root.ConnectNode("gait", 1, "stride");
         root.ConnectNode("move", 1, "gait");
-        root.ConnectNode("kneel", 0, "move");
-        root.ConnectNode("kneel", 1, "crouch");
-        root.ConnectNode("upper", 0, "kneel");
+        root.ConnectNode("upper", 0, "move");
         root.ConnectNode("upper", 1, "aim");
         root.ConnectNode("fire", 0, "upper");
         root.ConnectNode("fire", 1, "shot");
@@ -147,8 +135,6 @@ public partial class SoldierView : Node3D, IUnitView
         _tree.Set("parameters/move/blend_amount", _move);
         _tree.Set("parameters/gait/blend_amount", _run);
         _tree.Set("parameters/upper/blend_amount", _aim);
-        _kneel = Mathf.Lerp(_kneel, Kneeling ? 1 : 0, Motion.Smooth(9, dt));
-        _tree.Set("parameters/kneel/blend_amount", _kneel);
         // O passo acompanha a velocidade, para o pé não deslizar.
         if (!walking) return;
         _tree.Set("parameters/pace/scale", speed / (WalkStride * Size));
@@ -160,7 +146,7 @@ public partial class SoldierView : Node3D, IUnitView
         _aimTime = AimHold;
         _tree.Set("parameters/fire/request", (int)AnimationNodeOneShot.OneShotRequest.Fire);
         // Onde o cano fica com o braço erguido; o esqueleto só chega lá no próximo quadro.
-        return Position + new Vector3(0.19f, 1.42f - 0.4f * _kneel, _vorrak ? -1.05f : -0.75f).Rotated(Vector3.Up, _heading) * Size;
+        return Position + new Vector3(0.19f, 1.42f, -0.75f).Rotated(Vector3.Up, _heading) * Size;
     }
 
     public new void Hide() => Visible = false;

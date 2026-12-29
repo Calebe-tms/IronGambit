@@ -21,7 +21,7 @@ public static class UnitModels
             "tarantula" => new TarantulaView(look, Vector3.Zero, facing),
             "spider" => new SpiderView(look, Vector3.Zero, facing),
             "soldier" => new SoldierView(look, Vector3.Zero, facing),
-            "rifleman" => new SoldierView(look, Vector3.Zero, facing, vorrak: true),
+            "rifleman" => new RiflemanView(Vector3.Zero, facing),
             _ => throw new KeyNotFoundException($"Unidade sem modelo: {id}"),
         };
         parent.AddChild(node);

@@ -39,7 +39,7 @@ Fuzileiro barato que segura a linha.
 
 A troca de alvo pelo jogador existe só em algumas unidades, a definir.
 
-Aparência aprovada por prancha de referência: mecha verde-oliva fosco, juntas e pistões escuros, visor vermelho em V, ombreiras altas, mochila com duas saídas de ar e dois bocais, fuzil longo. Modelo em `game/VorrakMech.cs`; dá para girar e ver de perto no Hangar do Lab.
+Aparência aprovada por prancha de referência: mecha verde-oliva fosco, juntas e pistões escuros, visor vermelho em V, ombreiras altas, mochila com duas saídas de ar e dois bocais, fuzil longo. Modelo, texturas e animações saem de `tools/blender/rifleman.py`; dá para girar e ver de perto no Hangar do Lab.
 
 Está no jogo: sai do Quartel (tecla 0 na Sobrevivência). Números iniciais, **propostos** e ainda sem ajuste de equilíbrio (o Soldado atual vai entre parênteses):
 

@@ -5,3 +5,5 @@ build/
 .vs/
 *.user
 assets-originais/
+__pycache__/
+tools/blender/saida/

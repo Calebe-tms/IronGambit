@@ -79,7 +79,7 @@ public partial class BattleView : Node3D
             "bastion" => Added(new BastionView(look, position, facing)),
             "tarantula" => Added(new TarantulaView(look, position, facing)),
             "soldier" => Added(new SoldierView(look, position, facing)),
-            "rifleman" => Added(new SoldierView(look, position, facing, vorrak: true)),
+            "rifleman" => Added(new RiflemanView(position, facing)),
             "skitterling" => _skitters.Add(position, facing),
             "collector" => Added(new CollectorView(look, u)),
             _ => throw new KeyNotFoundException($"Unidade sem modelo: {u.Def.Id}"),
@@ -97,7 +97,7 @@ public partial class BattleView : Node3D
         foreach (var (u, view) in _live.Values)
         {
             Vector3 velocity = _battle.Finished ? Vector3.Zero : Ground(u.Pos - u.PrevPos) / Battle.Dt;
-            if (view is SoldierView soldier) soldier.Kneeling = u.Anchoring > 0;
+            if (view is RiflemanView rifleman) rifleman.Kneeling = u.Anchoring > 0;
             view.Animate(Ground(u.PrevPos).Lerp(Ground(u.Pos), alpha), velocity, Ground(u.Facing), dt);
             foreach (var foot in view.Footfalls) _effects.FootDust(foot, view.StepWeight);
         }
