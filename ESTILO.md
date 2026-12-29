@@ -6,7 +6,7 @@ As partes marcadas com **(proposta)** são sugestões: mude o que não gostar.
 
 ## Em uma frase
 
-Robôs de guerra pesados e foscos, lutando sozinhos em vilas europeias de guerra, legíveis mesmo vistos de cima e de longe.
+Robôs de guerra pesados e foscos, lutando em planetas e estações espaciais, legíveis mesmo vistos de cima e de longe.
 
 ## As regras que mais importam
 
@@ -18,16 +18,7 @@ Robôs de guerra pesados e foscos, lutando sozinhos em vilas europeias de guerra
 
 ## Cenário
 
-A vila é o cenário do Cerco (`data/village.json`) e da arena do laboratório. No Cerco, cada obstáculo é uma construção, entulho ou fonte que cabe no círculo usado pela simulação.
-
-| Item | Como é |
-|---|---|
-| Lugar | Vila europeia: praça de paralelepípedo, casas de pedra e reboco com telhado de ardósia, igreja, torres |
-| Luz | Céu encoberto, luz fria e suave |
-| Ar | Névoa cinzenta leve |
-| Destaque | Tiros, explosões, luzes dos robôs e a cor dos times sobre o cinza |
-
-O cenário é dessaturado; robôs cinzentos somem nele, então precisam de uma cor forte.
+A Sobrevivência acontece no planeta deserto, que também pode ser visto na aba Mapas do Lab. A arena do Lab ainda é um chão liso, com grade. Os cenários (planetas e estações) estão descritos em [LORE.md](LORE.md).
 
 ## Cores
 
@@ -74,22 +65,7 @@ O Gigante tem cerca de 4,5 m de altura e serve de referência.
 
 ## Mapas e estruturas
 
-A referência máxima para mapas e estruturas é **Commandos 3**: construções densas, detalhadas e com tamanho quase realista. Serve de referência de escala e acabamento; os mapas e a arte são nossos.
-
-1 unidade do jogo = 1 metro. As medidas partem de uma pessoa de 1,75 m.
-
-| Elemento | Medida |
-|---|---|
-| Porta | 1,1 × 2,2 m |
-| Janela | 1,0 × 1,3 m, peitoril a 1 m do piso |
-| Pavimento | 3 m |
-| Casa térrea | 8 × 7 m, cumeeira a uns 5,5 m |
-| Sobrado | 10 × 8 m, cumeeira a uns 9 m |
-| Casarão de 3 pavimentos | 12 × 9 m, cumeeira a uns 12 m |
-| Torre | 4,5 a 5 m de lado, 16 a 22 m com o telhado |
-| Muro | 2,5 m de altura |
-
-O Gigante (4,5 m) chega ao segundo pavimento.
+1 unidade do jogo = 1 metro. O Gigante tem cerca de 4,5 m.
 
 ## Lista de conferência de um desenho novo
 
@@ -109,4 +85,4 @@ O Gigante (4,5 m) chega ao segundo pavimento.
 
 ## Referências
 
-Mechabellum como referência de leitura do campo e clima, sem copiar robôs nem arte.
+Mechabellum, StarCraft, Halo e Crysis como referência de clima e de leitura do campo, sem copiar robôs nem arte.

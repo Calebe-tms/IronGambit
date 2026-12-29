@@ -12,7 +12,7 @@ public static class Bars
         foreach (var u in battle.Units)
         {
             bool building = u.BuildLeft > 0;
-            if (!u.Alive || (u.Hp >= u.Def.MaxHp && !building) || u.Def.Id == "swarm") continue;
+            if (!u.Alive || (u.Hp >= u.Def.MaxHp && !building) || u.Def.Id is "swarm" or "skitterling") continue;
             var at = new Vector3(u.Pos.X, Height(u), u.Pos.Y);
             if (camera.IsPositionBehind(at)) continue;
             Vector2 screen = camera.UnprojectPosition(at);
@@ -26,5 +26,5 @@ public static class Bars
 
     /// <summary>Altura logo acima da unidade.</summary>
     public static float Height(Unit u) => u.Structure != null ? StructureModels.Get(u.Structure).Height + 0.6f
-        : u.Def.Id switch { "giant" => 6.5f, "tarantula" => 7, "bastion" => 5, "collector" => 2.2f, _ => 3.4f };
+        : u.Def.Id switch { "giant" => 6.5f, "tarantula" => 7, "bastion" => 5, "collector" => 2.2f, "soldier" or "rifleman" => 2.6f, _ => 3.4f };
 }

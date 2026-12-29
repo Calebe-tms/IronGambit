@@ -16,8 +16,10 @@
     "sizeX": 6, "sizeY": 6, "maxHp": 2200, "buildSeconds": 10, "energy": -20, "produces": "giant", "produceSeconds": 30, "unitCost": 90 },
   { "id": "tower", "name": "Torre", "hint": "Tiro longo e forte. Usa 8 de energia.", "kind": "Tower", "cost": 150,
     "sizeX": 6, "sizeY": 6, "maxHp": 1400, "buildSeconds": 8, "damage": 95, "range": 24, "cooldownTicks": 45, "projectileSpeed": 60, "energy": -8 },
-  { "id": "bunker", "name": "Bunker", "hint": "Abriga até 8 drones: eles ficam protegidos e somam o dano ao tiro. Os grandes não passam pela porta. Não usa energia.", "kind": "Bunker", "cost": 180,
+  { "id": "bunker", "name": "Bunker", "hint": "Abriga até 8 drones ou Riflemen: eles ficam protegidos e somam o dano ao tiro. Os grandes não passam pela porta. Não usa energia.", "kind": "Bunker", "cost": 180,
     "sizeX": 8, "sizeY": 8, "maxHp": 3600, "buildSeconds": 8, "damage": 10, "range": 16, "cooldownTicks": 6, "projectileSpeed": 45, "slots": 8 },
   { "id": "wall", "name": "Muralha", "hint": "Barreira barata: o inimigo dá a volta ou para para derrubar. Arraste para fazer uma linha.", "kind": "Wall", "cost": 10,
-    "sizeX": 2, "sizeY": 2, "maxHp": 900, "buildSeconds": 2 }
+    "sizeX": 2, "sizeY": 2, "maxHp": 900, "buildSeconds": 2 },
+  { "id": "barracks", "name": "Quartel", "hint": "Um Rifleman vorrak a cada 8 s, por 20 de metal. Usa 10 de energia.", "kind": "Factory", "cost": 160,
+    "sizeX": 6, "sizeY": 6, "maxHp": 2000, "buildSeconds": 7, "energy": -10, "produces": "rifleman", "produceSeconds": 8, "unitCost": 20 }
 ]

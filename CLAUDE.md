@@ -2,13 +2,13 @@
 
 ## Executável
 
-Depois de qualquer mudança no jogo, atualize o mesmo executável sem esperar o pedido:
+**Regra obrigatória:** o dono do projeto confere tudo abrindo o executável. Depois de qualquer mudança no jogo (código, dados, modelos ou texturas), atualize o mesmo executável sem esperar o pedido e antes de dizer que terminou. Se a publicação falhar, avise; nunca deixe a entender que o executável está atualizado.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools/publicar.ps1
 ```
 
-Ele sempre sai em `build/IronGambit/IronGambit.exe`, com os três modos (Sobrevivência, Cerco e Lab). Não crie outro destino nem outro nome. Se o jogo estiver aberto, peça para fechá-lo; não encerre o processo.
+Ele sempre sai em `build/IronGambit/IronGambit.exe`, com os dois modos (Sobrevivência e Lab). Não crie outro destino nem outro nome. Se o jogo estiver aberto, peça para fechá-lo; não encerre o processo.
 
 ## Projeto
 

@@ -18,6 +18,19 @@ public sealed class TeamLook(Color color)
     /// <summary>A mesma pintura nas construções, que mantêm o grafite mesmo vistas de longe.</summary>
     public ShaderMaterial Structure { get; } = StructurePaint(color);
 
+    /// <summary>Vorrak: verde-oliva e grafite, luzes vermelhas. O time se vê pelas luzes e pelo símbolo.</summary>
+    public ShaderMaterial Vorrak => _vorrak ??= VorrakPaint();
+    private ShaderMaterial? _vorrak;
+
+    private static ShaderMaterial VorrakPaint()
+    {
+        var material = StructurePaint(new Color("2c302b"));
+        material.SetShaderParameter("plate", new Color("4b4f40"));
+        material.SetShaderParameter("lamp", new Color("ff0500"));
+        material.SetShaderParameter("matte", 1f);
+        return material;
+    }
+
     private static ShaderMaterial StructurePaint(Color color)
     {
         var material = SpiderPaint(color);

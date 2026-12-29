@@ -7,11 +7,12 @@ namespace IronGambit.Tests;
 public class SurvivalTests(ITestOutputHelper output)
 {
     private static string Data(string file) => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, file));
-    private static readonly Dictionary<string, UnitDef> Troops = UnitDef.ParseAll(Data("units.json"));
+    private static readonly Dictionary<string, UnitDef> Troops = UnitDef.ParseAll(Data("units.json"), Data("civ_units.json"));
     private static readonly StructureDef[] Structures = StructureDef.ParseAll(Data("survival.json"));
+    private static readonly SurvivalMap Ground = SurvivalMap.Parse(Data("deserto.json"));
 
     private static Survival Create(bool free = false) =>
-        new(Troops, free ? Structures.Select(s => s with { Cost = 0, BuildSeconds = 0, UnitCost = 0 }) : Structures, 1);
+        new(Troops, free ? Structures.Select(s => s with { Cost = 0, BuildSeconds = 0, UnitCost = 0 }) : Structures, Ground, 1);
 
     private static void Step(Survival s, float seconds)
     {
@@ -25,7 +26,7 @@ public class SurvivalTests(ITestOutputHelper output)
         for (float r = 0; r < 20; r += 2)
             for (int a = 0; a < 16; a++)
             {
-                Vec2 pos = Siege.Snap(def, new Vec2(x + r * MathF.Cos(a), y + r * MathF.Sin(a)));
+                Vec2 pos = Building.Snap(def, new Vec2(x + r * MathF.Cos(a), y + r * MathF.Sin(a)));
                 if (s.CanBuild(0, def, pos) != BuildCheck.Ok) continue;
                 s.Issue(new Order(0, OrderKind.Build, id, pos));
                 s.Step();
@@ -43,6 +44,36 @@ public class SurvivalTests(ITestOutputHelper output)
         Assert.True(s.Metal > Survival.StartMetal + 50, $"metal {s.Metal}");
         Assert.True(s.Deposits.Sum(d => d.Left) < left);
         output.WriteLine($"metal em 60s: {s.Metal - Survival.StartMetal}");
+    }
+
+    [Fact]
+    public void EveryDepositAndEntryReachesTheBase()
+    {
+        // Um robô grande sai de cada entrada e um coletor de cada jazida; as pedras não podem fechar nenhum caminho.
+        for (ulong seed = 1; seed <= 40; seed++)
+        {
+            var (map, deposits) = Ground.Create(seed);
+            Assert.Equal(26, deposits.Count);
+            Assert.All(deposits, d => Assert.True(d.Pos.Length < map.Radius && map.Obstacles.All(o => (o.Pos - d.Pos).Length > o.Radius + 4)));
+            Arrives(map, 0.5f, deposits.Select(d => d.Pos));
+            if (seed == 1) Arrives(map, 1.65f, Ground.Entries);
+        }
+
+        static void Arrives(MapDef map, float radius, IEnumerable<Vec2> starts)
+        {
+            var field = new FlowField(map, radius);
+            field.Compute([default], 0, []);
+            foreach (var start in starts)
+            {
+                Vec2 at = start;
+                for (int i = 0; i < 400 && at.Length > 4; i++)
+                {
+                    at = field.Next(at, out _);
+                    Assert.All(map.Obstacles, o => Assert.True((o.Pos - at).Length > o.Radius));
+                }
+                Assert.True(at.Length <= 4, $"preso em {at}, saindo de {start}");
+            }
+        }
     }
 
     [Fact]
@@ -76,6 +107,54 @@ public class SurvivalTests(ITestOutputHelper output)
         s.Step();
         Assert.Equal(0, s.SlotsUsed(bunker));
         Assert.Equal(bunker.Structure.Damage, bunker.Def.Damage);
+    }
+
+    [Fact]
+    public void ArmorReducesEachHitButNeverBlocksIt()
+    {
+        UnitDef rifleman = Troops["rifleman"], bug = Troops["skitterling"];
+        Assert.Equal(5, bug.DamageTo(rifleman));
+        Assert.Equal(1, (bug with { Damage = 2 }).DamageTo(rifleman));
+        Assert.Equal(0, bug.DamageTo(rifleman, 0));
+    }
+
+    [Fact]
+    public void RiflemanKneelsReachesFartherAndReloads()
+    {
+        var b = new Battle(1);
+        var rifleman = b.AddUnit(Troops["rifleman"], 0, default);
+        var target = b.AddUnit(Troops["skitterling"] with { Speed = 0, Damage = 0, MaxHp = 100000 }, 1, new Vec2(13.5f, 0));
+        for (int i = 0; i < 90; i++) b.Step(); // ajoelha e dá alguns tiros
+        Assert.True(rifleman.Anchored);
+        Assert.Equal(default, rifleman.Pos);
+        Assert.True(target.Hp < target.Def.MaxHp);
+
+        int reloads = 0;
+        for (int i = 0; i < 30 * 40; i++)
+        {
+            b.Step();
+            if (rifleman.Reloading == rifleman.Def.ReloadTicks) reloads++;
+        }
+        Assert.InRange(reloads, 1, 2);
+    }
+
+    [Fact]
+    public void BarracksProducesRiflemen()
+    {
+        var s = Create(free: true);
+        Build(s, "barracks", 16, 0);
+        Step(s, 20);
+        Assert.Equal(2, s.Units.Count(u => u.Def.Id == "rifleman"));
+    }
+
+    [Fact]
+    public void RiflemenWalkIntoBunkers()
+    {
+        var s = Create(free: true);
+        var bunker = Build(s, "bunker", 22, -12);
+        Build(s, "barracks", 22, 12);
+        Step(s, 40);
+        Assert.True(s.SlotsUsed(bunker) > 0);
     }
 
     [Fact]

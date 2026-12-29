@@ -6,25 +6,25 @@ public sealed class Survival : Battle, IBuildSite
     public const int Player = 0, Enemy = 1;
     public const int FirstWaveTicks = 90 * TicksPerSecond, WaveTicks = 70 * TicksPerSecond;
     public const int StartMetal = 600, MaxTroops = 120, CargoSize = 10;
-    public const float BuildReach = 55, SpawnDistance = 170, SellRefund = 0.5f;
+    public const float BuildReach = 55, SellRefund = 0.5f;
     private const float SmallRadius = 0.5f, LargeRadius = 1.65f, HuntRange = 25, DropReach = 3, MineReach = 4;
     private const int MineTicks = 4, RespawnTicks = 20 * TicksPerSecond, NetworkTicks = 10, RefreshTicks = 3;
 
-    public static readonly UnitDef Collector = new("collector", "Coletor", 160, 0, 0, 6, 0.5f, 30, 1, 0);
+    public static readonly UnitDef Collector = new("collector", "Coletor", 160, 0, 0, 2, 0.5f, 30, 1, 0);
 
     /// <summary>O que vem em cada onda.</summary>
     private static readonly (string Troop, int Count)[][] Waves =
     [
-        [("swarm", 8)],
-        [("swarm", 14)],
-        [("swarm", 12), ("spider", 2)],
-        [("swarm", 20), ("spider", 3)],
-        [("swarm", 16), ("spider", 4), ("bastion", 1)],
-        [("swarm", 30), ("spider", 4), ("giant", 1)],
-        [("swarm", 20), ("spider", 8), ("giant", 2)],
-        [("swarm", 45), ("spider", 6), ("giant", 3)],
-        [("swarm", 40), ("spider", 10), ("giant", 4), ("bastion", 1)],
-        [("swarm", 50), ("spider", 10), ("giant", 4), ("bastion", 1), ("tarantula", 1)],
+        [("skitterling", 10)],
+        [("skitterling", 16)],
+        [("skitterling", 24)],
+        [("skitterling", 32)],
+        [("skitterling", 42)],
+        [("skitterling", 54)],
+        [("skitterling", 68)],
+        [("skitterling", 84)],
+        [("skitterling", 100)],
+        [("skitterling", 130)],
     ];
     public static int WaveCount => Waves.Length;
 
@@ -41,6 +41,7 @@ public sealed class Survival : Battle, IBuildSite
     private readonly HashSet<Unit> _off = [], _powered = [];
     private readonly List<(Unit Troop, Unit Bunker)> _entering = [];
     private int _nextRefresh;
+    private readonly Vec2[] _entries;
 
     public MapDef Map { get; }
     public IReadOnlyList<Deposit> Deposits { get; }
@@ -57,11 +58,12 @@ public sealed class Survival : Battle, IBuildSite
     public List<Vec2> NextEntries { get; } = [];
     public IReadOnlyCollection<StructureDef> Structures => _structures.Values;
 
-    public Survival(IReadOnlyDictionary<string, UnitDef> troops, IEnumerable<StructureDef> structures, ulong seed) : base(seed)
+    public Survival(IReadOnlyDictionary<string, UnitDef> troops, IEnumerable<StructureDef> structures, SurvivalMap ground, ulong seed) : base(seed)
     {
         _troops = troops;
         _structures = structures.ToDictionary(s => s.Id);
-        (Map, var deposits) = SurvivalMap.Create(seed);
+        _entries = ground.Entries;
+        (Map, var deposits) = ground.Create(seed);
         Deposits = deposits;
         foreach (var goal in Enum.GetValues<Goal>())
             for (int size = 0; size < 2; size++)
@@ -71,7 +73,7 @@ public sealed class Survival : Battle, IBuildSite
             }
         _refresh = [.. _fields.Keys];
         var core = _structures.Values.Single(s => s.Kind == StructureKind.Core);
-        Core = Spawn(core.Body, Player, default, core);
+        Core = Spawn(core.Body, Player, ground.Base, core);
         Core.Facing = new Vec2(0, 1); // o portão fica para o sul
         for (int i = 0; i < core.Collectors; i++) SpawnCollector(Core);
         PlanWave();
@@ -94,10 +96,11 @@ public sealed class Survival : Battle, IBuildSite
         float halfX = def.SizeX / 2, halfY = def.SizeY / 2;
         if (team != Player || def.Kind == StructureKind.Core || MathF.Abs(pos.X) + halfX > Map.HalfX || MathF.Abs(pos.Y) + halfY > Map.HalfY)
             return BuildCheck.OutOfZone;
+        if (new Vec2(MathF.Abs(pos.X) + halfX, MathF.Abs(pos.Y) + halfY).Length > Map.Radius) return BuildCheck.Occupied;
         foreach (var o in Map.Obstacles)
-            if (Siege.Outside(o.Pos - pos, halfX, halfY).LengthSquared < o.Radius * o.Radius) return BuildCheck.Occupied;
+            if (Building.Outside(o.Pos - pos, halfX, halfY).LengthSquared < o.Radius * o.Radius) return BuildCheck.Occupied;
         foreach (var d in Deposits)
-            if (d.Left > 0 && Siege.Outside(d.Pos - pos, halfX, halfY).LengthSquared < 4) return BuildCheck.Occupied;
+            if (d.Left > 0 && Building.Outside(d.Pos - pos, halfX, halfY).LengthSquared < 4) return BuildCheck.Occupied;
         bool near = false;
         foreach (var u in _units)
         {
@@ -134,7 +137,7 @@ public sealed class Survival : Battle, IBuildSite
         if (order.Kind == OrderKind.Build)
         {
             if (!_structures.TryGetValue(order.Def, out var def)) return;
-            Vec2 pos = Siege.Snap(def, order.Pos);
+            Vec2 pos = Building.Snap(def, order.Pos);
             if (CanBuild(Player, def, pos) != BuildCheck.Ok) return;
             Metal -= def.Cost;
             var built = Spawn(def.Body, Player, pos, def);
@@ -252,12 +255,10 @@ public sealed class Survival : Battle, IBuildSite
     private void PlanWave()
     {
         NextEntries.Clear();
-        int first = _rng.NextInt(8), entries = Wave < 4 ? 1 : Wave < 8 ? 2 : 3;
+        int first = _rng.NextInt(_entries.Length), entries = Wave < 4 ? 1 : Wave < 8 ? 2 : 3;
         for (int i = 0; i < entries; i++)
-        {
-            float angle = MathF.Tau * (first + i * 3) / 8;
-            NextEntries.Add(new Vec2(MathF.Cos(angle), MathF.Sin(angle)) * SpawnDistance);
-        }
+            // Entradas afastadas umas das outras; o passo não pode voltar sempre à mesma.
+            NextEntries.Add(_entries[(first + i * (_entries.Length % 3 == 0 ? 1 : 3)) % _entries.Length]);
     }
 
     private void StartWave()
@@ -268,7 +269,8 @@ public sealed class Survival : Battle, IBuildSite
             {
                 var entry = NextEntries[n % NextEntries.Count];
                 var def = _troops[id];
-                Spawn(def, Enemy, entry + new Vec2(_rng.Range(-12, 12), _rng.Range(-12, 12)));
+                var at = entry + new Vec2(_rng.Range(-12, 12), _rng.Range(-12, 12));
+                Spawn(def, Enemy, at);
             }
         Wave++;
         NextWaveIn = WaveTicks;
@@ -365,7 +367,7 @@ public sealed class Survival : Battle, IBuildSite
         {
             float reach = MathF.Max(bunker.Structure!.SizeX, bunker.Structure.SizeY) / 2 + u.Def.Radius + DropReach;
             if ((bunker.Pos - u.Pos).LengthSquared <= reach * reach) _entering.Add((u, bunker));
-            else Follow(u, Field(u, Goal.Bunkers), bunker.Pos);
+            else Follow(u, Field(u, Goal.Bunkers, small: true), bunker.Pos); // quem cabe no bunker é pequeno
             return;
         }
         var enemies = Field(u, Goal.Enemies);
@@ -381,7 +383,7 @@ public sealed class Survival : Battle, IBuildSite
                 .MinBy(b => (b.Pos - u.Pos).LengthSquared);
             if (drop == null) return;
             var s = drop.Structure!;
-            if (Siege.Outside(u.Pos - drop.Pos, s.SizeX / 2, s.SizeY / 2).Length <= DropReach)
+            if (Building.Outside(u.Pos - drop.Pos, s.SizeX / 2, s.SizeY / 2).Length <= DropReach)
             {
                 Metal += u.Cargo;
                 u.Cargo = 0;
@@ -425,7 +427,7 @@ public sealed class Survival : Battle, IBuildSite
         if (u.Target == null) u.Facing = dir;
     }
 
-    protected override void Constrain() => Siege.PushOut(_units, Map);
+    protected override void Constrain() => Building.PushOut(_units, Map);
 
     protected override void CheckEnd()
     {

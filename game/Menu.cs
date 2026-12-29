@@ -9,8 +9,7 @@ public partial class Menu : Node
     private static readonly (string Name, string About, string Scene)[] Modes =
     [
         ("Sobrevivência", "Mapa enorme, metal e energia para administrar, 10 ondas.", "res://game/Survival.tscn"),
-        ("Cerco", "Na vila, contra o computador: destrua o núcleo inimigo.", "res://game/Siege.tscn"),
-        ("Lab", "Os robôs em 3D e uma arena para montar batalhas.", "res://game/LabApp.tscn"),
+        ("Lab", "Escolha e monte seus robôs no hangar e teste na arena.", "res://game/LabApp.tscn"),
     ];
 
     private static bool _opened;

@@ -25,13 +25,7 @@ public partial class StructureView : Node3D, IHeavyView
         Position = BattleView.Ground(unit.Pos);
         float yaw = Motion.Yaw(BattleView.Ground(unit.Facing));
         AddChild(_rise);
-        Part(_rise, _model.Body, look.Structure).Rotation = new Vector3(0, yaw, 0);
-        foreach (var (mesh, material) in _model.Masonry)
-        {
-            var part = Part(_rise, mesh, material);
-            part.SetMeta("masonry", true);
-            part.Rotation = new Vector3(0, yaw, 0);
-        }
+        Part(_rise, _model.Body, unit.Structure!.Id == "barracks" ? look.Vorrak : look.Structure).Rotation = new Vector3(0, yaw, 0);
         if (_model.Turret != null)
         {
             _rise.AddChild(_turret);
@@ -55,7 +49,7 @@ public partial class StructureView : Node3D, IHeavyView
     {
         float total = _unit.Structure!.BuildSeconds * Battle.TicksPerSecond;
         float done = total <= 0 ? 1 : 1 - _unit.BuildLeft / total;
-        _rise.Scale = new Vector3(1, Mathf.Lerp(0.12f, 1, done), 1);
+        _rise.Scale = new Vector3(1, Mathf.Lerp(0.12f, 1, done), 1) * _model.Scale;
     }
 
     public void Animate(Vector3 position, Vector3 velocity, Vector3 facing, float dt)
@@ -81,17 +75,12 @@ public partial class StructureView : Node3D, IHeavyView
     public void AdvanceFall(float dt)
     {
         _fall = Mathf.Min(1, _fall + dt / FallTime);
-        _rise.Scale = new Vector3(1, 1 - _fall * _fall * 0.65f, 1);
+        _rise.Scale = new Vector3(1, 1 - _fall * _fall * 0.65f, 1) * _model.Scale;
         _rise.Rotation = new Vector3(_fall * 0.08f, 0, _fall * 0.12f);
     }
 
     public void BecomeWreck()
     {
-        var charred = new StandardMaterial3D { AlbedoColor = new Color("1b1815"), Roughness = 1 };
-        foreach (var part in _parts)
-        {
-            if (part.MaterialOverride is ShaderMaterial) part.SetInstanceShaderParameter("burn", 1f);
-            if (part.HasMeta("masonry")) part.MaterialOverride = charred;
-        }
+        foreach (var part in _parts) part.SetInstanceShaderParameter("burn", 1f);
     }
 }

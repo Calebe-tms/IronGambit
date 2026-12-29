@@ -27,6 +27,7 @@ public partial class BattleView : Node3D
     private readonly Dictionary<int, Shot> _shots = [];
     private readonly SwarmRenderer[] _swarms = new SwarmRenderer[2];
     private readonly List<Dying> _dying = [];
+    private readonly SkitterRenderer _skitters;
     private readonly List<(Node3D Node, float Left)> _wrecks = [];
 
     /// <summary>Quanto tempo uma carcaça fica no campo.</summary>
@@ -36,6 +37,7 @@ public partial class BattleView : Node3D
     {
         (_battle, _teams, _effects) = (battle, teams, effects);
         for (int t = 0; t < 2; t++) AddChild(_swarms[t] = new SwarmRenderer(teams[t], swarmCapacity));
+        AddChild(_skitters = new SkitterRenderer(swarmCapacity * 2));
         Sync();
     }
 
@@ -76,6 +78,9 @@ public partial class BattleView : Node3D
             "spider" => Added(new SpiderView(look, position, facing)),
             "bastion" => Added(new BastionView(look, position, facing)),
             "tarantula" => Added(new TarantulaView(look, position, facing)),
+            "soldier" => Added(new SoldierView(look, position, facing)),
+            "rifleman" => Added(new SoldierView(look, position, facing, vorrak: true)),
+            "skitterling" => _skitters.Add(position, facing),
             "collector" => Added(new CollectorView(look, u)),
             _ => throw new KeyNotFoundException($"Unidade sem modelo: {u.Def.Id}"),
         };
@@ -92,10 +97,12 @@ public partial class BattleView : Node3D
         foreach (var (u, view) in _live.Values)
         {
             Vector3 velocity = _battle.Finished ? Vector3.Zero : Ground(u.Pos - u.PrevPos) / Battle.Dt;
+            if (view is SoldierView soldier) soldier.Kneeling = u.Anchoring > 0;
             view.Animate(Ground(u.PrevPos).Lerp(Ground(u.Pos), alpha), velocity, Ground(u.Facing), dt);
             foreach (var foot in view.Footfalls) _effects.FootDust(foot, view.StepWeight);
         }
         foreach (var swarm in _swarms) swarm.Flush();
+        _skitters.Flush();
         DrawShots(alpha);
         DrawDying(dt);
     }
@@ -108,7 +115,7 @@ public partial class BattleView : Node3D
             _dying.Add(new Dying { View = heavy, Team = _teams[u.Team].Color });
             return;
         }
-        _effects.SmallDeath(Ground(u.Pos), _teams[u.Team].Color);
+        _effects.SmallDeath(Ground(u.Pos), u.Def.Id == "skitterling" ? SkitterRenderer.Acid : _teams[u.Team].Color);
         Discard(view);
     }
 
@@ -158,6 +165,7 @@ public partial class BattleView : Node3D
             Vector3 path = now - before;
             if (path.LengthSquared() > 0.0001f) shot.Node.Basis = Basis.LookingAt(path);
             // Rastro por distância, para não depender do FPS.
+            if (p.Source.Def.Melee) continue;
             float spacing = shot.Heavy ? 0.35f : 0.9f;
             shot.TrailLeft += path.Length();
             for (; shot.TrailLeft >= spacing; shot.TrailLeft -= spacing)
@@ -174,6 +182,7 @@ public partial class BattleView : Node3D
             _shots.Remove(id);
             if (_battle.Finished && _battle.Projectiles.Contains(shot.Projectile)) continue; // não chegou a acertar
             Vector3 hit = ShotPosition(shot, Ground(shot.Projectile.Pos));
+            if (shot.Projectile.Source.Def.Melee) continue;
             if (shot.Heavy) _effects.ShellHit(hit);
             else
             {
@@ -191,10 +200,12 @@ public partial class BattleView : Node3D
         var look = _teams[p.Source.Team];
         Vector3 muzzle = _views.TryGetValue(p.Source.Id, out var view) && p.Source.Alive ? view.Fire() : Ground(p.PrevPos) + Vector3.Up;
         var shot = new Shot(p, new MeshInstance3D { CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Position = muzzle }, muzzle);
+        // Mordida: só o bote de quem ataca, sem bala nem clarão.
+        shot.Node.Visible = !p.Source.Def.Melee;
         shot.Node.Mesh = shot.Heavy ? _shellMesh : _tracerMesh;
         shot.Node.MaterialOverride = shot.Heavy ? look.Shell : look.Tracer;
         AddChild(shot.Node);
-        _effects.MuzzleFlash(muzzle, Ground(p.Source.Facing), shot.Heavy ? new Color("ffa050") : look.Color.Lightened(0.3f), shot.Heavy);
+        if (!p.Source.Def.Melee) _effects.MuzzleFlash(muzzle, Ground(p.Source.Facing), shot.Heavy ? new Color("ffa050") : look.Color.Lightened(0.3f), shot.Heavy);
         return shot;
     }
 

@@ -15,27 +15,27 @@ public static class StructureModels
     /// <param name="Muzzles">Bocas das armas a partir do apoio.</param>
     public sealed record Model(ArrayMesh Body, ArrayMesh? Turret, Vector3 Mount, Vector3[] Muzzles, float Height)
     {
-        /// <summary>Alvenaria, concreto e madeira, com materiais próprios; Body leva a pintura do time.</summary>
-        public (ArrayMesh Mesh, Material Material)[] Masonry { get; init; } = [];
+        /// <summary>Quanto a malha é ampliada para ocupar o terreno da construção. Height já vem ampliada.</summary>
+        public float Scale { get; init; } = 1;
     }
 
     private static readonly Dictionary<string, Model> Cache = [];
 
     public static Model Get(StructureDef def)
     {
-        // A Sobrevivência usa as mesmas construções em escala real, maiores.
         string key = $"{def.Id}:{def.SizeX}";
         if (Cache.TryGetValue(key, out var model)) return model;
-        if (def.Id == "core" && def.SizeX >= 20) return Cache[key] = Fortress.Core();
-        if (def.Id == "tower" && def.SizeX >= 6) return Cache[key] = Fortress.Tower();
-        if (def.Id == "bunker" && def.SizeX >= 8) return Cache[key] = Fortress.Bunker();
-        return Cache[key] = def.Id switch
+        var built = def.Id switch
         {
-            "core" => Core(), "hive" => Hive(), "nest" => Nest(), "forge" => Forge(),
-            "refinery" => Refinery(), "tower" => Tower(), "bunker" => Bunker(), "wall" => Wall(),
+            "core" => Core(), "barracks" => Barracks(), "hive" => Hive(), "nest" => Nest(), "forge" => Forge(),
+            "tower" => Tower(), "bunker" => Bunker(), "wall" => Wall(),
             "generator" => Generator(), "pylon" => Pylon(), "depot" => Depot(),
             _ => throw new KeyNotFoundException($"Construção sem modelo: {def.Id}"),
         };
+        // Largura em que cada malha foi desenhada, quando difere do terreno.
+        float drawn = def.Id switch { "core" => 8, "tower" => 4, "bunker" => 6, _ => def.SizeX };
+        float scale = def.SizeX / drawn;
+        return Cache[key] = built with { Scale = scale, Height = built.Height * scale };
     }
 
     private static Vector3[] Box(float x, float y, float z, float halfX, float halfY, float halfZ)
@@ -181,21 +181,18 @@ public static class StructureModels
         return new(b.Build(), null, default, [], 5.5f);
     }
 
-    private static Model Refinery()
+    /// <summary>Quartel vorrak: bloco chanfrado, porta larga e o hexágono partido no teto.</summary>
+    private static Model Barracks()
     {
-        var b = new HullBuilder().Yard(2, 2, 5);
-        b.Block(Paint.Metal, Vector3.Zero, 2, 2, 1.9f, 1.9f, 0.25f);
-        foreach (var (x, z) in ((float, float)[])[(-0.9f, 0.6f), (0.9f, 0.6f)])
-        {
-            b.Turned(Paint.Armor, new(x, 0.25f, z), 16, (0, 0.82f), (2.2f, 0.82f), (2.6f, 0.45f));
-            b.Turned(Paint.Accent, new(x, 1.5f, z), 16, (0, 0.86f), (0.3f, 0.86f));
-            b.Cable(Paint.Steel, 0.1f, new(x, 2.8f, z), new(x * 0.7f, 3.2f, -0.1f), new(x * 0.3f, 1.6f, -1.0f));
-        }
-        b.Block(Paint.Armor, new(0, 0.25f, -1.1f), 1.2f, 0.7f, 0.9f, 0.5f, 1.2f);
-        b.Turned(Paint.Glow, new(0, 1.45f, -1.1f), 12, (0, 0.28f), (0.14f, 0.2f));
-        b.Rod(Paint.Metal, new(0, 0.25f, 1.6f), new(0, 4f, 1.6f), 0.18f, 0.12f);
-        b.Turned(Paint.Ember, new(0, 4f, 1.6f), 12, (0, 0.16f), (0.25f, 0.02f));
-        return new(b.Build(), null, default, [], 3.4f);
+        var b = new HullBuilder().Yard(3, 3, 10);
+        b.Block(Paint.Metal, Vector3.Zero, 2.95f, 2.8f, 2.85f, 2.7f, 0.35f);
+        b.Block(Paint.Armor, new(0, 0.35f, 0.2f), 2.7f, 2.4f, 2.2f, 1.9f, 2.2f, 0.22f);
+        b.Block(Paint.Armor, new(0, 2.55f, 0.2f), 1.9f, 1.6f, 1.7f, 1.4f, 0.35f, 0.1f);
+        b.Hull(Paint.Metal, 0.06f, Box(0, 1.15f, -2.3f, 0.95f, 0.85f, 0.2f)); // porta
+        b.Hull(Paint.Glow, 0.02f, Box(0, 2.1f, -2.45f, 0.8f, 0.07f, 0.05f));
+        foreach (int side in (int[])[-1, 1]) b.Block(Paint.Armor, new(side * 2.45f, 0.35f, -1.3f), 0.45f, 0.9f, 0.3f, 0.6f, 1.9f, 0.1f);
+        b.BrokenHexagon(new(0, 2.9f, 0.2f), 1.25f, 0.08f);
+        return new(b.Build(), null, default, [], 3.2f);
     }
 
     private static Model Tower()

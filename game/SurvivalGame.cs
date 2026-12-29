@@ -12,8 +12,18 @@ public partial class SurvivalGame : Node3D
     private const int MaxRings = 40;
 
     private readonly TeamLook[] _teams = [new(Main.TeamColors[0]), new(Main.TeamColors[1])];
-    private readonly RtsCamera _camera = new() { MaxDistance = 430, PanLimit = new Vector2(SurvivalMap.Half - 4, SurvivalMap.Half - 4) };
+    private readonly SurvivalMap _valley;
+    private readonly RtsCamera _camera;
+    private readonly DesertMap _desert;
+
+    public SurvivalGame()
+    {
+        _valley = DesertMap.LoadMap();
+        _camera = new() { MaxDistance = 300, PanLimit = new Vector2(_valley.Radius, _valley.Radius) };
+        _desert = new(_valley) { ShadowDistance = 300 };
+    }
     private readonly Node3D _world = new();
+    private readonly HashSet<int> _cleared = [];
     private readonly List<(Deposit Deposit, Node3D Node)> _deposits = [];
     private readonly MeshInstance3D[] _rings = new MeshInstance3D[MaxRings];
     private readonly MeshInstance3D[] _beacons = new MeshInstance3D[3];
@@ -32,11 +42,12 @@ public partial class SurvivalGame : Node3D
 
     public override void _Ready()
     {
-        _troops = UnitDef.ParseAll(FileAccess.GetFileAsString("res://data/units.json"));
+        _troops = UnitDef.ParseAll(FileAccess.GetFileAsString("res://data/units.json"), FileAccess.GetFileAsString("res://data/civ_units.json"));
         _structures = StructureDef.ParseAll(FileAccess.GetFileAsString("res://data/survival.json"));
         _seed = Automation.Argument("--seed=") is { } seed ? ulong.Parse(seed) : Automation.Running ? 1 : (ulong)Time.GetTicksUsec();
 
-        World.AddLighting(this, 0.0004f, 260, warm: true);
+        AddChild(_desert);
+        _camera.GroundHeight = _desert.HeightAt;
         AddChild(_world);
         AddChild(_camera);
         AddChild(_effects = new Effects(_camera));
@@ -51,23 +62,22 @@ public partial class SurvivalGame : Node3D
                 () => $"vencedor={_game.Winner} ticks={_game.Tick} onda={_game.Wave} metal={_game.Metal} tropas={_game.Troops} hash={_game.StateHash():x16}"));
     }
 
-    /// <summary>Uma partida nova, com outro mapa: cenário e interface são refeitos.</summary>
+    /// <summary>Uma partida nova no mesmo vale, com as jazidas em outros lugares.</summary>
     private void Start()
     {
         foreach (var child in _world.GetChildren()) child.QueueFree();
         _deposits.Clear();
+        _desert.Restore();
+        _cleared.Clear();
         _effects.Clear();
         _accumulator = 0;
         _sinceEnd = 0;
-        _game = new Survival(_troops, _structures, _seed);
-        var map = _game.Map;
+        _game = new Survival(_troops, _structures, _valley, _seed);
         var buildable = _structures.Where(s => s.Kind != StructureKind.Core).ToArray();
 
-        _world.AddChild(new Terrain(map, meadow: true));
-        _world.AddChild(new Village(map) { Surroundings = false, Weathered = true });
         AddDeposits();
         AddMarkers();
-        _world.AddChild(_cursor = new BuildCursor(map, _teams[0], _structures, hasZone: false)
+        _world.AddChild(_cursor = new BuildCursor(_teams[0], _structures)
         {
             OutOfZoneMessage = $"Construa a até {Survival.BuildReach:F0} m de outra construção sua",
         });
@@ -81,6 +91,7 @@ public partial class SurvivalGame : Node3D
         _cursor.Reset(_game);
         _world.AddChild(_view = new BattleView(_game, _teams, _effects, 500) { WreckSeconds = 14 });
 
+        ClearSites();
         ShowHome();
         SetSpeed(1);
         if (OS.GetCmdlineUserArgs().Contains("--demo")) Demo();
@@ -90,39 +101,22 @@ public partial class SurvivalGame : Node3D
 
     private void Demo()
     {
-        foreach (var (id, x, y) in ((string, float, float)[])[("generator", -22, 0), ("hive", 22, 14), ("bunker", 22, -10), ("tower", -16, 24), ("depot", 8, 30), ("pylon", -8, -26)])
+        foreach (var (id, x, y) in ((string, float, float)[])[("generator", -22, 0), ("barracks", 22, 14), ("bunker", 22, -10), ("tower", -16, 24), ("depot", 8, 30), ("pylon", -8, -26), ("hive", -22, -14)])
         {
-            _game.Issue(new Order(0, OrderKind.Build, id, new Vec2(x, y)));
+            _game.Issue(new Order(0, OrderKind.Build, id, _game.Core.Pos + new Vec2(x, y)));
             Step();
         }
     }
 
-    private void ShowHome() => _camera.SetView(0, 46, 125, Vector3.Zero);
+    private void ShowHome() => _camera.SetView(0, 46, 125, BattleView.Ground(_game.Core.Pos));
 
-    /// <summary>Jazidas: pedras de metal que encolhem enquanto são gastas.</summary>
+    /// <summary>As jazidas encolhem enquanto são gastas.</summary>
     private void AddDeposits()
     {
-        var paint = new StandardMaterial3D
-        {
-            AlbedoColor = new Color("c9a24a"), Metallic = 0.8f, Roughness = 0.35f,
-            EmissionEnabled = true, Emission = new Color("ffb020"), EmissionEnergyMultiplier = 0.25f,
-        };
-        var random = new Random(3);
         foreach (var deposit in _game.Deposits)
         {
-            var node = new Node3D { Position = BattleView.Ground(deposit.Pos) };
-            int crystals = 5 + deposit.Total / 500;
-            for (int i = 0; i < crystals; i++)
-            {
-                float angle = random.NextSingle() * Mathf.Tau, distance = MathF.Sqrt(random.NextSingle()) * 2.4f;
-                float size = 0.5f + random.NextSingle() * 0.7f;
-                node.AddChild(new MeshInstance3D
-                {
-                    Mesh = new PrismMesh { Size = new Vector3(size, size * 2.2f, size) }, MaterialOverride = paint,
-                    Position = new Vector3(Mathf.Cos(angle) * distance, size * 0.8f, Mathf.Sin(angle) * distance),
-                    Rotation = new Vector3((random.NextSingle() - 0.5f) * 0.7f, angle, (random.NextSingle() - 0.5f) * 0.7f),
-                });
-            }
+            var node = DesertMap.BuildDeposit(deposit);
+            _desert.Clear(new Vector2(deposit.Pos.X, deposit.Pos.Y), Vector2.One * 3.5f);
             _world.AddChild(node);
             _deposits.Add((deposit, node));
         }
@@ -184,7 +178,15 @@ public partial class SurvivalGame : Node3D
     private void Step()
     {
         _game.Step();
+        ClearSites();
         _view!.Sync();
+    }
+
+    /// <summary>Onde se constrói, as plantas e as pedras soltas somem.</summary>
+    private void ClearSites()
+    {
+        foreach (var u in _game.Units)
+            if (u.Structure is { } s && _cleared.Add(u.Id)) _desert.Clear(new Vector2(u.Pos.X, u.Pos.Y), new Vector2(s.SizeX, s.SizeY) / 2 + Vector2.One * 0.6f);
     }
 
     public override void _Process(double delta)
@@ -240,7 +242,7 @@ public partial class SurvivalGame : Node3D
         }
         if (_hud.GuideOpen) return;
         var buildable = _structures.Where(s => s.Kind != StructureKind.Core).ToArray();
-        int index = (int)key.Keycode - (int)Key.Key1;
+        int index = key.Keycode == Key.Key0 ? 9 : (int)key.Keycode - (int)Key.Key1;
         if (index >= 0 && index < buildable.Length) _cursor.Pick(buildable[index].Id);
         else if (key.Keycode == Key.X) _cursor.Pick(BuildCursor.Sell);
         else if (key.Keycode == Key.Escape) _cursor.Pick(null);

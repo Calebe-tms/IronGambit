@@ -74,7 +74,7 @@ public partial class SurvivalHud : CanvasLayer
         var bar = Ui.Row(6);
         bar.Alignment = BoxContainer.AlignmentMode.Center;
         bottom.AddChild(bar);
-        for (int i = 0; i < defs.Length; i++) _buttons[defs[i].Id] = Card(bar, $"{i + 1}  {defs[i].Name}\n{defs[i].Cost}", defs[i].Id);
+        for (int i = 0; i < defs.Length; i++) _buttons[defs[i].Id] = Card(bar, $"{(i + 1) % 10}  {defs[i].Name}\n{defs[i].Cost}", defs[i].Id);
         _buttons[BuildCursor.Sell] = Card(bar, "X  Vender\n50%", BuildCursor.Sell);
 
         var minimap = new Minimap(game.Map, camera, 260) { Battle = game };
@@ -149,7 +149,7 @@ public partial class SurvivalHud : CanvasLayer
     private Button Card(Node parent, string text, string id)
     {
         var button = Ui.Toggle(text, null, false, () => Picked?.Invoke(id));
-        button.CustomMinimumSize = new Vector2(124, 68);
+        button.CustomMinimumSize = new Vector2(108, 68);
         button.AddThemeFontSizeOverride("font_size", 18);
         button.MouseEntered += () => _hover = id;
         button.MouseExited += () => { if (_hover == id) _hover = null; };
@@ -188,14 +188,14 @@ public partial class SurvivalHud : CanvasLayer
             : chosen != null ? chosen.Hint
             : _picked == null && _game.Wave == 0 ? "Os coletores já estão buscando metal. Ligue geradores à rede, construa fábricas e encha os bunkers.\nF1 abre o guia." : "";
         _fps.Text = $"{Engine.GetFramesPerSecond():F0} FPS  ·  {TimeSpan.FromSeconds(_game.Tick * Battle.Dt):mm\\:ss}\n"
-            + "Mouse na borda move · roda zoom\nbotão do meio gira · H sua base";
+            + "Mouse na borda move · roda zoom\nbotão direito gira · H sua base";
         _bars.QueueRedraw();
     }
 
     private string From()
     {
         string[] names = ["do leste", "do sudeste", "do sul", "do sudoeste", "do oeste", "do noroeste", "do norte", "do nordeste"];
-        return string.Join(" e ", _game.NextEntries.Select(e => names[Mathf.PosMod(Mathf.RoundToInt(MathF.Atan2(e.Y, e.X) / (Mathf.Pi / 4)), 8)]));
+        return string.Join(" e ", _game.NextEntries.Select(entry => entry - _game.Core.Pos).Select(e => names[Mathf.PosMod(Mathf.RoundToInt(MathF.Atan2(e.Y, e.X) / (Mathf.Pi / 4)), 8)]));
     }
 
     public void ShowResult()

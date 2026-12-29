@@ -9,7 +9,7 @@ namespace IronGambit;
 /// <summary>
 /// Verificação automática: salva imagens da tela, clica sozinho e fecha.
 /// godot [cena] -- --capture=PASTA [--every=segundos] [--stop=segundos] [--clicks=x,y;x,y,x2,y2;...]
-/// Um clique a cada 0,4 s; com quatro números, arrasta; com três (x,y,n), gira a roda n vezes (negativo afasta); com cinco, arrasta com o botão direito.
+/// Um clique a cada 0,4 s; com quatro números, arrasta; com três (x,y,n), gira a roda n vezes (negativo afasta); com cinco, arrasta com o botão direito; com seis, com o botão do meio.
 /// </summary>
 public partial class Automation : Node
 {
@@ -61,9 +61,10 @@ public partial class Automation : Node
         _nextCapture = _clock + _every;
         string file = $"{_dir}/{(int)(_clock * 100):D5}.png";
         await ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+        GD.Print($"{(int)(_clock * 100):D5}: {Engine.GetFramesPerSecond():F0} quadros/s");
         GetViewport().GetTexture().GetImage().SavePng(file);
         if (!last) return;
-        GD.Print($"pior quadro {_worstFrame * 1000:F1} ms\nFIM {_summary()}");
+        GD.Print($"{Engine.GetFramesPerSecond():F0} quadros/s, pior quadro {_worstFrame * 1000:F1} ms\nFIM {_summary()}");
         GetTree().Quit();
     }
 
@@ -75,7 +76,12 @@ public partial class Automation : Node
             for (int i = 0; i < Mathf.Abs(p[2]); i++) Press(path[0], true, p[2] > 0 ? MouseButton.WheelUp : MouseButton.WheelDown);
             return;
         }
-        var (held, pressed) = p.Length == 5 ? (MouseButtonMask.Right, MouseButton.Right) : (MouseButtonMask.Left, MouseButton.Left);
+        var (held, pressed) = p.Length switch
+        {
+            5 => (MouseButtonMask.Right, MouseButton.Right),
+            6 => (MouseButtonMask.Middle, MouseButton.Middle),
+            _ => (MouseButtonMask.Left, MouseButton.Left),
+        };
         Move(path[0], 0);
         Press(path[0], true, pressed);
         for (int i = 1; i <= 20 && path[0] != path[1]; i++)

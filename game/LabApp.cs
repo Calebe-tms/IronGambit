@@ -5,21 +5,25 @@ using IronGambit.Sim;
 
 namespace IronGambit;
 
-/// <summary>Aplicativo IronGambit Lab: a exposição dos robôs e a arena onde eles lutam.</summary>
+/// <summary>Aplicativo IronGambit Lab: o hangar, a arena e o passeio pelos mapas.</summary>
 public partial class LabApp : Node
 {
     private Showroom _showroom = null!;
     private Main? _arena; // criada na primeira visita
+    private MapViewer? _maps;
     private Node? _current;
-    private Button _showroomTab = null!, _arenaTab = null!;
+    private Button _showroomTab = null!, _arenaTab = null!, _mapsTab = null!;
     private Dictionary<string, UnitDef> _defs = [];
+    private TechDef[] _techs = [];
+    private readonly Loadout _loadout = Loadout.Load();
     private readonly Dictionary<string, Lab.Placement[]> _matches = [];
 
     public override void _Ready()
     {
         GetWindow().Title = "IronGambit Lab";
         _defs = UnitDef.ParseAll(FileAccess.GetFileAsString("res://data/units.json"));
-        _showroom = new Showroom(_defs.Values);
+        _techs = TechDef.ParseAll(FileAccess.GetFileAsString("res://data/techs.json"));
+        _showroom = new Showroom([.. _defs.Values, Rifleman()], _techs, _loadout);
         _showroom.SimulatePressed += Simulate;
 
         var layer = new CanvasLayer { Layer = 2 };
@@ -30,14 +34,25 @@ public partial class LabApp : Node
         tabs.OffsetTop = 24;
         layer.AddChild(tabs);
         var group = new ButtonGroup();
-        tabs.AddChild(_showroomTab = Ui.Toggle("Exposição", group, true, () => Open(_showroom)));
-        tabs.AddChild(_arenaTab = Ui.Toggle("Arena", group, false, () => Open(_arena ??= new Main())));
-        foreach (var tab in (Button[])[_showroomTab, _arenaTab]) tab.CustomMinimumSize = new Vector2(170, 52);
+        tabs.AddChild(_showroomTab = Ui.Toggle("Hangar", group, true, () => Open(_showroom)));
+        tabs.AddChild(_arenaTab = Ui.Toggle("Arena", group, false, () => Open(Arena())));
+        tabs.AddChild(_mapsTab = Ui.Toggle("Mapas", group, false, () => Open(_maps ??= new MapViewer())));
+        foreach (var tab in (Button[])[_showroomTab, _arenaTab, _mapsTab]) tab.CustomMinimumSize = new Vector2(170, 52);
         // O executável só do laboratório não tem os outros modos.
         if (!OS.HasFeature("lab")) tabs.AddChild(Ui.Push("Menu", Menu.Open));
 
         Open(_showroom);
         if (Automation.Running) AddChild(new Automation(() => false, () => _current!.GetType().Name));
+    }
+
+    private static UnitDef Rifleman() => UnitDef.ParseAll(FileAccess.GetFileAsString("res://data/civ_units.json"))["rifleman"];
+
+    /// <summary>A arena usa, no time azul, o que foi montado no hangar.</summary>
+    private Main Arena()
+    {
+        _arena ??= new Main { Tune = def => _loadout.Apply(def, _techs) };
+        _arena.SetSquadColor(_loadout.Paint);
+        return _arena;
     }
 
     /// <summary>Só a tela aberta fica na árvore: cada uma tem sua luz, câmera e teclado.</summary>
@@ -47,13 +62,14 @@ public partial class LabApp : Node
         if (_current != null) RemoveChild(_current);
         AddChild(_current = screen);
         _showroomTab.SetPressedNoSignal(screen == _showroom);
-        _arenaTab.SetPressedNoSignal(screen != _showroom);
+        _arenaTab.SetPressedNoSignal(screen == _arena);
+        _mapsTab.SetPressedNoSignal(screen == _maps);
     }
 
     public override void _ExitTree()
     {
         // A tela guardada fora da árvore não é liberada sozinha.
-        foreach (Node? screen in (Node?[])[_showroom, _arena])
+        foreach (Node? screen in (Node?[])[_showroom, _arena, _maps])
             if (screen != null && screen != _current) screen.QueueFree();
     }
 
@@ -61,8 +77,9 @@ public partial class LabApp : Node
     private void Simulate(UnitDef def)
     {
         if (!_matches.TryGetValue(def.Id, out var match)) _matches[def.Id] = match = FairMatch(def);
-        Open(_arena ??= new Main());
-        _arena.Simulate(match);
+        var arena = Arena();
+        Open(arena);
+        arena.Simulate(match);
     }
 
     /// <summary>Procura, lutando sem mostrar, quantos drones equilibram a batalha contra poucos robôs grandes.</summary>

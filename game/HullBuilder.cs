@@ -80,6 +80,20 @@ public sealed class HullBuilder
     public HullBuilder Symmetric(Paint paint, float bevel, params Vector3[] points) =>
         Hull(paint, bevel, [.. points, .. points.Select(p => p with { X = -p.X })]);
 
+    /// <summary>Hexágono partido dos Vorrak, deitado: cinco lados acesos de um anel.</summary>
+    public HullBuilder BrokenHexagon(Vector3 center, float radius, float thickness)
+    {
+        for (int i = 0; i < 5; i++)
+        {
+            Vector3 a = Corner(i, radius), b = Corner(i + 1, radius), c = Corner(i, radius * 0.66f), d = Corner(i + 1, radius * 0.66f);
+            Vector3 up = Vector3.Up * thickness;
+            Hull(Paint.Glow, thickness * 0.2f, a, b, c, d, a + up, b + up, c + up, d + up);
+        }
+        return this;
+
+        Vector3 Corner(int i, float r) => center + new Vector3(Mathf.Cos(i * Mathf.Tau / 6), 0, Mathf.Sin(i * Mathf.Tau / 6)) * r;
+    }
+
     /// <summary>Chapa com o contorno convexo dado em XY, espessura em Z e bordas chanfradas.</summary>
     public HullBuilder Slab(Paint paint, float halfWidth, float chamfer, params Vector2[] outline)
     {

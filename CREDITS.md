@@ -3,8 +3,12 @@
 ## Poly Haven — CC0 (domínio público)
 https://polyhaven.com/license
 
-Texturas: gravelly_sand, coast_sand_01, rock_boulder_dry, rock_face_03, metal_plate, green_metal_rust.
+Texturas: gravelly_sand, coast_sand_01, rock_boulder_dry, rock_face_03, metal_plate, green_metal_rust,
+cracked_red_ground, large_sandstone_blocks, mud_cracked_dry_03, red_sand, red_sandstone_pavement, road_damaged.
 Céu: goegap_road.
+Modelos (`assets/models/deserto`, simplificados por `tools/deserto/simplificar.gd`): namaqualand_boulder_02, 03 e 05,
+namaqualand_boulders_01, namaqualand_cliff_01, namaqualand_rocks_01, namaqualand_stones_01, quiver_tree_02, dead_quiver_trunk,
+dead_quiver_branch_01, wild_rooibos_bush, shrub_03, modular_electricity_poles, concrete_road_barrier, modular_industrial_pipes_01.
 
 ## Modelos 3D — CC BY 4.0
 https://creativecommons.org/licenses/by/4.0/
@@ -14,3 +18,8 @@ https://creativecommons.org/licenses/by/4.0/
 
 Obtidos pelo acervo Objaverse (Allen Institute for AI). Alterações: escala, orientação, cores dos times
 e, no drone, animação das patas.
+
+## Quaternius — CC0 (domínio público)
+
+- "Universal Animation Library" (versão Standard), usada no Soldado (`assets/models/soldado.glb`):
+  https://quaternius.com/packs/universalanimationlibrary.html — licença em `assets/models/soldado_licenca.txt`.

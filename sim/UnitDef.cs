@@ -5,16 +5,25 @@ namespace IronGambit.Sim;
 public sealed record UnitDef(
     string Id, string Name, float MaxHp, float Damage, float Range, float Speed,
     float Radius, int CooldownTicks, float ProjectileSpeed, float SplashRadius,
-    string? StrongAgainst = null, float StrongFactor = 1)
+    string? StrongAgainst = null, float StrongFactor = 1,
+    // Blindagem tira um valor fixo de cada golpe. Precisão e crítico são chances de 0 a 1.
+    float Armor = 0, float Accuracy = 1, float CritChance = 0, float CritFactor = 1,
+    // Magazine 0: não recarrega.
+    int Magazine = 0, int ReloadTicks = 0,
+    // Modo cerco: com inimigo até AnchorRange, para, leva AnchorTicks para se firmar e ganha alcance e precisão.
+    float AnchorRange = 0, float AnchorAccuracy = 0, int AnchorTicks = 0)
 {
+    /// <summary>Ataca encostado: não há bala para desenhar.</summary>
+    public bool Melee => Range <= 1.5f;
     /// <summary>Alguns robôs causam mais dano a um tipo específico.</summary>
-    public float DamageTo(UnitDef target) => target.Id == StrongAgainst ? Damage * StrongFactor : Damage;
+    public float DamageTo(UnitDef target, float factor = 1) =>
+        Damage <= 0 || factor <= 0 ? 0 : MathF.Max(1, (target.Id == StrongAgainst ? Damage * StrongFactor : Damage) * factor - target.Armor);
 
     private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
     {
         RespectRequiredConstructorParameters = true,
     };
 
-    public static Dictionary<string, UnitDef> ParseAll(string json) =>
-        JsonSerializer.Deserialize<UnitDef[]>(json, Options)!.ToDictionary(d => d.Id);
+    public static Dictionary<string, UnitDef> ParseAll(params string[] jsons) =>
+        jsons.SelectMany(json => JsonSerializer.Deserialize<UnitDef[]>(json, Options)!).ToDictionary(d => d.Id);
 }

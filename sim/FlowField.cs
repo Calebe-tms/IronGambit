@@ -1,7 +1,7 @@
 namespace IronGambit.Sim;
 
 /// <summary>
-/// Caminho de qualquer ponto até o destino mais próximo, entre vários. Como a <see cref="NavField"/>, mas com
+/// Caminho de qualquer ponto até o destino mais próximo, entre vários. Usa
 /// células de 2 m, para caber um mapa enorme.
 /// </summary>
 internal sealed class FlowField
@@ -30,6 +30,8 @@ internal sealed class FlowField
         {
             if (d.LengthSquared < (o.Radius + radius) * (o.Radius + radius)) _terrain[i] = Solid;
         });
+        for (int i = 0; i < _terrain.Length; i++)
+            if (Center(i).Length > map.Radius - radius) _terrain[i] = Solid;
     }
 
     private Vec2 Center(int i) => new((i % _columns + 0.5f) * Cell - _halfX, (i / _columns + 0.5f) * Cell - _halfY);

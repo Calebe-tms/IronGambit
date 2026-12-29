@@ -4,7 +4,7 @@ namespace IronGambit.Sim;
 
 public enum StructureKind { Core, Factory, Refinery, Tower, Bunker, Wall, Generator, Pylon, Depot }
 
-/// <summary>Construção. SizeX é a medida na direção do inimigo; as duas são múltiplas de <see cref="Siege.BuildCell"/>.</summary>
+/// <summary>Construção. SizeX é a medida na direção do inimigo; as duas são múltiplas de <see cref="Building.Cell"/>.</summary>
 public sealed record StructureDef(
     string Id, string Name, string Hint, StructureKind Kind, int Cost, float SizeX, float SizeY, float MaxHp, float BuildSeconds,
     float Damage = 0, float Range = 0, int CooldownTicks = 30, float ProjectileSpeed = 40, float SplashRadius = 0,

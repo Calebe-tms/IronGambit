@@ -6,21 +6,18 @@ using IronGambit.Sim;
 
 namespace IronGambit;
 
-/// <summary>Posicionamento das construções: a sombra no chão, a área permitida e o ponto de controle do centro.</summary>
+/// <summary>Posicionamento das construções: a sombra no chão e o alcance.</summary>
 public partial class BuildCursor : Node3D
 {
     public const string Sell = "sell";
     private static readonly Color Allowed = new(0.35f, 1, 0.55f, 0.4f), Denied = new(1, 0.25f, 0.2f, 0.45f);
 
-    private readonly MapDef _map;
     private readonly TeamLook _look;
     private readonly Dictionary<string, StructureDef> _defs;
-    private readonly StandardMaterial3D _ghostPaint = Flat(Allowed), _rangePaint = Flat(new Color(1, 1, 1, 0.55f)),
-        _zonePaint = Flat(new Color(0.1f, 0.55f, 1, 0.13f)), _centerPaint = Flat(new Color(1, 1, 1, 0.5f));
-    private readonly MeshInstance3D _ghost = new(), _turret = new(), _footprint = new(), _range = new(), _zone = new();
+    private readonly StandardMaterial3D _ghostPaint = Flat(Allowed), _rangePaint = Flat(new Color(1, 1, 1, 0.55f));
+    private readonly MeshInstance3D _ghost = new(), _turret = new(), _footprint = new(), _range = new();
     private readonly TorusMesh _rangeMesh = new() { Rings = 96, RingSegments = 4 };
     private IBuildSite _siege = null!;
-    private readonly bool _hasZone;
     private StructureDef? _def;
     private string? _picked;
     private Vec2 _lastDrag;
@@ -30,16 +27,14 @@ public partial class BuildCursor : Node3D
     public event Action<string?, string>? PickedChanged;
 
     /// <summary>Aviso para quando o lugar fica fora de onde se pode construir.</summary>
-    public string OutOfZoneMessage { get; init; } = "Construa na área azul";
+    public string OutOfZoneMessage { get; init; } = "Longe demais";
     public bool Picking => _picked != null;
 
-    /// <param name="hasZone">Só o Cerco tem área de construção de um lado e o círculo do centro.</param>
-    public BuildCursor(MapDef map, TeamLook look, IEnumerable<StructureDef> defs, bool hasZone = true)
+    public BuildCursor(TeamLook look, IEnumerable<StructureDef> defs)
     {
-        _hasZone = hasZone;
-        (_map, _look) = (map, look);
+        _look = look;
         _defs = defs.ToDictionary(d => d.Id);
-        foreach (var node in (MeshInstance3D[])[_ghost, _turret, _footprint, _range, _zone])
+        foreach (var node in (MeshInstance3D[])[_ghost, _turret, _footprint, _range])
         {
             node.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
             node.Visible = false;
@@ -49,16 +44,6 @@ public partial class BuildCursor : Node3D
         _range.MaterialOverride = _rangePaint;
         _range.Mesh = _rangeMesh;
 
-        float width = map.HalfX - map.BuildLimitX;
-        _zone.Mesh = new PlaneMesh { Size = new Vector2(width, map.HalfY * 2) };
-        _zone.MaterialOverride = _zonePaint;
-        _zone.Position = new Vector3(-map.BuildLimitX - width / 2, 0.04f, 0);
-        if (hasZone) AddChild(new MeshInstance3D
-        {
-            Mesh = new TorusMesh { InnerRadius = map.CenterRadius - 0.3f, OuterRadius = map.CenterRadius, Rings = 96, RingSegments = 4 },
-            MaterialOverride = _centerPaint, Scale = new Vector3(1, 0.15f, 1), Position = new Vector3(0, 0.06f, 0),
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-        });
     }
 
     private static StandardMaterial3D Flat(Color color) => new()
@@ -66,9 +51,6 @@ public partial class BuildCursor : Node3D
         AlbedoColor = color, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
         Transparency = BaseMaterial3D.TransparencyEnum.Alpha, CullMode = BaseMaterial3D.CullModeEnum.Disabled,
     };
-
-    public void ShowCenter(int owner) =>
-        _centerPaint.AlbedoColor = owner == Battle.Draw ? new Color(1, 1, 1, 0.45f) : new Color(Main.TeamColors[owner].Lightened(0.2f), 0.85f);
 
     public void Reset(IBuildSite siege)
     {
@@ -81,14 +63,12 @@ public partial class BuildCursor : Node3D
         _picked = id == _picked ? null : id;
         _def = _picked != null && _defs.TryGetValue(_picked, out var def) ? def : null;
         _ghost.Visible = _turret.Visible = _footprint.Visible = _range.Visible = false;
-        _zone.Visible = _hasZone && _def != null;
         if (_def != null)
         {
             var model = StructureModels.Get(_def);
             _ghost.Mesh = model.Body;
-            foreach (var child in _ghost.GetChildren()) child.QueueFree();
-            foreach (var (mesh, _) in model.Masonry) _ghost.AddChild(new MeshInstance3D { Mesh = mesh, MaterialOverride = _ghostPaint });
             _turret.Mesh = model.Turret;
+            _ghost.Scale = _turret.Scale = Vector3.One * model.Scale;
             _footprint.Mesh = new PlaneMesh { Size = new Vector2(_def.SizeX, _def.SizeY) };
             if (_def.Armed) (_rangeMesh.InnerRadius, _rangeMesh.OuterRadius) = (_def.Range + _def.Body.Radius - 0.12f, _def.Range + _def.Body.Radius);
         }
@@ -101,7 +81,7 @@ public partial class BuildCursor : Node3D
         if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click) Use(click.Position);
         // Só as muralhas se desenham arrastando.
         else if (_def?.Kind == StructureKind.Wall && e is InputEventMouseMotion motion && (motion.ButtonMask & MouseButtonMask.Left) != 0
-            && GroundAt(motion.Position) is { } at && Siege.Snap(_def, at) != _lastDrag)
+            && GroundAt(motion.Position) is { } at && Building.Snap(_def, at) != _lastDrag)
             Use(motion.Position);
     }
 
@@ -113,7 +93,7 @@ public partial class BuildCursor : Node3D
             Ordered?.Invoke(new Order(0, OrderKind.Sell, "", at));
             return;
         }
-        _lastDrag = Siege.Snap(_def!, at);
+        _lastDrag = Building.Snap(_def!, at);
         Ordered?.Invoke(new Order(0, OrderKind.Build, _def!.Id, _lastDrag));
     }
 
@@ -130,7 +110,7 @@ public partial class BuildCursor : Node3D
             return;
         }
 
-        Vec2 pos = Siege.Snap(_def, at);
+        Vec2 pos = Building.Snap(_def, at);
         var check = _siege.CanBuild(0, _def, pos);
         var model = StructureModels.Get(_def);
         float yaw = Motion.Yaw(Vector3.Right);
@@ -139,7 +119,7 @@ public partial class BuildCursor : Node3D
         _ghost.Position = ground;
         _ghost.Rotation = _turret.Rotation = new Vector3(0, yaw, 0);
         _turret.Visible = model.Turret != null;
-        _turret.Position = ground + model.Mount.Rotated(Vector3.Up, yaw);
+        _turret.Position = ground + model.Mount.Rotated(Vector3.Up, yaw) * model.Scale;
         _footprint.Position = ground + Vector3.Up * 0.07f;
         _range.Visible = _def.Armed;
         _range.Position = ground + Vector3.Up * 0.1f;
@@ -166,7 +146,7 @@ public partial class BuildCursor : Node3D
         _footprint.Mesh = new PlaneMesh { Size = new Vector2(def.SizeX + 0.4f, def.SizeY + 0.4f) };
         _footprint.Position = BattleView.Ground(unit.Pos) + Vector3.Up * 0.12f;
         _ghostPaint.AlbedoColor = Denied;
-        PickedChanged?.Invoke(_picked, $"Vender {def.Name}: +{(int)(def.Cost * Siege.SellRefund * unit.Hp / unit.Def.MaxHp)} de metal");
+        PickedChanged?.Invoke(_picked, $"Vender {def.Name}: +{(int)(def.Cost * Building.SellRefund * unit.Hp / unit.Def.MaxHp)} de metal");
     }
 
     private Vec2? GroundAt(Vector2 mouse)

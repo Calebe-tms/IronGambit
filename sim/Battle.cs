@@ -18,6 +18,14 @@ public sealed class Unit
     public int BuildLeft { get; internal set; }
     /// <summary>Metal que um coletor está levando.</summary>
     public int Cargo { get; internal set; }
+    /// <summary>Tiros que restam no carregador.</summary>
+    public int Ammo { get; internal set; }
+    /// <summary>Passos que faltam para terminar de recarregar.</summary>
+    public int Reloading { get; internal set; }
+    /// <summary>Parado em modo cerco.</summary>
+    public bool Anchored { get; internal set; }
+    /// <summary>Passos já gastos se firmando.</summary>
+    public int Anchoring { get; internal set; }
     /// <summary>Construção de onde um coletor saiu.</summary>
     internal Unit? Home;
     internal Vec2 Move, Waypoint;
@@ -30,6 +38,8 @@ public sealed class Projectile
     public required Unit Target { get; init; }
     public Vec2 Pos { get; internal set; }
     public Vec2 PrevPos { get; internal set; }
+    /// <summary>Multiplica o dano: 0 é tiro errado, acima de 1 é crítico.</summary>
+    public float Factor { get; init; } = 1;
     internal Vec2 Aim;
 }
 
@@ -75,7 +85,7 @@ public class Battle
         var unit = new Unit
         {
             Id = _nextUnitId++, Structure = structure, Team = team, Def = def, Pos = pos, PrevPos = pos, Hp = def.MaxHp,
-            Facing = new Vec2(team == 0 ? 1 : -1, 0),
+            Facing = new Vec2(team == 0 ? 1 : -1, 0), Ammo = def.Magazine,
             Cooldown = _rng.NextInt(def.CooldownTicks), // evita salvas em uníssono
         };
         _units.Add(unit);
@@ -129,10 +139,12 @@ public class Battle
     {
         if (u.BuildLeft > 0) return;
         if (u.Cooldown > 0) u.Cooldown--;
+        if (u.Reloading > 0 && --u.Reloading == 0) u.Ammo = u.Def.Magazine;
         if (u.Target is not { Alive: true } || (Tick + u.Id) % RetargetTicks == 0)
             u.Target = ChooseTarget(u);
         if (u.Target is not { } target)
         {
+            Stand(u);
             Advance(u);
             return;
         }
@@ -142,20 +154,43 @@ public class Battle
         if (dist > 0.0001f) u.Facing = delta * (1f / dist);
 
         float gap = dist - u.Def.Radius - target.Def.Radius;
+        float range = u.Def.Range, accuracy = u.Def.Accuracy;
+        if (u.Def.AnchorRange > 0 && gap <= u.Def.AnchorRange)
+        {
+            // Ajoelhando não anda nem atira.
+            if (u.Anchoring < u.Def.AnchorTicks)
+            {
+                u.Anchoring++;
+                return;
+            }
+            u.Anchored = true;
+            (range, accuracy) = (u.Def.AnchorRange, u.Def.AnchorAccuracy);
+        }
+        else Stand(u);
         // Atira assim que alcança, mas só para com folga: no limite exato, um empurrão impediria o tiro.
-        float stopAt = u.Def.Range * 0.95f;
-        if (gap > stopAt) Approach(u, target, gap - stopAt);
-        if (gap <= u.Def.Range && u.Cooldown == 0)
+        float stopAt = range * 0.95f;
+        if (!u.Anchored && gap > stopAt) Approach(u, target, gap - stopAt);
+        if (gap <= range && u.Cooldown == 0 && u.Reloading == 0)
         {
             u.Cooldown = u.Def.CooldownTicks;
+            if (u.Def.Magazine > 0 && --u.Ammo <= 0) u.Reloading = u.Def.ReloadTicks;
+            // Sorteia só quando há chance envolvida, para não mudar quem não usa.
+            float factor = accuracy < 1 && _rng.Range(0, 1) >= accuracy ? 0
+                : u.Def.CritChance > 0 && _rng.Range(0, 1) < u.Def.CritChance ? u.Def.CritFactor : 1;
             Vec2 muzzle = u.Pos + u.Facing * u.Def.Radius;
             _projectiles.Add(new Projectile
             {
-                Id = _nextProjectileId++, Source = u, Target = target,
+                Id = _nextProjectileId++, Source = u, Target = target, Factor = factor,
                 Pos = muzzle, PrevPos = muzzle, Aim = target.Pos,
             });
             _events.Add(new BattleEvent(BattleEventKind.Fired, u, muzzle));
         }
+    }
+
+    private static void Stand(Unit u)
+    {
+        u.Anchored = false;
+        u.Anchoring = 0;
     }
 
     protected virtual Unit? ChooseTarget(Unit u)
@@ -223,14 +258,14 @@ public class Battle
         _events.Add(new BattleEvent(BattleEventKind.Impact, p.Source, p.Pos));
         if (def.SplashRadius <= 0)
         {
-            if (p.Target.Alive) p.Target.Hp -= def.DamageTo(p.Target.Def);
+            if (p.Target.Alive) p.Target.Hp -= def.DamageTo(p.Target.Def, p.Factor);
             return;
         }
         foreach (var u in _units)
         {
             if (!u.Alive || u.Team == p.Source.Team) continue;
             float reach = def.SplashRadius + u.Def.Radius;
-            if ((u.Pos - p.Pos).LengthSquared <= reach * reach) u.Hp -= def.DamageTo(u.Def);
+            if ((u.Pos - p.Pos).LengthSquared <= reach * reach) u.Hp -= def.DamageTo(u.Def, p.Factor);
         }
     }
 
@@ -272,6 +307,8 @@ public class Battle
             Mix(BitConverter.SingleToInt32Bits(u.Pos.Y));
             Mix(BitConverter.SingleToInt32Bits(u.Hp));
             Mix(u.Cooldown);
+            Mix(u.Ammo);
+            Mix(u.Anchoring);
         }
         foreach (var p in _projectiles)
         {

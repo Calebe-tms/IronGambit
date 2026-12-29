@@ -5,7 +5,7 @@ namespace IronGambit;
 
 /// <summary>
 /// Câmera de estratégia como em Age of Empires e LoL: o mouse na borda da tela, as setas ou WASD movem o mapa;
-/// o botão direito arrasta, a roda dá zoom, o botão do meio ou Q/E gira e F11 alterna a tela cheia.
+/// o botão direito ou Q/E gira, a roda dá zoom, o botão do meio arrasta e F11 alterna a tela cheia.
 /// </summary>
 public partial class RtsCamera : Camera3D
 {
@@ -13,6 +13,9 @@ public partial class RtsCamera : Camera3D
     public Vector2 PanLimit { get; set; } = new(34, 24);
     public float MaxDistance { get; set; } = 75;
     private const float MinDistance = 8;
+    /// <summary>Altura do chão em (x, z), nos mapas com relevo: o foco acompanha e a câmera não entra na rocha.</summary>
+    public Func<float, float, float>? GroundHeight { get; set; }
+    private float _height;
     /// <summary>Faixa junto à borda que move o mapa, em pixels da tela de 1920×1080.</summary>
     private const float EdgeWidth = 14;
 
@@ -77,12 +80,12 @@ public partial class RtsCamera : Camera3D
             float factor = button.ButtonIndex switch { MouseButton.WheelUp => 0.88f, MouseButton.WheelDown => 1 / 0.88f, _ => 1 };
             _distanceGoal = Mathf.Clamp(_distanceGoal * factor, MinDistance, MaxDistance);
         }
-        else if (e is InputEventMouseMotion motion && (motion.ButtonMask & MouseButtonMask.Middle) != 0)
+        else if (e is InputEventMouseMotion motion && (motion.ButtonMask & MouseButtonMask.Right) != 0)
         {
             _yawGoal -= motion.Relative.X * 0.005f;
             _pitchGoal = Mathf.Clamp(_pitchGoal + motion.Relative.Y * 0.004f, Mathf.DegToRad(12), Mathf.DegToRad(85));
         }
-        else if (e is InputEventMouseMotion drag && (drag.ButtonMask & MouseButtonMask.Right) != 0
+        else if (e is InputEventMouseMotion drag && (drag.ButtonMask & MouseButtonMask.Middle) != 0
             && Ground(drag.Position - drag.Relative) is { } from && Ground(drag.Position) is { } to)
         {
             // O chão acompanha o mouse, sem suavizar.
@@ -121,6 +124,12 @@ public partial class RtsCamera : Camera3D
 
         var basis = new Basis(Vector3.Up, _yaw) * new Basis(Vector3.Right, -_pitch);
         Vector3 position = _focus + basis.Z * _distance;
+        if (GroundHeight != null)
+        {
+            _height = Mathf.Lerp(_height, GroundHeight(_focus.X, _focus.Z), 1 - Mathf.Exp(-6 * dt));
+            position.Y = Mathf.Max(position.Y + _height * Mathf.Clamp((110 - _distance) / 60, 0, 1), // de longe, o relevo não balança a câmera
+                GroundHeight(position.X, position.Z) + 3);
+        }
 
         Transform = new Transform3D(basis, position);
     }

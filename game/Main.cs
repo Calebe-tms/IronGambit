@@ -10,7 +10,7 @@ namespace IronGambit;
 public partial class Main : Node3D
 {
     public static readonly Color[] TeamColors = [new("2f74e6"), new("cc3a20")];
-    public static readonly string[] TeamNames = ["Azul", "Vermelho"];
+    public static readonly string[] TeamNames = ["Seu time", "Inimigo"];
 
     private sealed record Scene(string Name, Func<IReadOnlyDictionary<string, UnitDef>, ulong, Battle> Create);
 
@@ -24,6 +24,18 @@ public partial class Main : Node3D
 
     private readonly TeamLook[] _teams = [new(TeamColors[0]), new(TeamColors[1])];
     private readonly RtsCamera _camera = new();
+    private Color _squad = TeamColors[0];
+
+    /// <summary>Ajustes do hangar nos robôs do time azul, no laboratório.</summary>
+    public Func<UnitDef, UnitDef> Tune { get; init; } = def => def;
+
+    public void SetSquadColor(Color color)
+    {
+        if (color == _squad) return;
+        (_squad, _teams[0]) = (color, new TeamLook(color));
+        if (IsInsideTree()) StartBattle();
+    }
+
     private Effects _effects = null!;
     private Dictionary<string, UnitDef> _defs = [];
     private Battle _battle = null!;
@@ -74,8 +86,7 @@ public partial class Main : Node3D
     private void BuildEnvironment()
     {
         World.AddLighting(this);
-        AddChild(new Terrain());
-        AddChild(new Village());
+        AddChild(new Ground(34));
         AddChild(_camera);
         AddChild(_effects = new Effects(_camera));
 
@@ -105,16 +116,18 @@ public partial class Main : Node3D
         _battle = _lab.Active ? new Battle(_seed) : Scenes[_scene].Create(_defs, _seed);
         _hud.ShowNextScene(Scenes[(_scene + 1) % Scenes.Length].Name);
         if (_lab.Active)
-            foreach (var p in _lab.Placed) _battle.AddUnit(p.Def, p.Team, p.Pos);
+            foreach (var p in _lab.Placed) Spawn(p);
         int capacity = _lab.Active ? Lab.MaxPerTeam : Math.Max(1, _battle.Units.Count);
         AddChild(_view = new BattleView(_battle, _teams, _effects, capacity));
     }
 
     private void AddUnit(Lab.Placement p)
     {
-        _battle.AddUnit(p.Def, p.Team, p.Pos);
+        Spawn(p);
         _view.Sync();
     }
+
+    private void Spawn(Lab.Placement p) => _battle.AddUnit(p.Team == 0 ? Tune(p.Def) : p.Def, p.Team, p.Pos);
 
     private void OpenLab()
     {
@@ -151,12 +164,12 @@ public partial class Main : Node3D
         _view.Draw(alpha, dt);
         if (_lab.Editing)
         {
-            _hud.ShowStatus($"Laboratório   Azul {_lab.Count(0)}  x  {_lab.Count(1)} Vermelho"
-                + "\n[Clique] adicionar  [Arrastar] fileira\n[Mouse na borda] mover  [Roda] zoom  [Botão do meio] girar");
+            _hud.ShowStatus($"Arena   Seu time {_lab.Count(0)}  x  {_lab.Count(1)} Inimigo"
+                + "\n[Clique] adicionar  [Arrastar] fileira\n[Mouse na borda] mover  [Roda] zoom  [Botão direito] girar");
             return;
         }
-        _hud.ShowStatus($"Azul {_battle.AliveCount(0)}  x  {_battle.AliveCount(1)} Vermelho   {_battle.Tick * Battle.Dt:F1}s"
-            + "\n[Mouse na borda] mover  [Roda] zoom  [Botão do meio] girar");
+        _hud.ShowStatus($"Seu time {_battle.AliveCount(0)}  x  {_battle.AliveCount(1)} Inimigo   {_battle.Tick * Battle.Dt:F1}s"
+            + "\n[Mouse na borda] mover  [Roda] zoom  [Botão direito] girar");
     }
 
     public override void _UnhandledKeyInput(InputEvent e)

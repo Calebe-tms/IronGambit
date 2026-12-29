@@ -1,7 +1,7 @@
 # IronGambit
 
-Jogo de cerco com robôs: construa fábricas e defesas, e as tropas saem em ondas rumo ao núcleo inimigo.
-Em desenvolvimento; por enquanto você joga contra o computador, no mapa da vila.
+Jogo de máquinas de guerra em um futuro em que a humanidade se espalhou pelo espaço (ver [LORE.md](LORE.md)).
+Em desenvolvimento.
 
 ## Requisitos
 
@@ -20,29 +20,17 @@ Na primeira vez, abra o projeto no editor (`godot --editor --path .`) para impor
 
 ### Como jogar
 
-A tela inicial tem três modos: **Sobrevivência** (descrita em [modo_sobrevivencia.md](modo_sobrevivencia.md)), **Cerco** e **Lab**.
+A tela inicial tem dois modos: **Sobrevivência** (descrita em [modo_sobrevivencia.md](modo_sobrevivencia.md)) e **Lab**.
 
-Em todos os mapas, como em Age of Empires e LoL, encostar o mouse na borda da tela move o mapa (as setas e WASD também, e o botão direito arrasta); a roda dá zoom, o botão do meio gira e F11 alterna entre tela cheia e janela.
+Nos mapas, como em Age of Empires e LoL, encostar o mouse na borda da tela move o mapa (as setas e WASD também, e o botão do meio arrasta); a roda dá zoom, o botão direito gira e F11 alterna entre tela cheia e janela.
 
-### Cerco
+### Lab
 
-Você é o time azul. Vence quem destruir o núcleo do outro.
+No **Hangar** você escolhe o robô como um personagem: dá um apelido, escolhe a cor do esquadrão e instala até 2 tecnologias, que mudam os atributos. Na **Arena** os robôs do seu time lutam com essa montagem.
 
-| Tecla | Construção | Para que serve |
-|---|---|---|
-| 1 | Colmeia | Drones; cercam as aranhas |
-| 2 | Ninho | Aranhas; caçam gigantes |
-| 3 | Forja | Gigantes; arrasam enxames |
-| 4 | Refinaria | Mais metal por onda |
-| 5 | Torre | Tiro longo e forte |
-| 6 | Bunker | Resistente, curto alcance |
-| 7 | Muralha | Desvia o inimigo |
+Na aba **Mapas** dá para passear pelos cenários. Por enquanto há o planeta deserto (vale com um templo antigo, posto de mineração abandonado, nave caída e estrada), o mesmo em que se joga a Sobrevivência.
 
-X vende, Esc cancela, Espaço pausa, H volta à sua base e F1 abre o guia.
-O minimapa no canto mostra o campo todo; clique nele para levar a câmera.
-Dominar o círculo do centro rende metal extra.
-
-Atributos em `data/units.json` e `data/structures.json`; o mapa em `data/village.json`.
+Atributos em `data/units.json` e `data/techs.json`; construções em `data/survival.json`; mapa do deserto em `data/deserto.json`.
 
 ## Testes
 
@@ -58,7 +46,7 @@ Ajuste em `export_presets.cfg` o caminho dos modelos de exportação do Godot (`
 powershell -ExecutionPolicy Bypass -File tools/publicar.ps1
 ```
 
-Sai sempre em `build/IronGambit/IronGambit.exe`, com os três modos.
+Sai sempre em `build/IronGambit/IronGambit.exe`, com os dois modos.
 
 ### IronGambit Lab
 

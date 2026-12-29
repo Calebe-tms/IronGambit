@@ -28,14 +28,15 @@ public partial class Minimap : Control
     public override void _Draw()
     {
         var all = new Rect2(Vector2.Zero, Size);
-        DrawRect(all, new Color("6f706a"));
-        foreach (var o in _map.Obstacles)
-            DrawCircle(ToMap(o.X, o.Y), Math.Max(2, o.Radius * _scale), new Color(o.Kind == ObstacleKind.Building ? "2c3036" : "46443e"));
-        if (Battle is Siege siege)
+        DrawRect(all, new Color("1b2430"));
+        if (_map.Radius < _map.HalfX * 2)
         {
-            Color center = siege.CenterOwner == Battle.Draw ? Colors.White : Main.TeamColors[siege.CenterOwner].Lightened(0.4f);
-            DrawArc(ToMap(0, 0), _map.CenterRadius * _scale, 0, Mathf.Tau, 32, center, 1.5f, true);
+            // Vale redondo: o que fica fora é rocha.
+            DrawRect(all, new Color("3a2319"));
+            DrawCircle(Size / 2, _map.Radius * _scale, new Color("8a6242"));
         }
+        foreach (var o in _map.Obstacles)
+            DrawCircle(ToMap(o.X, o.Y), Math.Max(1, o.Radius * _scale), new Color(o.Kind == ObstacleKind.Building ? "4a2c1f" : "644430"));
         if (Battle is Survival survival)
         {
             foreach (var d in survival.Deposits)
