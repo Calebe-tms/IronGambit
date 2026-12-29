@@ -4,6 +4,7 @@ As medidas são os pixels da prancha ampliada 2x: x a partir do meio do corpo, y
 As três vistas estão na mesma escala, então x e y saem da vista de frente e f da vista lateral.
 """
 import math
+from contextlib import contextmanager
 
 import bmesh
 import bpy
@@ -11,12 +12,28 @@ from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 FLOOR, MIDDLE = 1515, 250
-MATERIALS = ["paint", "metal", "suit", "gun", "glow"]
+# light, paint e dark são tons da mesma pintura; chrome é o aço polido de pistões e pinos.
+MATERIALS = ["paint", "metal", "suit", "gun", "glow", "light", "dark", "chrome", "accent"]
+# Ajuste aplicado a todos os pontos enquanto uma parte do corpo é montada (ver warped).
+WARP = None
 
 
 def P(x, y, f):
     """Pixels da prancha para o Blender: frente em -Y, alto em +Z, milésimos de pixel."""
+    if WARP:
+        x, y, f = WARP(x, y, f)
     return Vector((x, MIDDLE - f, FLOOR - y)) / 1000
+
+
+@contextmanager
+def warped(center, scale, move=(0, 0, 0)):
+    """Aumenta ou encolhe em volta de um ponto tudo que for criado dentro do bloco."""
+    global WARP
+    WARP = lambda *p: tuple(c + (v - c) * k + m for v, c, k, m in zip(p, center, scale, move))
+    try:
+        yield
+    finally:
+        WARP = None
 
 
 def direction(name):
@@ -174,8 +191,38 @@ def finish(bm, bevel, flat=0.05):
     bmesh.ops.dissolve_limit(bm, angle_limit=flat, verts=bm.verts, edges=bm.edges)
     if bevel:
         edges = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > 0.11]
-        bmesh.ops.bevel(bm, geom=edges, offset=bevel / 1000, segments=1, affect="EDGES", offset_type="OFFSET", profile=0.5, clamp_overlap=True)
+        bmesh.ops.bevel(bm, geom=edges, offset=bevel * 1.5 / 1000, segments=2, affect="EDGES", offset_type="OFFSET", profile=0.5, clamp_overlap=True)
     return bm
+
+
+def ball_directions():
+    """Direções de uma esfera de 42 pontos."""
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1)
+    result = [v.co.normalized() for v in bm.verts]
+    bm.free()
+    return result
+
+
+SPHERE = ball_directions()
+ROUND = 1.25  # raio da quina para cada unidade de bevel
+
+
+def rounded(points, radius):
+    """Arredonda o volume por igual: encolhe os pontos e passa uma esfera em volta deles."""
+    low = Vector([min(p[i] for p in points) for i in range(3)])
+    high = Vector([max(p[i] for p in points) for i in range(3)])
+    middle, half = (low + high) / 2, (high - low) / 2
+    radius = min(radius, min(half) * 0.5)
+    inner = [Vector([middle[i] + (p[i] - middle[i]) * (1 - radius / half[i]) for i in range(3)]) for p in points]
+    bm = bmesh.new()
+    bmesh.ops.convex_hull(bm, input=[bm.verts.new(p) for p in inner])
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    # Pontos quase no meio de uma face não criam quina.
+    bmesh.ops.dissolve_limit(bm, angle_limit=0.06, verts=bm.verts, edges=bm.edges)
+    corners = [v.co.copy() for v in bm.verts]
+    bm.free()
+    return [c + d * radius for c in corners for d in SPHERE]
 
 
 def hull(bone, material, points, bevel=3.0, mirror=True, both=False, place=P):
@@ -183,6 +230,9 @@ def hull(bone, material, points, bevel=3.0, mirror=True, both=False, place=P):
     points = [place(*p) for p in points]
     if both:
         points += [Vector((-p.x, p.y, p.z)) for p in points]
+    if bevel >= 1.5:
+        points = rounded(points, bevel * ROUND / 1000)
+        bevel = 0
     bm = bmesh.new()
     verts = [bm.verts.new(p) for p in points]
     result = bmesh.ops.convex_hull(bm, input=verts)
@@ -229,7 +279,7 @@ def rod(bone, material, a, b, radius, end=None, sides=16, mirror=True, bevel=1.5
                           depth=way.length, matrix=Matrix.Translation((a + b) / 2) @ turn)
     if bevel:
         caps = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > 0.9]
-        bmesh.ops.bevel(bm, geom=caps, offset=bevel / 1000, segments=1, affect="EDGES", profile=0.5, clamp_overlap=True)
+        bmesh.ops.bevel(bm, geom=caps, offset=bevel / 1000, segments=2, affect="EDGES", profile=0.5, clamp_overlap=True)
     return Piece(bm, bone, material, mirror)
 
 
@@ -277,6 +327,26 @@ def cable(bone, points, radius=6, material="suit", mirror=True, ribs=False, plac
     return Piece(bm, bone, material, mirror)
 
 
+def shares(bone, z):
+    """Peso de cada osso. "chest|spine2|hips" reparte pela altura, para a peça dobrar com a coluna."""
+    names = bone.split("|")
+    if len(names) == 1:
+        return [(bone, 1.0)]
+    y = FLOOR - z * 1000
+    heights = [SPINE[n] for n in names]
+    if y <= heights[0]:
+        return [(names[0], 1.0)]
+    for (a, ya), (b, yb) in zip(zip(names, heights), zip(names[1:], heights[1:])):
+        if y <= yb:
+            t = (y - ya) / (yb - ya)
+            return [(a, 1 - t), (b, t)]
+    return [(names[-1], 1.0)]
+
+
+# Altura em que cada osso da coluna manda sozinho.
+SPINE = {"head": 170, "neck": 215, "chest": 440, "spine2": 520, "spine1": 590, "hips": 660}
+
+
 def join(name):
     """Espelha o que falta e junta tudo em uma malha com um grupo de vértices por osso."""
     bm = bmesh.new()
@@ -286,8 +356,9 @@ def join(name):
     for number, piece in enumerate(Piece.all):
         for flip in ([False, True] if piece.mirror else [False]):
             bone = piece.bone.replace(".L", ".R") if flip else piece.bone
-            if bone not in groups:
-                groups.append(bone)
+            for each in bone.split("|"):
+                if each not in groups:
+                    groups.append(each)
             part = bmesh.new()
             part.from_mesh(piece.mesh)
             for old in list(part.verts.layers.deform):
@@ -298,7 +369,8 @@ def join(name):
             shade = part.faces.layers.float.get("tom") or part.faces.layers.float.new("tom")
             weights = part.verts.layers.deform.verify()
             for v in part.verts:
-                v[weights][groups.index(bone)] = 1
+                for each, share in shares(bone, v.co.z):
+                    v[weights][groups.index(each)] = share
             for f in part.faces:
                 f.material_index = MATERIALS.index(piece.material)
                 f.smooth = True

@@ -21,4 +21,6 @@ $antes = Get-Date
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path "$raiz\build\IronGambit\IronGambit.pck") -or (Get-Item "$raiz\build\IronGambit\IronGambit.pck").LastWriteTime -lt $antes) {
     throw 'A exportacao falhou.'
 }
+# As licencas dos modelos exigem que os creditos acompanhem o jogo.
+Copy-Item "$raiz\CREDITS.md" (Split-Path $saida) -Force
 Write-Output "Atualizado: $saida"

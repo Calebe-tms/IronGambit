@@ -2,7 +2,7 @@
 
 Todos os ossos têm descanso sem rotação, então a pose de cada um é só o giro em relação à prancha.
 As pernas de andar e correr vêm da captura de movimento do soldado.glb (CC0); tronco, braços e fuzil são
-resolvidos aqui: as duas mãos sempre alcançam a arma.
+resolvidos aqui. Parado, o fuzil fica abaixado na mão direita; no resto, as duas mãos alcançam a arma.
 """
 import math
 
@@ -36,6 +36,11 @@ def turn(x=0, y=0, z=0):
     return Matrix.Rotation(math.radians(z), 3, "Z") @ Matrix.Rotation(math.radians(y), 3, "Y") @ Matrix.Rotation(math.radians(x), 3, "X")
 
 
+# O joelho dobra para trás em volta do eixo lateral. A perna da prancha é aberta para o lado, então
+# tirar o eixo dos próprios ossos torceria a canela para dentro.
+KNEE = Vector((1, 0, 0))
+
+
 def basis(a, b):
     """Base ortonormal com o primeiro eixo em a e o segundo o mais perto possível de b."""
     a = a.normalized()
@@ -53,22 +58,24 @@ def pixel(v):
 
 
 ALONG, OUTER, THUMB = (pixel(v).normalized() for v in (modelo.ALONG, modelo.OUTER, modelo.FORWARD))
-# Onde a arma encosta em cada mão, a partir do punho: palma para dentro.
-GRIP = {"R": (-30, 50, 0), "L": (-15, 74, 0)}
+# Punho, nó do dedo médio e lado do polegar de cada mão, no espaço do fuzil (u, v, w em milésimos).
+HANDS = {"R": ((188, -90, -22), (267, -94, -38), (0.24, 0.97, 0)), "L": ((476, -124, 40), (526, -95, -11), (1, 0, 0))}
 
 
-def hand_target(rifle, s, point, along, thumb):
-    """Giro da mão e lugar do punho para segurar o ponto da arma; direções no espaço da arma."""
+def hand_target(rifle, s, slide=0.0):
+    """Giro da mão e lugar do punho para segurar a arma; slide corre a mão pelo cano, em metros."""
     sign = SIDE[s]
     rest = basis(flip(ALONG, sign), flip(THUMB, sign))
-    rotation = rifle.to_3x3() @ basis(Vector(along), Vector(thumb)) @ rest.transposed()
-    o, t, n = GRIP[s]
-    offset = (flip(OUTER, sign) * o + flip(ALONG, sign) * t + flip(THUMB, sign) * n) / 1000
-    return rotation, rifle @ Vector(point) - rotation @ offset
+    wrist, knuckle, thumb = (Vector((w, -u, v)) for u, v, w in HANDS[s])
+    rotation = rifle.to_3x3() @ basis(knuckle - wrist, thumb) @ rest.transposed()
+    return rotation, rifle @ (wrist / 1000 + Vector((0, -slide, 0)))
 
 
-def limb(start, goal, names, pole):
-    """Dois ossos até o alvo; devolve o giro dos dois. pole diz para que lado a junta dobra."""
+def limb(start, goal, names, pole, axis=None):
+    """Dois ossos até o alvo; devolve o giro dos dois. pole diz para que lado a junta dobra.
+
+    axis é o eixo da dobradiça na prancha; sem ele, sai do ângulo entre os dois ossos.
+    """
     a, b, c = (J[n] for n in names)
     first, second = b - a, c - b
     reach = goal - start
@@ -79,7 +86,7 @@ def limb(start, goal, names, pole):
     out = (pole - way * pole.dot(way)).normalized()
     middle = start + (way * cosine + out * math.sqrt(1 - cosine * cosine)) * first.length
     end = start + way * length
-    hinge = first.cross(second)
+    hinge = axis or first.cross(second)
     new_hinge = (middle - start).cross(end - middle)
     if new_hinge.length < 1e-7:
         new_hinge = hinge
@@ -105,30 +112,49 @@ class Pose:
         self.place("neck", self.R["chest"].to_quaternion().slerp(head.to_quaternion(), 0.5).to_matrix())
         self.place("head", head)
 
-    def arms(self, rifle, left=(0.0, -0.468, -0.072), shrug=(0, 0)):
+    def arms(self, rifle, slide=0.0, shrug=(0, 0)):
         """Leva as duas mãos ao fuzil."""
-        axis = Vector((0, -0.28, 0.96)).normalized()
         for s in "RL":
             sign = SIDE[s]
             self.place(f"shoulder.{s}", self.R["chest"] @ turn(y=-shrug[s == "L"] * sign))
             if s == "R":
-                rotation, wrist = hand_target(rifle, s, (0, -0.258, -0.095), axis.cross(Vector((1, 0, 0))), axis)
+                rotation, wrist = hand_target(rifle, s)
                 pole = self.R["chest"] @ Vector((-0.75, 0.35, -0.75))
             else:
-                rotation, wrist = hand_target(rifle, s, left, (-0.9, -0.1, 0.42), (0, -1, 0))
+                rotation, wrist = hand_target(rifle, s, slide)
                 pole = self.R["chest"] @ Vector((0.65, 0.1, -0.9))
             start = self.at[f"shoulder.{s}"] + self.R[f"shoulder.{s}"] @ (J[f"upper_arm.{s}"] - J[f"shoulder.{s}"])
             upper, fore, self.reach[f"arm.{s}"] = limb(start, wrist, [f"{n}.{s}" for n in ("upper_arm", "forearm", "hand")], pole)
             self.place(f"upper_arm.{s}", upper)
             self.place(f"forearm.{s}", fore)
             self.place(f"hand.{s}", rotation)
+            # Quanto o punho dobra em relação ao antebraço, em graus.
+            self.reach[f"punho.{s}"] = math.degrees((fore @ flip(ALONG, sign)).angle(rotation @ flip(ALONG, sign)))
+            self.reach[f"giro.{s}"] = math.degrees((fore.transposed() @ rotation).to_quaternion().angle)
             # A ombreira acompanha só parte do giro do braço, para não entrar na cabeça.
-            self.place(f"pauldron.{s}", self.R["chest"].to_quaternion().slerp(upper.to_quaternion(), 0.38).to_matrix())
+            self.place(f"pauldron.{s}", self.R["chest"].to_quaternion().slerp(upper.to_quaternion(), 0.22).to_matrix())
         self.at["rifle"], self.R["rifle"] = rifle.to_translation(), rifle.to_3x3()
+
+    def stand(self, s, ankle, foot, thigh, shin):
+        """Perna na linha da prancha: do quadril estreito ao pé aberto. thigh e shin são os giros para fora, em graus.
+
+        Os dois giros são separados porque virar a coxa junto com o joelho joga o alto dela para fora da cintura.
+        """
+        start = self.at["hips"] + self.R["hips"] @ (J[f"thigh.{s}"] - J["hips"])
+        a, b, c = (J[f"{n}.{s}"] for n in ("thigh", "shin", "foot"))
+        # A folga da perna vai para a frente; para o lado, só o bastante para o joelho cair na linha da prancha.
+        pole = Vector((0.12 * SIDE[s], -1, 0))
+        self.reach[f"leg.{s}"] = (Vector(ankle) - start).length / ((b - a).length + (c - b).length)
+        upper, _, _ = limb(start, Vector(ankle), [f"{n}.{s}" for n in ("thigh", "shin", "foot")], pole)
+        knee = start + upper @ (b - a)
+        for name, bone, way, out in (("thigh", b - a, knee - start, thigh), ("shin", c - b, Vector(ankle) - knee, shin)):
+            self.place(f"{name}.{s}", basis(way, turn(z=out * SIDE[s]) @ KNEE) @ basis(bone, KNEE).transposed())
+        self.place(f"foot.{s}", foot)
+        self.place(f"toe.{s}", foot)
 
     def leg(self, s, ankle, foot, pole=(0, -1, 0), toe=0):
         start = self.at["hips"] + self.R["hips"] @ (J[f"thigh.{s}"] - J["hips"])
-        thigh, shin, self.reach[f"leg.{s}"] = limb(start, Vector(ankle), [f"{n}.{s}" for n in ("thigh", "shin", "foot")], Vector(pole))
+        thigh, shin, self.reach[f"leg.{s}"] = limb(start, Vector(ankle), [f"{n}.{s}" for n in ("thigh", "shin", "foot")], Vector(pole), KNEE)
         self.place(f"thigh.{s}", thigh)
         self.place(f"shin.{s}", shin)
         self.place(f"foot.{s}", foot)
@@ -230,18 +256,52 @@ def kneel_aim(t=0.0, kick=0.0, climb=0.0):
 def ready(pose, sway=0.0, bob=0.0, down=0.0):
     """Fuzil cruzado na frente do corpo, cano para baixo e para a esquerda."""
     chest = pose.R["chest"]
-    rotation = chest @ turn(z=55 + sway) @ turn(x=35 + down) @ turn(y=-14)
-    butt = pose.at["chest"] + chest @ Vector((-0.18, -0.12, 0.10 + bob))
-    pose.arms(rifle_at(butt, rotation), left=(0.0, -0.44, -0.07))
+    rotation = chest @ turn(z=55 + sway) @ turn(x=28 + down) @ turn(y=-14)
+    butt = pose.at["chest"] + chest @ Vector((-0.14, -0.12, 0.10 + bob))
+    pose.arms(rifle_at(butt, rotation), slide=-0.03)
+
+
+def relaxed(pose, slow=0.0):
+    """Braços da prancha: o esquerdo solto, o direito com o fuzil apontado para o chão ao lado da perna."""
+    chest = pose.R["chest"]
+    for s in "RL":
+        sign = SIDE[s]
+        shoulder = f"shoulder.{s}"
+        pose.place(shoulder, chest)
+        start = pose.at[shoulder] + chest @ (J[f"upper_arm.{s}"] - J[shoulder])
+        names = [f"{n}.{s}" for n in ("upper_arm", "forearm", "hand")]
+        a, b, c = (J[n] for n in names)
+        wrist = start + (c - a) + Vector((-0.024 * sign, -0.006 * slow, 0.002 * slow))
+        line = (c - a).normalized()
+        upper, fore, pose.reach[f"arm.{s}"] = limb(start, wrist, names, (b - a) - line * (b - a).dot(line))
+        if s == "R":
+            aim = LOWERED @ turn(x=0.8 * slow)
+            grip = Vector((HANDS[s][0][2], -HANDS[s][0][0], HANDS[s][0][1])) / 1000
+            rifle = rifle_at(wrist - aim @ grip, aim)
+            hand, _ = hand_target(rifle, s)
+            pose.at["rifle"], pose.R["rifle"] = rifle.to_translation(), rifle.to_3x3()
+        else:
+            hand = fore @ turn(x=1.5 * slow)
+        pose.place(names[0], upper)
+        pose.place(names[1], fore)
+        pose.place(names[2], hand)
+        pose.reach[f"punho.{s}"] = math.degrees((fore @ flip(ALONG, sign)).angle(hand @ flip(ALONG, sign)))
+        pose.reach[f"giro.{s}"] = math.degrees((fore.transposed() @ hand).to_quaternion().angle)
+        pose.place(f"pauldron.{s}", chest.to_quaternion().slerp(upper.to_quaternion(), 0.22).to_matrix())
+
+
+# Fuzil abaixado: cano para o chão, um pouco para a frente e para fora.
+LOWERED = turn(z=-10) @ turn(x=58)
 
 
 def idle(t):
     pose = Pose()
     wave, slow = math.sin(t * math.tau), math.sin(t * math.tau + 0.9)
-    pose.trunk((0.006 * wave, 0.0, -0.018 + 0.003 * slow), turn(z=-3), turn(x=2 + 1.1 * slow, z=-7 + 1.0 * wave), turn(x=1 - 0.5 * slow, z=4 + 5 * wave))
-    ready(pose, sway=0.8 * slow, bob=0.004 * slow)
-    pose.leg("L", ankle("L", -0.02, 0.05), turn(z=5), (0.2, -1, 0))
-    pose.leg("R", ankle("R", -0.02, -0.05), turn(z=-9), (-0.25, -1, 0))
+    pose.trunk((0.006 * wave, 0.0, -0.008 + 0.003 * slow), turn(z=-1), turn(x=1 + 1.1 * slow, z=1.0 * wave), turn(x=1 - 0.5 * slow, z=5 * wave))
+    relaxed(pose, slow)
+    # Postura da prancha: estreita na cintura, pés afastados, joelhos e pés um pouco para fora.
+    pose.stand("L", ankle("L", -0.012, 0.012), turn(z=5), 0, 5)
+    pose.stand("R", ankle("R", -0.012, -0.012), turn(z=-6), 0, 6)
     return pose
 
 

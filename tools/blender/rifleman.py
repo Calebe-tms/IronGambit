@@ -17,61 +17,9 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 import rifleman_base as base  # noqa: E402
 import rifleman_modelo as modelo  # noqa: E402
 import rifleman_anima as anima  # noqa: E402
+import rifleman_corpo as corpo  # noqa: E402
 
 ARGS = dict(a[2:].split("=", 1) for a in sys.argv[sys.argv.index("--") + 1:] if "=" in a) if "--" in sys.argv else {}
-
-
-def body():
-    """O corpo humano por baixo: o manequim (CC0) esticado até as juntas da prancha."""
-    before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "assets", "models", "soldado.glb"))
-    new = [o for o in bpy.data.objects if o not in before]
-    rig = next(o for o in new if o.type == "ARMATURE")
-    skins = [o for o in new if o.type == "MESH" and o.find_armature()]
-    if rig.animation_data:
-        rig.animation_data_clear()
-    for bone in rig.pose.bones:
-        bone.matrix_basis = Matrix()
-    bpy.context.view_layer.update()
-    J = {k: base.P(*v) for k, v in modelo.JOINTS.items()}
-
-    def at(name, side):
-        p = J[name].copy()
-        p.x *= side
-        return p
-    chain = [("DEF-hips", J["hips"], J["spine1"]), ("DEF-spine.001", J["spine1"], J["spine2"]), ("DEF-spine.002", J["spine2"], J["chest"]),
-             ("DEF-spine.003", J["chest"], J["neck"]), ("DEF-neck", J["neck"], J["head"]), ("DEF-head", J["head"], J["top"])]
-    for s, side in (("L", 1), ("R", -1)):
-        for bone, a, b in (("shoulder", "shoulder", "upper_arm"), ("upper_arm", "upper_arm", "forearm"), ("forearm", "forearm", "hand"), ("hand", "hand", "fingers"),
-                           ("thigh", "thigh", "shin"), ("shin", "shin", "foot"), ("foot", "foot", "toe"), ("toe", "toe", "tip")):
-            chain.append((f"DEF-{bone}.{s}", at(a, side), at(b, side)))
-    inverse = rig.matrix_world.inverted()
-    names = {b.name.replace("DEF-", "").replace(".", "").lower(): b.name for b in rig.data.bones}
-    for name, a, b in chain:
-        bone = rig.pose.bones[names[name.replace("DEF-", "").replace(".", "").lower()]]
-        rest = bone.bone.matrix_local
-        world = rig.matrix_world.to_3x3() @ rest.to_3x3()
-        # Direção de descanso até a próxima junta; o eixo do osso é Y.
-        turn = world.col[1].normalized().rotation_difference((b - a).normalized()).to_matrix()
-        size = (b - a).length / (bone.bone.length * rig.matrix_world.to_scale().x)
-        thick = {"upper_arm": 0.8, "forearm": 0.62, "hand": 0.02, "head": 0.02, "neck": 0.55, "foot": 0.3, "toe": 0.2, "shin": 0.5, "thigh": 0.68}.get(name[4:].split(".")[0], 0.8) / 1.23
-        rotation = (turn @ world).normalized()
-        matrix = Matrix.Translation(a) @ rotation.to_4x4() @ Matrix.Diagonal((thick, size if thick > 0.1 else 0.02, thick, 1))
-        bone.matrix = inverse @ matrix
-        bpy.context.view_layer.update()
-    graph = bpy.context.evaluated_depsgraph_get()
-    result = []
-    for skin in skins:
-        mesh = bpy.data.meshes.new_from_object(skin.evaluated_get(graph))
-        mesh.transform(skin.matrix_world)
-        thing = bpy.data.objects.new("corpo", mesh)
-        for g in skin.vertex_groups:
-            thing.vertex_groups.new(name=g.name)
-        bpy.context.collection.objects.link(thing)
-        result.append(thing)
-    for o in new:
-        bpy.data.objects.remove(o)
-    return result
 
 
 def materials(*things):
@@ -131,10 +79,14 @@ def paint(name):
         return node("TexNoise", Vector=at, Scale=scale, Detail=detail, Roughness=rough).outputs[0]
 
     base_color, metal, rough, worn, amount = {
-        "paint": ((0.142, 0.158, 0.108), 0.0, 0.55, (0.42, 0.44, 0.36), 1.0),
-        "metal": ((0.062, 0.063, 0.067), 0.75, 0.40, (0.30, 0.30, 0.31), 0.8),
-        "suit": ((0.016, 0.0165, 0.018), 0.0, 0.62, (0.06, 0.06, 0.065), 0.4),
-        "gun": ((0.075, 0.078, 0.084), 0.45, 0.42, (0.30, 0.30, 0.31), 0.9),
+        "light": ((0.150, 0.174, 0.112), 0.05, 0.43, (0.34, 0.36, 0.28), 0.7),
+        "paint": ((0.080, 0.097, 0.060), 0.05, 0.46, (0.27, 0.29, 0.22), 0.7),
+        "dark": ((0.058, 0.063, 0.051), 0.15, 0.45, (0.26, 0.27, 0.23), 0.9),
+        "accent": ((0.420, 0.050, 0.018), 0.10, 0.32, (0.55, 0.40, 0.30), 0.9),
+        "metal": ((0.050, 0.052, 0.057), 0.80, 0.42, (0.28, 0.28, 0.29), 0.7),
+        "chrome": ((0.250, 0.253, 0.265), 1.0, 0.30, (0.50, 0.50, 0.51), 0.5),
+        "suit": ((0.030, 0.031, 0.034), 0.2, 0.48, (0.14, 0.14, 0.145), 0.25),
+        "gun": ((0.060, 0.063, 0.070), 0.70, 0.32, (0.34, 0.34, 0.35), 0.9),
         "glow": ((0.6, 0.02, 0.01), 0.0, 0.5, (0.6, 0.02, 0.01), 0.0)}[name]
     tone = node("Attribute", attribute_name="tom").outputs["Fac"]
     geometry = node("NewGeometry")
@@ -146,30 +98,35 @@ def paint(name):
     scratch = noise(38.0, 3.0, 0.5, (0.15, 1.0, 1.6))
 
     color = mix(base_color, tuple(c * 0.72 for c in base_color), ramp(tone, 0.0, 1.0))
-    color = mix(color, tuple(c * 1.35 for c in base_color), calc("MULTIPLY", ramp(blotch, 0.42, 0.68), 0.6))
-    color = mix(color, tuple(c * 0.55 for c in base_color), calc("MULTIPLY", ramp(streak, 0.5, 0.68), 0.6))
-    color = mix(color, tuple(c * 0.75 for c in base_color), calc("MULTIPLY", ramp(fine, 0.48, 0.66), 0.5))
+    color = mix(color, tuple(c * 1.35 for c in base_color), calc("MULTIPLY", ramp(blotch, 0.42, 0.68), 0.28))
+    color = mix(color, tuple(c * 0.55 for c in base_color), calc("MULTIPLY", ramp(streak, 0.5, 0.68), 0.35))
+    color = mix(color, tuple(c * 0.75 for c in base_color), calc("MULTIPLY", ramp(fine, 0.48, 0.66), 0.25))
     dirt = calc("MULTIPLY", calc("SUBTRACT", 1.0, ramp(tight, 0.35, 0.95)), 0.85)
-    grime = calc("MULTIPLY", calc("SUBTRACT", 1.0, ramp(open_, 0.3, 0.95)), 0.72)
+    grime = calc("MULTIPLY", calc("SUBTRACT", 1.0, ramp(open_, 0.3, 0.95)), 0.5 if name == "suit" else 0.72)
     color = mix(color, (0.018, 0.017, 0.014), calc("MAXIMUM", dirt, grime))
     # Poeira clara subindo dos pés.
     height = node("SeparateXYZ", Vector=where).outputs[2]
-    dust = calc("MULTIPLY", calc("SUBTRACT", 1.0, ramp(height, 0.0, 0.42)), calc("MULTIPLY", ramp(blotch, 0.3, 0.7), 0.4)) if name in ("paint", "metal", "suit") else 0.0
-    if name in ("paint", "metal", "suit"):
+    dust = calc("MULTIPLY", calc("SUBTRACT", 1.0, ramp(height, 0.0, 0.42)), calc("MULTIPLY", ramp(blotch, 0.3, 0.7), 0.4)) if name not in ("gun", "glow") else 0.0
+    if name not in ("gun", "glow"):
         color = mix(color, (0.17, 0.12, 0.075), dust)
     wear = calc("MULTIPLY", ramp(calc("ADD", edge, calc("MULTIPLY", calc("SUBTRACT", fine, 0.5), 0.16)), 0.004, 0.045), amount)
     wear = calc("MULTIPLY", wear, ramp(tight, 0.5, 0.95))
-    nicks = calc("MULTIPLY", ramp(calc("MULTIPLY", scratch, calc("ADD", blotch, 0.45)), 0.68, 0.76), 0.4 * amount)
+    nicks = calc("MULTIPLY", ramp(calc("MULTIPLY", scratch, calc("ADD", blotch, 0.45)), 0.68, 0.76), 0.18 * amount)
     wear = calc("MAXIMUM", wear, nicks)
     color = mix(color, worn, calc("MULTIPLY", wear, 0.9))
     metallic = calc("ADD", metal, calc("MULTIPLY", wear, max(0.0, 0.55 - metal)))
-    roughness = calc("ADD", calc("ADD", rough, calc("MULTIPLY", calc("SUBTRACT", blotch, 0.5), 0.35)), calc("SUBTRACT", calc("MULTIPLY", calc("MAXIMUM", dirt, dust), 0.35), calc("MULTIPLY", wear, 0.12)))
+    roughness = calc("ADD", calc("ADD", rough, calc("MULTIPLY", calc("SUBTRACT", blotch, 0.5), 0.2)), calc("SUBTRACT", calc("MULTIPLY", calc("MAXIMUM", dirt, dust), 0.35), calc("MULTIPLY", wear, 0.12)))
     bump_height = calc("ADD", calc("MULTIPLY", fine, 0.35), calc("MULTIPLY", nicks, -1.2))
     if name == "suit":
-        # Traje canelado.
-        ribs = node("TexWave", Vector=where, wave_type="BANDS", bands_direction="Z", Scale=42.0, Distortion=0.6).outputs[1]
-        bump_height = calc("ADD", bump_height, calc("MULTIPLY", ribs, 2.6))
-        color = mix(color, (0.005, 0.005, 0.006), calc("MULTIPLY", calc("SUBTRACT", 1.0, ribs), 0.6))
+        # Traje técnico: malha fina, costura escura entre os músculos e sanfona onde dobra.
+        fold = node("Attribute", attribute_name="sanfona").outputs["Fac"]
+        seam = node("Attribute", attribute_name="vinco").outputs["Fac"]
+        ribs = node("TexWave", Vector=where, wave_type="BANDS", bands_direction="Z", Scale=34.0, Distortion=0.3).outputs[1]
+        weave = node("TexVoronoi", Vector=where, Scale=260.0).outputs[0]
+        valley = calc("MULTIPLY", calc("SUBTRACT", 1.0, ribs), fold)
+        bump_height = calc("ADD", calc("MULTIPLY", weave, 0.6), calc("ADD", calc("MULTIPLY", valley, -2.6), calc("MULTIPLY", seam, -2.0)))
+        color = mix(color, (0.105, 0.107, 0.112), calc("MULTIPLY", calc("SUBTRACT", 1.0, calc("MAXIMUM", ramp(seam, 0.0, 0.35), fold)), 0.45))
+        color = mix(color, (0.010, 0.010, 0.011), calc("MULTIPLY", calc("MAXIMUM", valley, ramp(seam, 0.3, 1.0)), 0.85))
     bump = node("Bump", Strength=0.35, Distance=0.0012, Height=bump_height).outputs[0]
     shader = node("BsdfPrincipled", Base_Color=color, Metallic=metallic, Roughness=roughness, Normal=bump)
     if name == "glow":
@@ -238,7 +195,7 @@ def shoot(folder, name, yaw, center=(0, 0, 0.732), height=1.57, size=(840, 1570)
 def smooth(thing):
     for polygon in thing.data.polygons:
         polygon.use_smooth = True
-    thing.data.set_sharp_from_angle(angle=0.3)
+    thing.data.set_sharp_from_angle(angle=0.75)
     weighted = thing.modifiers.new("normais", "WEIGHTED_NORMAL")
     weighted.keep_sharp, weighted.weight = True, 100
 
@@ -254,45 +211,16 @@ def triangles(*things):
 def assemble():
     """Armadura, fuzil e corpo em uma malha só, com um grupo por osso."""
     modelo.build()
+    skins = corpo.make()
     armor = base.join("rifleman")
     modelo.rifle()
     gun = base.join("rifle")
     # No descanso a arma fica com a coronha no punho direito.
     gun.data.transform(Matrix.Translation(anima.J["rifle"]))
-    skins = body()
-    names = {"spine.001": "spine1", "spine.002": "spine2", "spine.003": "chest"}
-    for skin in skins:
-        for group in list(skin.vertex_groups):
-            bone = group.name.replace("DEF-", "")
-            bone = names.get(bone, bone)
-            if bone.startswith(("f_", "thumb")):
-                bone = "hand" + bone[-2:]
-            group.name = bone if bone == group.name or bone not in skin.vertex_groups else bone + "~"
-        for polygon in skin.data.polygons:
-            polygon.material_index = base.MATERIALS.index("suit")
-    # Cabeça, mãos e pés do manequim ficam dentro das peças e só atrapalhariam ao dobrar.
-    for skin in skins:
-        hidden = {g.index for g in skin.vertex_groups if g.name.split(".")[0].split("~")[0] in ("head", "hand", "foot", "toe")}
-        bm = bmesh.new()
-        bm.from_mesh(skin.data)
-        layer = bm.verts.layers.deform.active
-        gone = [v for v in bm.verts if sum(w for g, w in v[layer].items() if g in hidden) > 0.35]
-        bmesh.ops.delete(bm, geom=gone, context="VERTS")
-        bm.to_mesh(skin.data)
-        bm.free()
     materials(armor, gun, *skins)
     print("TRIANGULOS", triangles(armor, gun, *skins))
-    for thing in (armor, gun, *skins):
+    for thing in (armor, gun):
         smooth(thing)
-    # Grupos repetidos (os dedos) voltam para o osso certo.
-    for skin in skins:
-        for group in [g for g in skin.vertex_groups if "~" in g.name]:
-            real = skin.vertex_groups[group.name.split("~")[0]]
-            for v in skin.data.vertices:
-                weight = sum(g.weight for g in v.groups if g.group == group.index)
-                if weight:
-                    real.add([v.index], weight, "ADD")
-            skin.vertex_groups.remove(group)
     bpy.ops.object.select_all(action="DESELECT")
     for thing in (armor, gun, *skins):
         thing.select_set(True)
@@ -311,11 +239,11 @@ def bake(thing, folder, size):
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.smart_project(angle_limit=1.05, island_margin=0.0006, area_weight=0.2, scale_to_bounds=False)
     bpy.ops.uv.select_all(action="SELECT")
-    bpy.ops.uv.pack_islands(rotate=True, margin=0.0008, shape_method="AABB")
+    bpy.ops.uv.pack_islands(rotate=True, margin=0.0014, shape_method="AABB")
     bpy.ops.object.mode_set(mode="OBJECT")
     scene.render.bake.margin = 6
     images = {}
-    for number, (name, side) in enumerate((("cor", size), ("orm", size // 2), ("luz", size // 4), ("relevo", size))):
+    for number, (name, side) in enumerate((("cor", size), ("orm", size // 2), ("luz", size // 2), ("relevo", size))):
         image = bpy.data.images.new("rifleman_" + name, side, side, alpha=False, float_buffer=False)
         image.colorspace_settings.name = "sRGB" if name in ("cor", "luz") else "Non-Color"
         for material in thing.data.materials:
@@ -361,11 +289,15 @@ def bake(thing, folder, size):
 def pose_views(rig, folder, wanted):
     """Quadros das animações para conferência."""
     for item in wanted:
-        name, frame, yaw = item.split(":")
+        name, frame, yaw, *near = item.split(":")
         rig.animation_data.action = bpy.data.actions[name]
         rig.animation_data.action_slot = bpy.data.actions[name].slots[0]
         bpy.context.scene.frame_set(int(frame))
-        shoot(folder, f"{name}_{frame}_{yaw}", float(yaw), (0, -0.1, 1.05), 2.7, (900, 900), 6, 0.6)
+        if near:
+            # De perto, em volta de um osso: Aim:0:-70:hand.R
+            shoot(folder, f"{name}_{frame}_{yaw}_{near[0]}", float(yaw), rig.pose.bones[near[0]].head, 0.62, (900, 900), 4, 0.75)
+        else:
+            shoot(folder, f"{name}_{frame}_{yaw}", float(yaw), (0, -0.1, 1.05), 2.7, (900, 900), float(ARGS.get("inclina", 6)), float(ARGS.get("escala", 0.75)))
 
 
 folder = ARGS.get("ver") or os.path.join(HERE, "saida")
@@ -375,16 +307,19 @@ studio()
 if ARGS.get("texturas", "sim") == "sim":
     bake(thing, folder, int(ARGS.get("tamanho", 4096)))
 bpy.context.scene.cycles.samples, bpy.context.scene.cycles.use_denoising = 24, True
-views = {"frente": (0, (0.04, 0, 0.7295)), "lado": (-90, (0, -0.17, 0.7295)), "costas": (-148, (0.0, 0, 0.7295))}
+views = {"frente": (0, (0.04, 0, 0.7295)), "lado": (-90, (0, -0.17, 0.7295)), "costas": (148, (0.0, 0, 0.7295))}
 for name in filter(None, ARGS.get("vistas", "").split(",")):
     if name in views:
         shoot(folder, name, views[name][0], views[name][1])
     elif name == "cabeca":
         shoot(folder, name, -35, (0, 0, 1.3), 0.6, (1000, 1000), 8, 0.7)
 
+if "poses" not in ARGS and ARGS.get("exportar", "nao") != "sim":
+    sys.exit()  # só as vistas: não precisa do esqueleto
+
 thing.data.transform(Matrix.Scale(SCALE, 4))
 things = [thing]
-for name, ratio in (("media", 0.24), ("leve", 0.065)):
+for name, budget in (("media", 18000), ("leve", 4900)):
     # Versões para ver de longe: mesma textura, menos triângulos.
     copy = thing.copy()
     copy.data = thing.data.copy()
@@ -392,7 +327,7 @@ for name, ratio in (("media", 0.24), ("leve", 0.065)):
     bpy.context.collection.objects.link(copy)
     bpy.context.view_layer.objects.active = copy
     less = copy.modifiers.new("menos", "DECIMATE")
-    less.ratio = ratio
+    less.ratio = min(1, budget / sum(len(p.vertices) - 2 for p in copy.data.polygons))
     bpy.ops.object.modifier_apply(modifier=less.name)
     things.append(copy)
 print("TRIANGULOS", triangles(*things))

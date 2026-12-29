@@ -5,7 +5,7 @@ using Godot;
 namespace IronGambit;
 
 /// <summary>
-/// Rifleman dos Vorrak: um humano dentro de uma armadura pesada, com as duas mãos no fuzil.
+/// Rifleman dos Vorrak: mecha de placas angulosas e juntas à mostra. Parado, o fuzil fica abaixado na mão direita; andando e atirando, as duas mãos o seguram.
 /// Modelo, texturas e animações são gerados por tools/blender/rifleman.py.
 /// </summary>
 public partial class RiflemanView : Node3D, IUnitView
@@ -37,6 +37,12 @@ public partial class RiflemanView : Node3D, IUnitView
         _heading = Motion.Yaw(facing);
         Rotation = Vector3.Up * _heading;
     }
+
+    /// <summary>
+    /// Já nasce animado: sem isto, o primeiro quadro mostra a pose de montagem, com o fuzil na horizontal.
+    /// Cada um respira e pisa em um tempo diferente.
+    /// </summary>
+    public override void _Ready() => _tree.Advance(GD.Randf() * 3);
 
     /// <summary>De longe entram as malhas leves, e a sombra sai da mais leve.</summary>
     private static void SetDistances(Node3D model)
@@ -101,8 +107,6 @@ public partial class RiflemanView : Node3D, IUnitView
         model.AddChild(tree);
         tree.AnimPlayer = tree.GetPathTo(player);
         tree.Active = true;
-        // Cada um respira e pisa em um tempo diferente.
-        tree.Advance(GD.Randf() * 3);
         return tree;
     }
 
