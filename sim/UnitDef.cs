@@ -11,10 +11,16 @@ public sealed record UnitDef(
     // Magazine 0: não recarrega.
     int Magazine = 0, int ReloadTicks = 0,
     // Modo cerco: com inimigo até AnchorRange, para, leva AnchorTicks para se firmar e ganha alcance e precisão.
-    float AnchorRange = 0, float AnchorAccuracy = 0, int AnchorTicks = 0)
+    float AnchorRange = 0, float AnchorAccuracy = 0, int AnchorTicks = 0,
+    // Voa: passa por cima de rochas, muralhas e construções, e só esbarra em quem também voa.
+    bool Flying = false,
+    // Passos carregando cada tiro, com o alvo ao alcance, depois da recarga.
+    int WindupTicks = 0)
 {
     /// <summary>Ataca encostado: não há bala para desenhar.</summary>
     public bool Melee => Range <= 1.5f;
+    /// <summary>Passos entre um tiro e o seguinte.</summary>
+    public int ShotTicks => CooldownTicks + WindupTicks;
     /// <summary>Alguns robôs causam mais dano a um tipo específico.</summary>
     public float DamageTo(UnitDef target, float factor = 1) =>
         Damage <= 0 || factor <= 0 ? 0 : MathF.Max(1, (target.Id == StrongAgainst ? Damage * StrongFactor : Damage) * factor - target.Armor);

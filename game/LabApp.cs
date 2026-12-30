@@ -23,7 +23,7 @@ public partial class LabApp : Node
         GetWindow().Title = "IronGambit Lab";
         _defs = UnitDef.ParseAll(FileAccess.GetFileAsString("res://data/units.json"));
         _techs = TechDef.ParseAll(FileAccess.GetFileAsString("res://data/techs.json"));
-        _showroom = new Showroom([.. _defs.Values, Rifleman()], _techs, _loadout);
+        _showroom = new Showroom([.. _defs.Values, Civ("stingwing"), Civ("rifleman")], _techs, _loadout);
         _showroom.SimulatePressed += Simulate;
 
         var layer = new CanvasLayer { Layer = 2 };
@@ -45,7 +45,7 @@ public partial class LabApp : Node
         if (Automation.Running) AddChild(new Automation(() => false, () => _current!.GetType().Name));
     }
 
-    private static UnitDef Rifleman() => UnitDef.ParseAll(FileAccess.GetFileAsString("res://data/civ_units.json"))["rifleman"];
+    private static UnitDef Civ(string id) => UnitDef.ParseAll(FileAccess.GetFileAsString("res://data/civ_units.json"))[id];
 
     /// <summary>A arena usa, no time azul, o que foi montado no hangar.</summary>
     private Main Arena()

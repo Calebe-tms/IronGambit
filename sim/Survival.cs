@@ -18,13 +18,13 @@ public sealed class Survival : Battle, IBuildSite
         [("skitterling", 10)],
         [("skitterling", 16)],
         [("skitterling", 24)],
-        [("skitterling", 32)],
-        [("skitterling", 42)],
-        [("skitterling", 54)],
-        [("skitterling", 68)],
-        [("skitterling", 84)],
-        [("skitterling", 100)],
-        [("skitterling", 130)],
+        [("skitterling", 32), ("stingwing", 3)],
+        [("skitterling", 42), ("stingwing", 4)],
+        [("skitterling", 54), ("stingwing", 6)],
+        [("skitterling", 68), ("stingwing", 8)],
+        [("skitterling", 84), ("stingwing", 10)],
+        [("skitterling", 100), ("stingwing", 12)],
+        [("skitterling", 130), ("stingwing", 16)],
     ];
     public static int WaveCount => Waves.Length;
 
@@ -112,6 +112,9 @@ public sealed class Survival : Battle, IBuildSite
         if (!near) return BuildCheck.OutOfZone;
         return Metal < def.Cost ? BuildCheck.NoMoney : BuildCheck.Ok;
     }
+
+    /// <summary>Põe um invasor no campo fora das ondas, para os testes.</summary>
+    internal Unit AddEnemy(string id, Vec2 pos) => Spawn(_troops[id], Enemy, pos);
 
     public Unit? StructureAt(Vec2 pos) => _units.Find(u => u is { Alive: true, Structure: { } s }
         && MathF.Abs(u.Pos.X - pos.X) <= s.SizeX / 2 && MathF.Abs(u.Pos.Y - pos.Y) <= s.SizeY / 2);
@@ -336,7 +339,8 @@ public sealed class Survival : Battle, IBuildSite
             float gap = (other.Pos - u.Pos).Length - u.Def.Radius - other.Def.Radius;
             if (gap > sight) continue;
             float score = gap + (other.Def.Damage > 0 ? 0 : passivePenalty);
-            if (score >= bestScore || !Map.CanSee(u.Pos, other.Pos)) continue;
+            // Quem voa está acima das casas: vê e é visto por cima delas.
+            if (score >= bestScore || !u.Def.Flying && !other.Def.Flying && !Map.CanSee(u.Pos, other.Pos)) continue;
             (best, bestScore) = (other, score);
         }
         return best;
@@ -345,6 +349,11 @@ public sealed class Survival : Battle, IBuildSite
     protected override void Approach(Unit u, Unit target, float distance)
     {
         if (u.Structure != null) return;
+        if (u.Def.Flying)
+        {
+            base.Approach(u, target, distance);
+            return;
+        }
         var field = Field(u, u.Team == Enemy ? Goal.PlayerThings : Goal.Enemies);
         if (target.Structure?.Kind != StructureKind.Wall && field.Clear(u.Pos, u.Pos + u.Facing * distance)) base.Approach(u, target, distance);
         else Follow(u, field);
@@ -354,8 +363,25 @@ public sealed class Survival : Battle, IBuildSite
     {
         if (u.Structure != null) return;
         if (u.Def == Collector) Collect(u);
-        else if (u.Team == Enemy) Follow(u, Field(u, Goal.PlayerThings));
+        else if (u.Team == Enemy)
+        {
+            if (u.Def.Flying) FlyToPlayer(u);
+            else Follow(u, Field(u, Goal.PlayerThings));
+        }
         else Guard(u);
+    }
+
+    /// <summary>Voa em linha reta até a coisa mais próxima do jogador que não seja muralha.</summary>
+    private void FlyToPlayer(Unit u)
+    {
+        var prey = _units.Where(p => p.Alive && p.Team == Player && p.Structure?.Kind != StructureKind.Wall)
+            .MinBy(p => (p.Pos - u.Pos).LengthSquared);
+        if (prey == null) return;
+        Vec2 way = prey.Pos - u.Pos;
+        float length = way.Length;
+        if (length < 0.01f) return;
+        u.Facing = way * (1f / length);
+        u.Move = u.Facing * MathF.Min(u.Def.Speed * Dt, length);
     }
 
     /// <summary>Enche os bunkers; depois, vai atrás do inimigo; sem inimigo, volta para perto da base.</summary>

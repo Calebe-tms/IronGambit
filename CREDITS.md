@@ -10,6 +10,11 @@ Modelos (`assets/models/deserto`, simplificados por `tools/deserto/simplificar.g
 namaqualand_boulders_01, namaqualand_cliff_01, namaqualand_rocks_01, namaqualand_stones_01, quiver_tree_02, dead_quiver_trunk,
 dead_quiver_branch_01, wild_rooibos_bush, shrub_03, modular_electricity_poles, concrete_road_barrier, modular_industrial_pipes_01.
 
+## Tripo — gerado por IA em plano pago
+
+- Stingwing (`assets/models/stingwing.glb`), gerada em https://www.tripo3d.ai e simplificada por `tools/blender/stingwing.py`.
+  Os direitos de uso dependem dos termos do plano contratado.
+
 ## Modelos 3D — CC BY 4.0
 https://creativecommons.org/licenses/by/4.0/
 
@@ -21,5 +26,5 @@ e, no drone, animação das patas.
 
 ## Quaternius — CC0 (domínio público)
 
-- "Universal Animation Library" (versão Standard), usada no Soldado (`assets/models/soldado.glb`):
+- "Universal Animation Library" (versão Standard), usada no Soldado (`assets/models/soldado.glb`) e no balanço de voo da Stingwing:
   https://quaternius.com/packs/universalanimationlibrary.html — licença em `assets/models/soldado_licenca.txt`.

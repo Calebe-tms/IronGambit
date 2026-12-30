@@ -26,6 +26,8 @@ public sealed class Unit
     public bool Anchored { get; internal set; }
     /// <summary>Passos já gastos se firmando.</summary>
     public int Anchoring { get; internal set; }
+    /// <summary>Passos já gastos carregando o tiro.</summary>
+    public int Windup { get; internal set; }
     /// <summary>Construção de onde um coletor saiu.</summary>
     internal Unit? Home;
     internal Vec2 Move, Waypoint;
@@ -145,6 +147,7 @@ public class Battle
         if (u.Target is not { } target)
         {
             Stand(u);
+            u.Windup = 0;
             Advance(u);
             return;
         }
@@ -170,8 +173,15 @@ public class Battle
         // Atira assim que alcança, mas só para com folga: no limite exato, um empurrão impediria o tiro.
         float stopAt = range * 0.95f;
         if (!u.Anchored && gap > stopAt) Approach(u, target, gap - stopAt);
-        if (gap <= range && u.Cooldown == 0 && u.Reloading == 0)
+        if (gap > range) u.Windup = 0;
+        else if (u.Cooldown == 0 && u.Reloading == 0)
         {
+            if (u.Windup < u.Def.WindupTicks)
+            {
+                u.Windup++;
+                return;
+            }
+            u.Windup = 0;
             u.Cooldown = u.Def.CooldownTicks;
             if (u.Def.Magazine > 0 && --u.Ammo <= 0) u.Reloading = u.Def.ReloadTicks;
             // Sorteia só quando há chance envolvida, para não mudar quem não usa.
@@ -216,7 +226,7 @@ public class Battle
             for (int j = i + 1; j < _units.Count; j++)
             {
                 var b = _units[j];
-                if (!b.Alive || b.Structure != null) continue;
+                if (!b.Alive || b.Structure != null || b.Def.Flying != a.Def.Flying) continue;
                 Vec2 delta = b.Pos - a.Pos;
                 float min = a.Def.Radius + b.Def.Radius;
                 float distSq = delta.LengthSquared;
@@ -309,6 +319,7 @@ public class Battle
             Mix(u.Cooldown);
             Mix(u.Ammo);
             Mix(u.Anchoring);
+            Mix(u.Windup);
         }
         foreach (var p in _projectiles)
         {

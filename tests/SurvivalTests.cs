@@ -139,6 +139,41 @@ public class SurvivalTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void FlyersCrossWallsAndCanBeShotDown()
+    {
+        var s = Create(free: true);
+        // Uma linha de muralha entre o Rifleman e a voadora: não segura quem voa.
+        var walls = Enumerable.Range(-6, 13).Select(i => Build(s, "wall", 30, i * 2)).ToArray();
+        Step(s, 3);
+        var flyer = s.AddEnemy("stingwing", new Vec2(36, 0));
+        float start = flyer.Pos.X;
+        Step(s, 8);
+        Assert.True(flyer.Pos.X < 29 && flyer.Pos.X < start, $"parou em {flyer.Pos}");
+        Assert.All(walls, w => Assert.Equal(w.Def.MaxHp, w.Hp));
+        Assert.True(flyer.Hp < flyer.Def.MaxHp, "ninguém atirou nela");
+    }
+
+    [Fact]
+    public void StingwingChargesBeforeEveryShot()
+    {
+        var b = new Battle(1);
+        var def = Troops["stingwing"];
+        var flyer = b.AddUnit(def, 0, default);
+        b.AddUnit(Troops["rifleman"] with { Speed = 0, Damage = 0, MaxHp = 100000 }, 1, new Vec2(6, 0));
+        var shots = new List<int>();
+        for (int i = 0; i < 400; i++)
+        {
+            int charge = flyer.Windup;
+            b.Step();
+            if (!b.Events.Any(e => e.Kind == BattleEventKind.Fired && e.Unit == flyer)) continue;
+            Assert.Equal(def.WindupTicks, charge);
+            shots.Add(b.Tick);
+        }
+        Assert.True(shots.Count >= 4);
+        Assert.All(shots.Zip(shots.Skip(1)), p => Assert.Equal(def.ShotTicks, p.Second - p.First));
+    }
+
+    [Fact]
     public void BarracksProducesRiflemen()
     {
         var s = Create(free: true);

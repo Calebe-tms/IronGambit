@@ -26,5 +26,5 @@ public static class Bars
 
     /// <summary>Altura logo acima da unidade.</summary>
     public static float Height(Unit u) => u.Structure != null ? StructureModels.Get(u.Structure).Height + 0.6f
-        : u.Def.Id switch { "giant" => 6.5f, "tarantula" => 7, "bastion" => 5, "collector" => 2.2f, "soldier" or "rifleman" => 2.6f, _ => 3.4f };
+        : u.Def.Id switch { "giant" => 6.5f, "tarantula" => 7, "bastion" => 5, "collector" => 2.2f, "stingwing" => 5.6f, "soldier" or "rifleman" => 2.6f, _ => 3.4f };
 }

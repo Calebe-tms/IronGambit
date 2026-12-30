@@ -46,6 +46,13 @@ public static class Building
         {
             if (!u.Alive || u.Structure != null) continue;
             float r = u.Def.Radius;
+            if (u.Def.Flying)
+            {
+                // Só a borda do mapa segura quem voa.
+                float fromCenter = u.Pos.Length;
+                if (fromCenter > map.Radius - r) u.Pos *= (map.Radius - r) / fromCenter;
+                continue;
+            }
             foreach (var o in map.Obstacles)
             {
                 Vec2 d = u.Pos - o.Pos;
