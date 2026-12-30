@@ -1,4 +1,4 @@
-"""Gera assets/models/bastiao.glb: um andador de pernas invertidas, original do IronGambit.
+"""Gera assets/personagens/bastiao/bastiao.glb: um andador de pernas invertidas, original do IronGambit.
 
 blender --background --python tools/blender/bastiao.py
 

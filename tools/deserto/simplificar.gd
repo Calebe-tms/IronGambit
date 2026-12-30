@@ -1,9 +1,9 @@
 extends SceneTree
 # Converte os modelos do Poly Haven (glTF) em malhas leves, com níveis de detalhe.
 # godot --headless --path . -s tools/deserto/simplificar.gd -- PASTA_DOS_GLTF
-# Cada nó vira uma malha em assets/models/deserto; os postes montados são juntados numa peça só.
+# Cada nó vira uma malha em assets/cenario/deserto; os postes montados são juntados numa peça só.
 
-const OUT := "res://assets/models/deserto/"
+const OUT := "res://assets/cenario/deserto/"
 # modelo: triângulos desejados por peça
 const TARGETS := {
 	"namaqualand_boulder_02": 5000, "namaqualand_boulder_03": 5000, "namaqualand_boulder_05": 4000,

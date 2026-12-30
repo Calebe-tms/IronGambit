@@ -1,4 +1,4 @@
-"""Gera assets/models/tarantula.glb: um quadrúpede blindado, original do IronGambit.
+"""Gera assets/personagens/tarantula/tarantula.glb: um quadrúpede blindado, original do IronGambit.
 
 blender --background --python tools/blender/tarantula.py
 

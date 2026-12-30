@@ -1,5 +1,5 @@
 ﻿# Lab ao vivo: deixa o Lab aberto e o atualiza sozinho quando algo muda no projeto.
-#   shaders                          -> trocados na hora pelo próprio Lab (game/LiveReload.cs)
+#   shaders                          -> trocados na hora pelo próprio Lab (game/telas/LiveReload.cs)
 #   código, dados, modelos, texturas -> abre a versão nova por trás; a antiga só fecha quando a nova está pronta
 # Termina quando a janela do Lab é fechada. Conversa com o jogo por arquivos em .godot/ao_vivo.
 param([string[]]$Extra = @()) # opções a mais para o Lab, como --tab=amostra
@@ -108,7 +108,7 @@ function Open-Lab {
         if ($estado.WindowMode -eq 'Maximized') { $opcoes += '--maximized' }
         if ($estado.WindowMode -in 'Fullscreen', 'ExclusiveFullscreen') { $opcoes += '--fullscreen' }
     }
-    $opcoes += 'res://game/LabApp.tscn', '--', '--ao-vivo'
+    $opcoes += 'res://game/telas/LabApp.tscn', '--', '--ao-vivo'
     if ($antiga -ne [IntPtr]::Zero -and $emUso -ne $antiga) { $opcoes += "--foco=$emUso" }
     $opcoes += $Extra
     $p = Start-Process $godot -ArgumentList $opcoes -PassThru

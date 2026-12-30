@@ -1,4 +1,4 @@
-"""Gera assets/models/stingwing.glb a partir da matriz do Tripo, que fica fora do projeto.
+"""Gera assets/personagens/stingwing/stingwing.glb a partir da matriz do Tripo, que fica fora do projeto.
 
 blender --background --python tools/blender/stingwing.py -- [--matriz=ARQUIVO] [--ver=PASTA] [--reduzida=ARQUIVO.blend]
 
@@ -244,11 +244,11 @@ def missile():
 rig = anima.armature()
 skin(rig)
 rocket = missile()
-anima.animate(rig, os.path.join(ROOT, "assets", "models", "soldado.glb"))
+anima.animate(rig, os.path.join(ROOT, "assets", "personagens", "soldado", "soldado.glb"))
 
 for o in scene.objects:
     o.select_set(o in (body, rig, rocket))
-bpy.ops.export_scene.gltf(filepath=os.path.join(ROOT, "assets", "models", "stingwing.glb"), export_format="GLB", use_selection=True,
+bpy.ops.export_scene.gltf(filepath=os.path.join(ROOT, "assets", "personagens", "stingwing", "stingwing.glb"), export_format="GLB", use_selection=True,
                           export_animation_mode="NLA_TRACKS", export_image_format="JPEG", export_jpeg_quality=90)
 print("FACES", len(mesh.polygons), "OSSOS", len(rig.data.bones))
 

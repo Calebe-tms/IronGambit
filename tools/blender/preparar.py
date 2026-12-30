@@ -20,7 +20,7 @@ for obj in list(bpy.data.objects):
 for data in (bpy.data.meshes, bpy.data.materials):
     for item in list(data):
         data.remove(item)
-bpy.ops.import_scene.gltf(filepath=os.path.join(here, "..", "..", "assets", "models", "bastiao.glb"))
+bpy.ops.import_scene.gltf(filepath=os.path.join(here, "..", "..", "assets", "personagens", "bastiao", "bastiao.glb"))
 
 # Cores parecidas com as do time azul; a pintura final é feita pelo jogo.
 colors = {"paint": (0.03, 0.16, 0.65), "armor": (0.05, 0.055, 0.065), "metal": (0.22, 0.21, 0.2), "glow": (1.0, 0.45, 0.06)}

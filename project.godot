@@ -3,9 +3,9 @@ config_version=5
 [application]
 
 config/name="IronGambit"
-run/main_scene="res://game/Menu.tscn"
-run/main_scene.lab="res://game/LabApp.tscn"
-config/icon.lab="res://assets/lab_icon.png"
+run/main_scene="res://game/telas/Menu.tscn"
+run/main_scene.lab="res://game/telas/LabApp.tscn"
+config/icon.lab="res://assets/icones/lab_icon.png"
 config/features=PackedStringArray("4.8", "C#", "Forward Plus")
 
 [display]

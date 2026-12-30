@@ -1,4 +1,4 @@
-"""Constrói o Boomstrider dos Nhar'ek do zero e grava assets/models/boomstrider.glb.
+"""Constrói o Boomstrider dos Nhar'ek do zero e grava assets/personagens/boomstrider/boomstrider.glb.
 
 blender --background --python tools/blender/boomstrider.py -- [--ver=PASTA] [--vistas=frente,lado,...] [--poses=Run:4:60,...] [--exportar=sim]
 
@@ -21,7 +21,7 @@ import boomstrider_anima as anima  # noqa: E402
 
 ARGS = dict(a[2:].split("=", 1) for a in sys.argv[sys.argv.index("--") + 1:] if "=" in a) if "--" in sys.argv else {}
 FACES, TEXTURE = 15000, 2048
-OUT = os.path.join(ROOT, "assets", "models", "boomstrider.glb")
+OUT = os.path.join(ROOT, "assets", "personagens", "boomstrider", "boomstrider.glb")
 
 
 def paint(thing):

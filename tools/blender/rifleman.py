@@ -1,4 +1,4 @@
-"""Constrói o Rifleman dos Vorrak do zero e grava assets/models/rifleman.glb.
+"""Constrói o Rifleman dos Vorrak do zero e grava assets/personagens/rifleman/rifleman.glb.
 
 blender --background --python tools/blender/rifleman.py -- [--ver=PASTA] [--etapa=modelo|tudo]
 """
@@ -201,7 +201,7 @@ def smooth(thing):
 
 
 SCALE = 1.48  # a prancha tem 1,487 de altura; no jogo o Rifleman tem 2,2 m
-OUT = os.path.join(ROOT, "assets", "models", "rifleman.glb")
+OUT = os.path.join(ROOT, "assets", "personagens", "rifleman", "rifleman.glb")
 
 
 def triangles(*things):
@@ -336,7 +336,7 @@ for item in things:
     item.parent = rig
     item.modifiers.new("esqueleto", "ARMATURE").object = rig
     item.hide_render = item is not thing
-anima.animate(rig, os.path.join(ROOT, "assets", "models", "soldado.glb"), SCALE)
+anima.animate(rig, os.path.join(ROOT, "assets", "personagens", "soldado", "soldado.glb"), SCALE)
 if "poses" in ARGS:
     pose_views(rig, folder, ARGS["poses"].split(","))
 rig.animation_data.action = None

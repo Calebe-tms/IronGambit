@@ -14,4 +14,5 @@ Ele sempre sai em `build/IronGambit/IronGambit.exe`, com os dois modos (Sobreviv
 
 - O dono do projeto não modela nem configura nada à mão: tudo é feito por código.
 - Regras do jogo em `sim` (C# puro, determinístico, com testes em `tests`); visual em `game`; números em `data`.
-- O modo Sobrevivência está descrito em `modo_sobrevivencia.md`; mantenha-o atualizado.
+- O modo Sobrevivência está descrito em `docs/jogo/modo_sobrevivencia.md`; mantenha-o atualizado.
+- Onde fica cada coisa está em `docs/MAPA-DO-PROJETO.md`; ao criar, mover ou apagar arquivos, siga essa organização e atualize-o.

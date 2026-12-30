@@ -6,13 +6,13 @@ https://polyhaven.com/license
 Texturas: gravelly_sand, coast_sand_01, rock_boulder_dry, rock_face_03, metal_plate, green_metal_rust,
 cracked_red_ground, large_sandstone_blocks, mud_cracked_dry_03, red_sand, red_sandstone_pavement, road_damaged.
 Céu: goegap_road.
-Modelos (`assets/models/deserto`, simplificados por `tools/deserto/simplificar.gd`): namaqualand_boulder_02, 03 e 05,
+Modelos (`assets/cenario/deserto`, simplificados por `tools/deserto/simplificar.gd`): namaqualand_boulder_02, 03 e 05,
 namaqualand_boulders_01, namaqualand_cliff_01, namaqualand_rocks_01, namaqualand_stones_01, quiver_tree_02, dead_quiver_trunk,
 dead_quiver_branch_01, wild_rooibos_bush, shrub_03, modular_electricity_poles, concrete_road_barrier, modular_industrial_pipes_01.
 
 ## Tripo — gerado por IA em plano pago
 
-- Stingwing (`assets/models/stingwing.glb`), gerada em https://www.tripo3d.ai e simplificada por `tools/blender/stingwing.py`.
+- Stingwing (`assets/personagens/stingwing/stingwing.glb`), gerada em https://www.tripo3d.ai e simplificada por `tools/blender/stingwing.py`.
   Os direitos de uso dependem dos termos do plano contratado.
 
 ## Modelos 3D — CC BY 4.0
@@ -26,5 +26,5 @@ e, no drone, animação das patas.
 
 ## Quaternius — CC0 (domínio público)
 
-- "Universal Animation Library" (versão Standard), usada no Soldado (`assets/models/soldado.glb`) e no balanço de voo da Stingwing:
-  https://quaternius.com/packs/universalanimationlibrary.html — licença em `assets/models/soldado_licenca.txt`.
+- "Universal Animation Library" (versão Standard), usada no Soldado (`assets/personagens/soldado/soldado.glb`) e no balanço de voo da Stingwing:
+  https://quaternius.com/packs/universalanimationlibrary.html — licença em `assets/personagens/soldado/soldado_licenca.txt`.
