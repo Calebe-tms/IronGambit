@@ -15,7 +15,13 @@ dead_quiver_branch_01, wild_rooibos_bush, shrub_03, modular_electricity_poles, c
 - Stingwing (`assets/personagens/stingwing/stingwing.glb`), gerada em https://www.tripo3d.ai e simplificada por `tools/blender/stingwing.py`.
   Os direitos de uso dependem dos termos do plano contratado.
 
-## Modelos 3D — CC BY 4.0
+## Quaternius — CC0 (domínio público)
+
+- "Universal Animation Library" (versão Standard), usada nas animações do Rifleman e no balanço de voo da Stingwing
+  (`tools/blender/animacoes/soldado.glb`):
+  https://quaternius.com/packs/universalanimationlibrary.html — licença em `tools/blender/animacoes/soldado_licenca.txt`.
+
+## Modelos 3D — CC BY 4.0 (só em `arquivo/`, fora do jogo)
 https://creativecommons.org/licenses/by/4.0/
 
 - "Medium Mech Striker", de MSGDI — https://sketchfab.com/3d-models/none-27ba717c173a40b7841d2f2c6a89d823
@@ -23,8 +29,3 @@ https://creativecommons.org/licenses/by/4.0/
 
 Obtidos pelo acervo Objaverse (Allen Institute for AI). Alterações: escala, orientação, cores dos times
 e, no drone, animação das patas.
-
-## Quaternius — CC0 (domínio público)
-
-- "Universal Animation Library" (versão Standard), usada no Soldado (`assets/personagens/soldado/soldado.glb`) e no balanço de voo da Stingwing:
-  https://quaternius.com/packs/universalanimationlibrary.html — licença em `assets/personagens/soldado/soldado_licenca.txt`.

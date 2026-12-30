@@ -4,16 +4,17 @@ Receitas já usadas no projeto, para repetir nos próximos mapas e bonecos. O vi
 
 | Situação | O que inclui |
 |---|---|
-| **No jogo** | Mapa do deserto (Sobrevivência e aba Mapas), Rifleman, Stingwing, Boomstrider, enxames |
-| **Na Amostra** | Novo visual de cenário, só na aba Amostra do Lab. Ainda é proposta: não foi aprovado nem levado para a Sobrevivência |
+| **No jogo** | Mapas do deserto e da base, Rifleman, Stingwing |
 
 Ao descobrir algo que funciona, anote aqui. Ao trocar uma técnica, apague a antiga.
+
+> Exemplos de unidades que saíram do jogo (Boomstrider, enxames) e a Sobrevivência estão em [arquivo](../../arquivo/LEIA.md). As técnicas continuam valendo.
 
 ## Mapa
 
 ### Base, no jogo
 
-- **Quem manda é a simulação.** O que barra o caminho vem de `data/deserto.json`, lido por `sim/SurvivalMap.cs`; o cenário só desenha por cima. Onde se anda, o chão é plano. A barreira passa uns 3 m da rocha desenhada, para ninguém entrar na pedra.
+- **Quem manda é a simulação.** O que barra o caminho vem de `data/deserto.json`, lido por `sim/DesertLayout.cs`; o cenário só desenha por cima. Onde se anda, o chão é plano. A barreira passa uns 3 m da rocha desenhada, para ninguém entrar na pedra.
 - **Escala real:** 1 unidade = 1 metro.
 - **Terreno por fórmula:** a altura de cada ponto sai de `HeightAt` (`game/mapa/DesertMap.cs`): plano no vale, paredão em três patamares, dunas e mesetas ao longe. A malha tem 640 × 640 células, mais finas no centro, e é dividida em blocos de 64 para só desenhar o que aparece.
 - **Texturas projetadas no mundo**, sem abrir UV: areia, cascalho e rocha entram pela inclinação e por manchas de ruído (`game/mapa/desert.gdshader`).
@@ -44,27 +45,27 @@ Névoa leve, areia soprada rente ao chão e bancos de poeira escondem a borda do
 
 ### Acabamento da luz, em todas as telas
 
-Fica em `game/efeitos/LightFinish.cs`, um para cada tela de batalha e para o Hangar:
+Fica em `game/efeitos/LightFinish.cs`, nos mapas do campo de teste e no palco das unidades:
 
 - **Luz rebatida:** parte da luz ambiente vem do céu e do chão, então quem está sobre a areia recebe luz quente por baixo. O SSIL (raio 6, intensidade 3) espalha a cor entre peças vizinhas.
 - **O céu visto pela luz é outro:** abaixo do horizonte ele tem a cor do chão ao sol. Se for mais escuro que a luz ambiente, as sombras escurecem em vez de clarear; por isso a Amostra o usa com força 3.
 - **Reflexo do lugar:** uma sonda fotografa a base uma vez, ao abrir a tela, e o metal espelha chão e rochas. O que for construído depois não aparece no reflexo.
 - **Quinas sem serrilhado:** SMAA com MSAA 2x, no lugar do MSAA 4x, e limite de brilho em curvas pequenas.
 - **Traço mais fino que um pixel** (vinco e quina gasta, em `spider.gdshader`) alarga até caber em um e enfraquece na mesma medida. Senão, vira pontilhado.
-- **Custo**, em 1920 × 1080 numa RTX A4000: +1,8 ms por quadro na Amostra (8,9 → 10,7) e +3,2 ms na Sobrevivência (12,7 → 15,9).
+- **Custo**, em 1920 × 1080 numa RTX A4000: +1,8 ms por quadro no mapa Base (8,9 → 10,7) e +3,2 ms no deserto visto do alto (12,7 → 15,9).
 
-O botão **"Acabamento da luz"**, na Amostra, liga e desliga. Em qualquer tela, `--luz=0` abre sem ele.
+O botão **"Acabamento da luz"**, no mapa Base, liga e desliga. Em qualquer tela, `--luz=0` abre sem ele.
 
 Para medir custo, alterne as opções dentro da mesma execução: a placa esquenta, perde velocidade, e execuções separadas não se comparam.
 
-### Novo visual, na Amostra
+### Novo visual, no mapa Base (a "Amostra")
 
 O princípio: **nada parece colado no chão, porque o chão e a peça trocam informação.** Tudo em `game/mapa/SampleGround.cs` e nos shaders `game/mapa/amostra_*`.
 
 1. **A peça marca o chão.** Uma imagem de 1024 × 1024 guarda quatro marcas, uma por canal: pé das peças, trilha pisada, mato e queimado.
 2. **O chão sobe no pé da peça**, como terra que o vento encostou, e cobre a borda reta das lajes.
 3. **A peça nasce da cor do chão.** A terra sobe pela base e assenta no topo. Todas usam a mesma função de cor (`ground_color`), por isso sempre combinam.
-4. **As unidades também.** `united()`, em `game/mapa/cena_unida.gdshaderinc`, fecha os tons e põe poeira nos pés. Só vale com a Amostra aberta; nas outras telas nada muda.
+4. **As unidades também.** `united()`, em `game/mapa/cena_unida.gdshaderinc`, fecha os tons e põe poeira nos pés. Só vale com o mapa Base aberto; nas outras telas nada muda.
 5. **Rochas em conjuntos:** uma dominante, quatro companheiras encostadas de um lado só e pedras cada vez menores e mais raras para fora. Um monte com direção, não um círculo.
 6. **Clareira livre** no centro, onde se luta. O detalhe fica nas bordas, que também são mais escuras e levam o olho para o meio.
 7. **Entulho e mato só onde há motivo:** beira de cratera, pé de construção, borda do piso, volta das rochas. Nunca na trilha.
@@ -76,7 +77,7 @@ O princípio: **nada parece colado no chão, porque o chão e a peça trocam inf
 13. **Cratera tem três partes:** fundo escuro, borda clara de terra revirada e riscos para fora.
 14. **Rocha bem enterrada** (um terço da altura), para não parecer equilibrada no chão.
 
-Luz da Amostra: sol a 40°, energia 2,1; SSAO 3,2; contraste 1,12; névoa rasa e volumétrica.
+Luz do mapa Base: sol a 40°, energia 2,1; SSAO 3,2; contraste 1,12; névoa rasa e volumétrica.
 
 O botão **"Peças unidas ao chão"** liga e desliga o tratamento. Comparar assim, na mesma cena, mostra na hora se a mudança ajudou.
 
@@ -136,7 +137,7 @@ Receita do Boomstrider, em `boomstrider_corpo.py`:
 1. **Rascunho primeiro.** O modo rascunho do Boomstrider levou 9 s por rodada, contra 2 min 27 s da primeira versão completa.
 2. **Olhar de vários ângulos**, com `--vistas` e `--poses`, antes de exportar.
 3. **Conferir dentro do jogo**, de cima e de longe. A luz do Blender engana.
-4. **Conferir em movimento**, na Arena e na Sobrevivência.
+4. **Conferir em movimento**, no campo de teste do Lab.
 5. **Publicar** com `tools/publicar.ps1` e abrir o executável.
 
 ```powershell
@@ -153,7 +154,5 @@ blender --background --python tools/blender/boomstrider.py -- --ver=PASTA --vist
 
 ## Falta fazer
 
-- [ ] Decidir se o visual da Amostra vai para a Sobrevivência.
-- [ ] O Rifleman ainda não recebe o tratamento `united()`: na Amostra, ele fica com as cores de antes.
-- [ ] O Boomstrider também não o recebe e ainda não aparece nas lutas da Amostra.
+- [ ] O Rifleman ainda não recebe o tratamento `united()`: no mapa Base, ele fica com as cores de antes.
 - [ ] Boomstrider e Stingwing têm uma malha só; medir o desempenho com muitos na tela.

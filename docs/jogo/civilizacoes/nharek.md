@@ -2,6 +2,8 @@
 
 Civilização extraterrestre invasora. Por enquanto é o inimigo das ondas; o jogador não a controla.
 
+> No jogo, hoje, só a Stingwing. Skitterling e Boomstrider estão em [arquivo](../../../arquivo/LEIA.md).
+
 ## Decidido
 
 | Assunto | Escolha |
@@ -80,7 +82,7 @@ O nome é **proposta**. Corre sobre lâminas e, de longe, agacha, enche os dois 
 - A direção trava na largada: quem sai da frente escapa. Atropela robôs pequenos e segue; para em construções, muralhas, pedras e robôs grandes. Não acerta quem voa.
 - Só investe com o caminho livre: muralha na frente obriga a dar a volta ou a derrubá-la na garra.
 - Aparência: marfim escamado, bico e crista, olhos pretos, ouvidos em favo, três garras por mão, pés em lâmina curva e dois jatos de carne nos ombros. Foge do roxo dos Nhar'ek; só a garganta dos jatos acende em verde-ácido ao encher, que é o aviso da investida.
-- Modelo, texturas e animações: `tools/blender/boomstrider.py` (15 mil faces). No jogo: `game/unidades/BoomstriderView.cs`. Dá para ver tudo no Hangar do Lab, com o botão Investida.
+- Modelo, texturas e animações: `tools/blender/boomstrider.py` (15 mil faces). No jogo: `arquivo/unidades/boomstrider/codigo/BoomstriderView.cs`. Dá para ver tudo no Hangar do Lab, com o botão Investida.
 
 ## Desenho do Skitterling (proposta)
 

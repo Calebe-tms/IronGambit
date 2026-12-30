@@ -8,7 +8,7 @@ namespace IronGambit;
 public partial class Effects : Node3D
 {
     /// <summary>Poeira que os passos e as explosões levantam: a cor do chão.</summary>
-    public Color Sand { get; init; } = new(0.62f, 0.45f, 0.29f);
+    public Color Sand { get; set; } = new(0.62f, 0.45f, 0.29f);
     private static readonly Color Soot = new(0.07f, 0.06f, 0.055f);
     private static readonly Color Metal = new("3a3d42");
 

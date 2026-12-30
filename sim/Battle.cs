@@ -12,12 +12,6 @@ public sealed class Unit
     public int Cooldown { get; internal set; }
     public Unit? Target { get; internal set; }
     public bool Alive { get; internal set; } = true;
-    /// <summary>Preenchido em construções, que não andam nem são empurradas.</summary>
-    public StructureDef? Structure { get; init; }
-    /// <summary>Passos que faltam para a construção ficar pronta.</summary>
-    public int BuildLeft { get; internal set; }
-    /// <summary>Metal que um coletor está levando.</summary>
-    public int Cargo { get; internal set; }
     /// <summary>Tiros que restam no carregador.</summary>
     public int Ammo { get; internal set; }
     /// <summary>Passos que faltam para terminar de recarregar.</summary>
@@ -28,16 +22,6 @@ public sealed class Unit
     public int Anchoring { get; internal set; }
     /// <summary>Passos já gastos carregando o tiro.</summary>
     public int Windup { get; internal set; }
-    /// <summary>Passos já gastos agachado, antes de investir.</summary>
-    public int Bracing { get; internal set; }
-    /// <summary>Passos que faltam da investida.</summary>
-    public int Charging { get; internal set; }
-    /// <summary>Passos até poder investir de novo.</summary>
-    internal int ChargeRest;
-    internal Vec2 ChargeWay, ChargeFrom;
-    internal readonly List<Unit> Trampled = [];
-    /// <summary>Construção de onde um coletor saiu.</summary>
-    internal Unit? Home;
     internal Vec2 Move, Waypoint;
     /// <summary>Velocidade de quem voa: muda aos poucos, por isso as curvas são largas.</summary>
     internal Vec2 Drift;
@@ -92,11 +76,11 @@ public class Battle
         return Spawn(def, team, pos);
     }
 
-    protected Unit Spawn(UnitDef def, int team, Vec2 pos, StructureDef? structure = null)
+    protected Unit Spawn(UnitDef def, int team, Vec2 pos)
     {
         var unit = new Unit
         {
-            Id = _nextUnitId++, Structure = structure, Team = team, Def = def, Pos = pos, PrevPos = pos, Hp = def.MaxHp,
+            Id = _nextUnitId++, Team = team, Def = def, Pos = pos, PrevPos = pos, Hp = def.MaxHp,
             Facing = new Vec2(team == 0 ? 1 : -1, 0), Ammo = def.Magazine,
             Cooldown = _rng.NextInt(def.CooldownTicks), // evita salvas em uníssono
         };
@@ -147,18 +131,12 @@ public class Battle
     /// <summary>Anda até o alvo, no máximo <paramref name="distance"/>.</summary>
     protected virtual void Approach(Unit u, Unit target, float distance) => u.Move = u.Facing * MathF.Min(u.Def.Speed * Dt, distance);
 
-    /// <summary>Há caminho reto para investir por esta distância?</summary>
-    protected virtual bool ClearCharge(Unit u, float distance) => true;
-
     /// <summary>Segue um campo de caminhos, em volta do que barra a passagem.</summary>
-    /// <param name="straight">Destino para onde seguir em linha reta quando o campo não leva a lugar nenhum.</param>
-    private protected void Follow(Unit u, FlowField field, Vec2? straight = null)
+    private protected void Follow(Unit u, FlowField field)
     {
         if (u.Waypoint == default || (Tick + u.Id) % 6 == 0 || (u.Waypoint - u.Pos).LengthSquared < 1)
         {
-            u.Waypoint = field.Next(u.Pos, out var blocker);
-            if (blocker != null && u.Def.Damage > 0) u.Target = blocker;
-            if (straight is { } goal && (field.Clear(u.Pos, goal) || (u.Waypoint - u.Pos).LengthSquared < 1)) u.Waypoint = goal;
+            u.Waypoint = field.Next(u.Pos);
         }
         Vec2 way = u.Waypoint - u.Pos;
         float length = way.Length;
@@ -170,21 +148,14 @@ public class Battle
 
     private void Act(Unit u)
     {
-        if (u.BuildLeft > 0) return;
         if (u.Cooldown > 0) u.Cooldown--;
-        if (u.ChargeRest > 0) u.ChargeRest--;
-        if (u.Charging > 0)
-        {
-            Charge(u);
-            return;
-        }
         if (u.Reloading > 0 && --u.Reloading == 0) u.Ammo = u.Def.Magazine;
         if (u.Target is not { Alive: true } || (Tick + u.Id) % RetargetTicks == 0)
             u.Target = ChooseTarget(u);
         if (u.Target is not { } target)
         {
             Stand(u);
-            u.Windup = u.Bracing = 0;
+            u.Windup = 0;
             Advance(u);
             return;
         }
@@ -194,7 +165,6 @@ public class Battle
         if (dist > 0.0001f) u.Facing = delta * (1f / dist);
 
         float gap = dist - u.Def.Radius - target.Def.Radius;
-        if (Brace(u, gap)) return;
         float range = u.Def.Range, accuracy = u.Def.Accuracy;
         if (u.Def.AnchorRange > 0 && gap <= u.Def.AnchorRange)
         {
@@ -234,45 +204,6 @@ public class Battle
             });
             _events.Add(new BattleEvent(BattleEventKind.Fired, u, muzzle));
         }
-    }
-
-    /// <summary>Agacha para investir; a direção trava na largada, então quem sair da frente escapa.</summary>
-    private bool Brace(Unit u, float gap)
-    {
-        const float nearest = 0.3f, overshoot = 3;
-        var def = u.Def;
-        if (def.ChargeRange <= 0) return false;
-        if (u.Bracing == 0 && (u.ChargeRest > 0 || gap > def.ChargeRange || gap < def.ChargeRange * nearest || !ClearCharge(u, gap))) return false;
-        if (++u.Bracing <= def.ChargeWindupTicks) return true;
-        u.Bracing = 0;
-        u.ChargeRest = def.ChargeRestTicks;
-        u.Charging = (int)MathF.Ceiling((gap + overshoot) / (def.ChargeSpeed * Dt));
-        u.ChargeWay = u.Facing;
-        u.ChargeFrom = u.Pos - u.Facing * (def.ChargeSpeed * Dt);
-        u.Trampled.Clear();
-        return true;
-    }
-
-    /// <summary>Um passo da investida: atropela os pequenos e para em construções, robôs grandes e pedras.</summary>
-    private void Charge(Unit u)
-    {
-        float step = u.Def.ChargeSpeed * Dt;
-        u.Charging--;
-        u.Facing = u.ChargeWay;
-        bool stopped = (u.Pos - u.ChargeFrom).Length < step * 0.5f;
-        u.ChargeFrom = u.Pos;
-        foreach (var other in _units)
-        {
-            if (!other.Alive || other.Team == u.Team || other.Def.Flying || u.Trampled.Contains(other)) continue;
-            Vec2 way = other.Pos - u.Pos;
-            float gap = other.Structure is { } s ? Building.Outside(way, s.SizeX / 2, s.SizeY / 2).Length : way.Length - other.Def.Radius;
-            if (gap > u.Def.Radius + step || way.X * u.ChargeWay.X + way.Y * u.ChargeWay.Y < 0) continue;
-            u.Trampled.Add(other);
-            other.Hp -= MathF.Max(1, u.Def.ChargeDamage - other.Def.Armor);
-            stopped |= other.Structure != null || other.Def.Radius > 1.2f;
-        }
-        if (stopped) u.Charging = 0;
-        else u.Move = u.ChargeWay * step;
     }
 
     /// <summary>Um número de 0 a 1 que depende só da unidade e do momento: o jeito de cada uma, sem mexer no sorteio da batalha.</summary>
@@ -354,11 +285,11 @@ public class Battle
         for (int i = 0; i < _units.Count; i++)
         {
             var a = _units[i];
-            if (!a.Alive || a.Structure != null) continue;
+            if (!a.Alive) continue;
             for (int j = i + 1; j < _units.Count; j++)
             {
                 var b = _units[j];
-                if (!b.Alive || b.Structure != null || b.Def.Flying != a.Def.Flying) continue;
+                if (!b.Alive || b.Def.Flying != a.Def.Flying) continue;
                 Vec2 delta = b.Pos - a.Pos;
                 float min = a.Def.Radius + b.Def.Radius;
                 float distSq = delta.LengthSquared;
@@ -452,8 +383,6 @@ public class Battle
             Mix(u.Ammo);
             Mix(u.Anchoring);
             Mix(u.Windup);
-            Mix(u.Bracing);
-            Mix(u.Charging);
         }
         foreach (var p in _projectiles)
         {

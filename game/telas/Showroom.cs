@@ -9,7 +9,7 @@ namespace IronGambit;
 /// <summary>Hangar: escolhe o robô como um personagem, monta cor, apelido e tecnologias e vê cada ação no palco.</summary>
 public partial class Showroom : Node3D
 {
-    private enum Act { Idle, Walk, Run, Fire, Siege, Charge, Destroy }
+    private enum Act { Idle, Walk, Run, Fire, Siege, Destroy }
 
     private const float WreckTime = 5; // tempo para ver a carcaça antes de o robô voltar
     private const float ShotReach = 14;
@@ -42,13 +42,12 @@ public partial class Showroom : Node3D
     // Quem anda desloca este nó para trás: o robô caminha de verdade sem sair do palco.
     private Node3D _carrier = new();
     private IUnitView _view = null!;
-    private SwarmRenderer? _swarm;
     private UnitDef _def;
     private Act _act;
     private float _time, _walked, _nextShot, _nextBurst;
     private bool _wrecked;
 
-    public event Action<UnitDef>? SimulatePressed;
+    public event Action<UnitDef>? TestPressed;
     public IReadOnlyList<UnitDef> Defs => _defs;
 
     public Showroom(IEnumerable<UnitDef> defs, IReadOnlyList<TechDef> techs, Loadout loadout)
@@ -82,7 +81,7 @@ public partial class Showroom : Node3D
 
         var acts = Bar(root, Control.LayoutPreset.CenterBottom, -262);
         var group = new ButtonGroup();
-        foreach (var (act, name) in ((Act, string)[])[(Act.Idle, "Parado"), (Act.Walk, "Andar"), (Act.Run, "Correr"), (Act.Fire, "Atirar"), (Act.Siege, "Cerco"), (Act.Charge, "Investida"), (Act.Destroy, "Destruir")])
+        foreach (var (act, name) in ((Act, string)[])[(Act.Idle, "Parado"), (Act.Walk, "Andar"), (Act.Run, "Correr"), (Act.Fire, "Atirar"), (Act.Siege, "Cerco"), (Act.Destroy, "Destruir")])
             acts.AddChild(_acts[act] = Ui.Toggle(name, group, act == Act.Idle, () => Play(act)));
         RenderPortraits();
         Choose(_def);
@@ -188,7 +187,7 @@ public partial class Showroom : Node3D
         {
             var (name, picture, old) = _cards[def.Id];
             old?.QueueFree();
-            var render = new Portrait(def.Id, _look, def.Radius);
+            var render = new Portrait(def.Id, def.Radius);
             AddChild(render);
             picture.Texture = render.GetTexture();
             _cards[def.Id] = (name, picture, render);
@@ -266,21 +265,14 @@ public partial class Showroom : Node3D
         }
         column.AddChild(grid);
         column.AddChild(new Control { CustomMinimumSize = new Vector2(0, 8) });
-        column.AddChild(Ui.Primary("Testar na arena", () => SimulatePressed?.Invoke(_def)));
+        column.AddChild(Ui.Primary("Testar no campo", () => TestPressed?.Invoke(_def)));
     }
 
     private static float DamagePerSecond(UnitDef d) => d.Damage * Battle.TicksPerSecond / d.ShotTicks;
 
     private static string Role(string id) => id switch
     {
-        "swarm" => "Enxame  ·  muitos e frágeis",
-        "giant" => "Artilharia  ·  explosões em área",
-        "bastion" => "Linha de fogo  ·  longo alcance",
-        "tarantula" => "Colosso  ·  canhões pesados",
-        "soldier" => "Infantaria  ·  versátil",
-        "spider" => "Caçadora  ·  forte contra gigantes",
         "rifleman" => "Vorrak  ·  unidade básica",
-        "boomstrider" => "Nhar'ek  ·  investe à velocidade do som",
         "stingwing" => "Nhar'ek  ·  voa e dispara a própria mão",
         _ => "",
     };
@@ -304,6 +296,7 @@ public partial class Showroom : Node3D
         }
         foreach (var child in _techList.GetChildren()) child.QueueFree();
         var own = _techs.Where(t => t.Unit == _def.Id).ToArray();
+        _slots.Visible = own.Length > 0;
         _slots.Text = $"Tecnologias  {own.Count(_loadout.Has)}/{TechDef.Slots}";
         foreach (var tech in own)
         {
@@ -324,16 +317,15 @@ public partial class Showroom : Node3D
     private void Choose(UnitDef def)
     {
         _def = def;
-        _acts[Act.Run].Visible = def.Id is "soldier" or "rifleman"; // os outros só têm um passo
+        _acts[Act.Run].Visible = def.Id is "rifleman"; // os outros só têm um passo
         _acts[Act.Siege].Visible = def.AnchorRange > 0;
-        _acts[Act.Charge].Visible = def.ChargeRange > 0;
         _nickname.Text = _loadout.Names.GetValueOrDefault(def.Id, "");
         _nickname.PlaceholderText = def.Name;
         ShowName();
         ShowStats();
         Play(Act.Idle);
         // Quem voa fica acima do palco e precisa de mais folga para não entrar atrás dos botões.
-        float size = Mathf.Max(_view.CenterHeight, def.Radius * 1.9f) * (def.Flying ? 1.25f : _view is BoomstriderView ? 1.4f : 1); // a crista dele passa bem do centro
+        float size = Mathf.Max(_view.CenterHeight, def.Radius * 1.9f) * (def.Flying ? 1.25f : 1);
         // Mira abaixo do centro: o robô sobe na tela e não fica atrás dos cartões.
         _camera.Fit(Vector3.Up * (_view.CenterHeight * 0.85f - size * 0.35f), size * 4.6f);
         _stage.SetShaderParameter("radius", size * 1.25f);
@@ -351,8 +343,7 @@ public partial class Showroom : Node3D
         _missiles.Clear();
         _carrier.QueueFree();
         AddChild(_carrier = new Node3D());
-        _swarm = null;
-        (_view, _swarm) = UnitModels.Create(_carrier, _def.Id, _look, Facing);
+        _view = UnitModels.Create(_carrier, _def.Id, Vector3.Zero, Facing, altitude: 0.25f);
         if (_view is RiflemanView rifleman) rifleman.Kneeling = act == Act.Siege;
         if (act == Act.Destroy && _view is IHeavyView heavy) heavy.StartFall();
     }
@@ -364,14 +355,10 @@ public partial class Showroom : Node3D
         if (_act == Act.Destroy) Destroy(dt);
         else
         {
-            // Agacha, dispara e trota até a próxima.
-            float brace = _def.ChargeWindupTicks * Battle.Dt, cycle = _time % (brace + 3.2f);
-            bool bracing = _act == Act.Charge && cycle < brace, charging = _act == Act.Charge && cycle >= brace && cycle < brace + 1.1f;
             float speed = _act switch
             {
-                Act.Charge => bracing ? 0 : charging ? _def.ChargeSpeed : cycle < brace + 2.6f ? _def.Speed : 0,
                 Act.Walk or Act.Run when _def.Flying => _def.Speed * (0.72f + 0.28f * Mathf.Sin(_time * 1.9f)), // em arrancadas
-                Act.Walk => _view is SoldierView or RiflemanView ? SoldierView.WalkSpeed : _def.Speed,
+                Act.Walk => _view is RiflemanView ? RiflemanView.WalkSpeed : _def.Speed,
                 Act.Run => _def.Speed,
                 Act.Fire when _def.Flying => _def.Speed * 0.5f, // atira sem parar de voar
                 _ => 0,
@@ -380,17 +367,11 @@ public partial class Showroom : Node3D
             Vector3 position = Facing * _walked;
             _carrier.Position = -position;
             if (_view is StingwingView stingwing) stingwing.Charging = _act == Act.Fire && _time >= _nextShot - _def.WindupTicks * Battle.Dt;
-            var strider = _view as BoomstriderView;
-            strider?.Prepare(bracing, charging);
             _view.Animate(position, Facing * speed, Facing, dt);
-            strider?.Blow(_effects, dt, position);
-            // O gigante informa os passos no mundo; os outros, no próprio espaço em que andam.
-            foreach (var foot in _view.Footfalls) _effects.FootDust(_view is GiantView ? foot : foot - position, _view.StepWeight * 0.4f);
-            if (_swarm != null) _swarm.CustomAabb = new Aabb(position - Vector3.One * 3, Vector3.One * 6);
+            foreach (var foot in _view.Footfalls) _effects.FootDust(foot - position, _view.StepWeight * 0.4f);
         }
         _stage.SetShaderParameter("walked", _walked);
         if (_act is Act.Fire or Act.Siege && _time >= _nextShot) Shoot();
-        _swarm?.Flush();
         MoveShots(dt);
     }
 
@@ -406,7 +387,7 @@ public partial class Showroom : Node3D
             var missile = MissileFlight.Create(muzzle);
             AddChild(missile);
             _missiles.Add((missile, muzzle, _launched++, new float[2]));
-            _effects.MissileLaunch(muzzle, Facing, SkitterRenderer.Acid);
+            _effects.MissileLaunch(muzzle, Facing, StingwingView.Acid);
             return;
         }
         var node = new MeshInstance3D
@@ -431,9 +412,9 @@ public partial class Showroom : Node3D
             Vector3 path = node.Position - before;
             MissileFlight.Aim(node, path);
             for (state[1] += path.Length(); state[1] >= 0.13f; state[1] -= 0.13f)
-                _effects.MissileTrail(node.Position - path.Normalized() * (state[1] + 0.2f), SkitterRenderer.Acid);
+                _effects.MissileTrail(node.Position - path.Normalized() * (state[1] + 0.2f), StingwingView.Acid);
             if (done < 1) continue;
-            _effects.MissileHit(node.Position, SkitterRenderer.Acid);
+            _effects.MissileHit(node.Position, StingwingView.Acid);
             node.QueueFree();
         }
         _missiles.RemoveAll(m => m.State[0] >= _def.Range);
@@ -458,7 +439,7 @@ public partial class Showroom : Node3D
             {
                 _wrecked = true;
                 heavy.BecomeWreck();
-                if (heavy.Light) _effects.SmallDeath(Vector3.Zero, SkitterRenderer.Acid);
+                if (heavy.Light) _effects.SmallDeath(Vector3.Zero, StingwingView.Acid);
                 else _effects.BigDeath(Vector3.Zero, team);
             }
             else if (heavy.Light)

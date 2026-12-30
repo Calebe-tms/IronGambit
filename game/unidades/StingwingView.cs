@@ -10,6 +10,8 @@ namespace IronGambit;
 /// </summary>
 public partial class StingwingView : Node3D, IHeavyView
 {
+    /// <summary>Verde-ácido dos Nhar'ek.</summary>
+    public static readonly Color Acid = new("8cff3a");
     /// <summary>Altura dos pés em batalha.</summary>
     public const float FlightHeight = 3.4f;
     private const float Pivot = 1.1f; // o corpo inclina em volta da cintura

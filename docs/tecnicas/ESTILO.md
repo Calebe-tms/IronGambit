@@ -18,7 +18,7 @@ Robôs de guerra pesados e foscos, lutando em planetas e estações espaciais, l
 
 ## Cenário
 
-A Sobrevivência acontece no planeta deserto, que também pode ser visto na aba Mapas do Lab. A arena do Lab ainda é um chão liso, com grade. A aba Amostra do Lab mostra a **proposta** de novo visual, ainda sem aprovação: cada peça marca o chão e recebe a cor dele, rochas em conjuntos com clareiras livres, poucas cores repetidas em tudo e o destaque reservado às unidades. Todo objeto precisa ser entendido de relance: o que é e por que está ali. Os cenários (planetas e estações) estão descritos em [LORE.md](../jogo/LORE.md).
+No campo de teste do Lab há três mapas: o planeta deserto, a base e um campo liso, com grade. O mapa Base mostra a **proposta** de novo visual, ainda sem aprovação: cada peça marca o chão e recebe a cor dele, rochas em conjuntos com clareiras livres, poucas cores repetidas em tudo e o destaque reservado às unidades. Todo objeto precisa ser entendido de relance: o que é e por que está ali. Os cenários (planetas e estações) estão descritos em [LORE.md](../jogo/LORE.md).
 
 ## Cores
 

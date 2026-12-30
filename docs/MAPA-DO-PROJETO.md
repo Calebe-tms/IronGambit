@@ -7,14 +7,15 @@ Onde fica cada coisa no IronGambit.
 | Pasta | O que tem |
 |---|---|
 | `abrir` | Atalhos de dois cliques: **Jogar**, **Lab ao vivo** e **Atualizar executavel** |
-| `docs/jogo` | O jogo: [lore](jogo/LORE.md), [Sobrevivência](jogo/modo_sobrevivencia.md), `civilizacoes` e `unidades` |
+| `docs/jogo` | O jogo: [lore](jogo/LORE.md), `civilizacoes` |
 | `docs/tecnicas` | Como fazemos: [estilo](tecnicas/ESTILO.md), [técnicas de mapa e modelo](tecnicas/TECNICAS.md), [guia da prancha](tecnicas/guia-da-prancha.md) |
 | `sim` | Regras e cálculos, sem nada de visual |
-| `data` | Os números: vida, dano, custos, mapa |
+| `data` | Os números: vida, dano, mapas |
 | `game` | Tudo o que aparece na tela |
 | `assets` | Modelos e texturas prontos |
 | `tools` | Scripts que geram os modelos, o executável e o Lab ao vivo |
 | `tests` | Testes das regras |
+| `arquivo` | O que saiu do jogo: não compila e não vai no executável. Ver [LEIA](../arquivo/LEIA.md) |
 | `build` | O executável gerado; não vai para o git |
 
 O motor é o Godot 4.8, instalado fora do projeto. A configuração dele fica em `project.godot` e `export_presets.cfg`, na raiz.
@@ -33,35 +34,24 @@ data (números) → sim (calcula a batalha) → game (desenha o que aconteceu) �
 
 | Assunto | Arquivo |
 |---|---|
-| Batalha: andar, mirar, atirar, investir, voar, dano e morte | `sim/Battle.cs` |
+| Batalha: andar, mirar, atirar, ajoelhar, voar, dano e morte | `sim/Battle.cs` |
+| Teste de uma unidade contra outra em um mapa | `sim/Duel.cs` |
 | Ficha de uma unidade e a conta do dano | `sim/UnitDef.cs` |
-| Sobrevivência: ondas, metal, energia, produção | `sim/Survival.cs` |
-| Construções | `sim/Building.cs`, `sim/StructureDef.cs`, `data/survival.json` |
-| Tecnologias do hangar | `sim/TechDef.cs`, `data/techs.json` |
+| Tecnologias do hangar (nenhuma por enquanto) | `sim/TechDef.cs`, `data/techs.json` |
 | Caminho até o alvo, desviando de obstáculos | `sim/FlowField.cs` |
-| Mapa do deserto: o que barra a passagem | `sim/SurvivalMap.cs`, `data/deserto.json` |
-| Lutas da aba Amostra | `sim/Skirmish.cs`, `sim/SampleMap.cs`, `data/amostra.json` |
-| Batalhas prontas de teste | `sim/Scenarios.cs` |
+| Mapa do deserto: o que barra a passagem | `sim/DesertLayout.cs`, `data/deserto.json` |
+| Mapa da base: o que há no chão | `sim/SampleMap.cs`, `data/amostra.json` |
 
 ## Bonecos
 
-Números em `data/units.json` (robôs) e `data/civ_units.json` (Vorrak e Nhar'ek). O código e os shaders ficam em `game/unidades`.
+Números em `data/units.json`. O código e os shaders ficam em `game/unidades`.
 
 | Boneco | Id nos números | Código | Modelo em `assets/personagens` | Gerado por (`tools/blender`) |
 |---|---|---|---|---|
 | Rifleman (Vorrak) | `rifleman` | `RiflemanView.cs` | `rifleman` | `rifleman*.py` |
-| Skitterling (Nhar'ek) | `skitterling` | `SkitterRenderer.cs` | feito no próprio código | — |
 | Stingwing (Nhar'ek) | `stingwing` | `StingwingView.cs` | `stingwing` | `stingwing*.py` |
-| Boomstrider (Nhar'ek) | `boomstrider` | `BoomstriderView.cs` | `boomstrider` | `boomstrider*.py` |
-| Enxame | `swarm` | `SwarmRenderer.cs` | `enxame` | pronto, de terceiros |
-| Gigante | `giant` | `GiantView.cs` | `gigante` | pronto, de terceiros |
-| Bastião | `bastion` | `BastionView.cs` | `bastiao` | `bastiao.py` |
-| Tarântula | `tarantula` | `TarantulaView.cs` | `tarantula` | `tarantula.py` |
-| Soldado | `soldier` | `SoldierView.cs` | `soldado` (só esqueleto e animações) | placas feitas no código |
-| Aranha | `spider` | `SpiderView.cs`, `SpiderModel.cs` | feito no próprio código | — |
-| Coletor | fica em `sim/Survival.cs` | `CollectorView.cs` | feito no próprio código | — |
 
-- `soldado.glb` também empresta animações ao Rifleman e à Stingwing: não apague.
+- `tools/blender/animacoes/soldado.glb` empresta animações aos dois geradores: não apague.
 - `UnitModels.cs` liga o id ao código; `TeamLook.cs` cuida das cores do time.
 - As texturas ficam ao lado do modelo porque o Godot as extrai ali a cada importação.
 - Autores e licenças: `CREDITS.md`, na raiz.
@@ -70,12 +60,11 @@ Números em `data/units.json` (robôs) e `data/civ_units.json` (Vorrak e Nhar'ek
 
 | Pasta em `game` | O que tem |
 |---|---|
-| `telas` | Menu, Sobrevivência, Lab (hangar, arena, mapas, Amostra), Lab ao vivo, e `BattleView.cs`, que desenha a batalha |
+| `telas` | Lab (`LabApp.cs`), palco das unidades (`Showroom.cs`), campo de teste (`TestField.cs`, `FieldMap.cs`), Lab ao vivo, `BattleView.cs` (desenha a batalha) e barras de vida |
 | `unidades` | Bonecos, seus shaders e as cores do time |
-| `construcoes` | Modelos das construções e o cursor de construir |
-| `mapa` | Deserto, cenário da Amostra, chão, céu e luz base |
+| `mapa` | Deserto, base e seus prédios de cenário, chão, céu e luz |
 | `efeitos` | Tiros, explosões, poeira, destroços e acabamento da luz |
-| `interface` | Câmeras, painéis, minimapa, barras de vida e retratos |
+| `interface` | Câmeras, painéis e retratos |
 
 ## Cenário
 
@@ -84,13 +73,13 @@ Números em `data/units.json` (robôs) e `data/civ_units.json` (Vorrak e Nhar'ek
 | Rochas, plantas e postes | `assets/cenario/deserto`, reduzidos por `tools/deserto/simplificar.gd` |
 | Texturas de chão, rocha, metal e o céu | `assets/texturas` |
 | Relevo, rochas e ruínas do deserto | `game/mapa/DesertMap.cs`, `DesertProps.cs`, `DesertBuildings.cs` |
-| Novo visual, em teste | `game/mapa/SampleGround.cs` e `amostra_*` |
+| Mapa da base | `game/mapa/SampleGround.cs`, `amostra_*` e os prédios de `StructureModels.cs` |
 
 ## Onde pôr coisa nova
 
 | O que é | Onde vai |
 |---|---|
-| Boneco | números em `data/civ_units.json`; código e shader em `game/unidades`; modelo em `assets/personagens/NOME`; gerador em `tools/blender`; descrição em `docs/jogo/unidades` |
-| Mapa | posições em `data`; visual em `game/mapa`; peças em `assets/cenario/NOME` |
+| Boneco | números em `data/units.json`; código e shader em `game/unidades`, ligados em `UnitModels.cs`; modelo em `assets/personagens/NOME`; gerador em `tools/blender`; descrição em `docs/jogo/unidades` |
+| Mapa | posições em `data`; visual em `game/mapa`, ligado em `game/telas/FieldMap.cs`; peças em `assets/cenario/NOME` |
 | Técnica que funcionou | `docs/tecnicas/TECNICAS.md` |
 | Decisão de regra ou história | `docs/jogo` |

@@ -2,22 +2,10 @@ using System.Text.Json;
 
 namespace IronGambit.Sim;
 
-/// <summary>Jazida de metal. Acaba.</summary>
-public sealed class Deposit(Vec2 pos, int amount)
-{
-    public Vec2 Pos { get; } = pos;
-    public int Total { get; } = amount;
-    public int Left { get; internal set; } = amount;
-}
-
-/// <summary>Anel de jazidas em volta da base: quantas, a que distância e com quanto metal cada uma.</summary>
-public readonly record struct DepositRing(int Count, float Near, float Far, int Amount);
-
 /// <summary>
-/// Mapa redondo da Sobrevivência, lido de um arquivo (data/deserto.json). Rochas e ruínas ficam sempre no mesmo lugar;
-/// a semente só sorteia as jazidas. O cenário lê daqui tudo o que barra o caminho.
+/// Vale redondo do deserto, lido de um arquivo (data/deserto.json). O cenário lê daqui tudo o que barra o caminho.
 /// </summary>
-public sealed class SurvivalMap
+public sealed class DesertLayout
 {
     // Colunas, postes e o que há de rocha em cada lugar marcante acompanham o desenho do cenário, por isso ficam no código.
     public static readonly float[] Poles = [.. Enumerable.Range(0, 12).Select(i => 44 + i * 21f)];
@@ -32,22 +20,15 @@ public sealed class SurvivalMap
     public Vec2 Ship { get; }
     public Vec2 Outpost { get; }
     public Vec2 Gambit { get; }
-    /// <summary>Onde fica o núcleo.</summary>
+    /// <summary>Centro da clareira.</summary>
     public Vec2 Base { get; }
-    /// <summary>Metade do lado do núcleo.</summary>
-    public const float CoreHalf = 12;
-    /// <summary>De onde saem as ondas, em volta da base.</summary>
-    public Vec2[] Entries { get; }
     /// <summary>Mesetas e pontas do paredão: rocha alta, que barra tiro e passagem.</summary>
     public Obstacle[] Mesas { get; }
     /// <summary>Montes de pedra: barram a passagem, mas não o tiro.</summary>
     public Obstacle[] Boulders { get; }
     public Obstacle[] Craters { get; }
-    public (string Robot, Vec2 Pos)[] Wrecks { get; }
-    public DepositRing[] Rings { get; }
-    private readonly Obstacle[] _all;
 
-    private SurvivalMap(JsonElement root)
+    private DesertLayout(JsonElement root)
     {
         Name = root.GetProperty("name").GetString()!;
         Half = root.GetProperty("half").GetSingle();
@@ -57,13 +38,9 @@ public sealed class SurvivalMap
         Outpost = Point(root.GetProperty("outpost"));
         Gambit = Point(root.GetProperty("gambit"));
         Base = root.TryGetProperty("base", out var home) ? Point(home) : default;
-        Entries = [.. root.GetProperty("entries").EnumerateArray().Select(Point)];
         Mesas = Circles("mesas", ObstacleKind.Building);
         Boulders = Circles("boulders", ObstacleKind.Rubble);
         Craters = Circles("craters", ObstacleKind.Rubble);
-        Wrecks = [.. root.GetProperty("wrecks").EnumerateArray().Select(w => (w.GetProperty("robot").GetString()!, Point(w.GetProperty("pos"))))];
-        Rings = [.. root.GetProperty("deposits").EnumerateArray().Select(r => new DepositRing(
-            r.GetProperty("count").GetInt32(), r.GetProperty("near").GetSingle(), r.GetProperty("far").GetSingle(), r.GetProperty("amount").GetInt32()))];
         _all = Solids();
 
         Obstacle[] Circles(string name, ObstacleKind kind) => [.. root.GetProperty(name).EnumerateArray()
@@ -72,10 +49,10 @@ public sealed class SurvivalMap
 
     private static Vec2 Point(JsonElement p) => new(p[0].GetSingle(), p[1].GetSingle());
 
-    public static SurvivalMap Parse(string json)
+    public static DesertLayout Parse(string json)
     {
         using var document = JsonDocument.Parse(json);
-        return new SurvivalMap(document.RootElement);
+        return new DesertLayout(document.RootElement);
     }
 
     /// <summary>Tudo o que barra o caminho: as rochas do arquivo e o que há de sólido no cenário.</summary>
@@ -91,7 +68,6 @@ public sealed class SurvivalMap
             Block(ObstacleKind.Building, Ship, -0.41f * along, -0.91f * along, r);
         foreach (var (x, y, r) in ((float, float, float)[])[(-3, -3, 4), (-8.3f, 5, 4.5f), (1.5f, 8.2f, 3), (5.3f, -3.5f, 4), (-1.5f, 11.5f, 3.2f), (-5.5f, -9.5f, 4.5f)])
             Block(ObstacleKind.Rubble, Outpost, x, y, r);
-        foreach (var (_, pos) in Wrecks) Block(ObstacleKind.Rubble, pos, 0, 0, 3);
         Block(ObstacleKind.Rubble, Gambit, 0, 0, 6);
         foreach (float y in Poles) Block(ObstacleKind.Rubble, new Vec2(RoadX(y) + PoleOffset, y), 0, 0, 0.6f);
         return [.. all];
@@ -107,28 +83,8 @@ public sealed class SurvivalMap
         return t * t * (3 - 2 * t);
     }
 
-    /// <summary>O campo de batalha de uma partida, com as jazidas sorteadas pela semente.</summary>
-    public (MapDef Map, List<Deposit> Deposits) Create(ulong seed)
-    {
-        var rng = new Rng(seed * 31 + 7);
-        var deposits = new List<Deposit>();
+    /// <summary>O campo de batalha.</summary>
+    public MapDef Field() => new(Name, Half, Half, _all) { Radius = Radius };
 
-        // Anéis: quanto mais longe, mais metal. Os primeiros ficam sempre ao alcance da base.
-        foreach (var (count, near, far, amount) in Rings)
-            for (int i = 0; i < count; i++)
-                for (int attempt = 0; attempt < 80; attempt++)
-                {
-                    float angle = MathF.Tau * (i + rng.Range(0.15f, 0.85f)) / count, distance = rng.Range(near, far);
-                    var at = Base + new Vec2(MathF.Cos(angle), MathF.Sin(angle)) * distance;
-                    // No último recurso vale qualquer lugar livre da volta, para nunca faltar jazida.
-                    if (attempt > 40) at = Base + new Vec2(MathF.Cos(angle + attempt), MathF.Sin(angle + attempt)) * distance;
-                    if (at.Length > Radius - 6 || _all.Any(o => (o.Pos - at).Length - o.Radius < 6) || deposits.Exists(d => (d.Pos - at).Length < 14)) continue;
-                    deposits.Add(new Deposit(at, amount));
-                    break;
-                }
-
-        return (Field(), deposits);
-    }
-
-    private MapDef Field() => new(Name, Half, Half, _all) { Radius = Radius };
+    private readonly Obstacle[] _all;
 }

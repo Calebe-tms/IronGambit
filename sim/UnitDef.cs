@@ -12,12 +12,10 @@ public sealed record UnitDef(
     int Magazine = 0, int ReloadTicks = 0,
     // Modo cerco: com inimigo até AnchorRange, para, leva AnchorTicks para se firmar e ganha alcance e precisão.
     float AnchorRange = 0, float AnchorAccuracy = 0, int AnchorTicks = 0,
-    // Voa: passa por cima de rochas, muralhas e construções, e só esbarra em quem também voa.
+    // Voa: passa por cima de rochas e muralhas, e só esbarra em quem também voa.
     bool Flying = false,
     // Passos carregando cada tiro, com o alvo ao alcance, depois da recarga.
-    int WindupTicks = 0,
-    // Investida: de longe, agacha ChargeWindupTicks e dispara em linha reta, ferindo uma vez cada inimigo que atropela. Depois descansa.
-    float ChargeRange = 0, float ChargeSpeed = 0, float ChargeDamage = 0, int ChargeWindupTicks = 0, int ChargeRestTicks = 0)
+    int WindupTicks = 0)
 {
     /// <summary>Ataca encostado: não há bala para desenhar.</summary>
     public bool Melee => Range <= 1.5f;

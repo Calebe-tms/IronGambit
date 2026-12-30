@@ -2,7 +2,7 @@
 #   shaders                          -> trocados na hora pelo próprio Lab (game/telas/LiveReload.cs)
 #   código, dados, modelos, texturas -> abre a versão nova por trás; a antiga só fecha quando a nova está pronta
 # Termina quando a janela do Lab é fechada. Conversa com o jogo por arquivos em .godot/ao_vivo.
-param([string[]]$Extra = @()) # opções a mais para o Lab, como --tab=amostra
+param([string[]]$Extra = @()) # opções a mais para o Lab, como --tab=campo
 $ErrorActionPreference = 'Stop'
 $raiz = Split-Path $PSScriptRoot -Parent
 $pasta = "$raiz\.godot\ao_vivo"

@@ -8,11 +8,11 @@
 powershell -ExecutionPolicy Bypass -File tools/publicar.ps1
 ```
 
-Ele sempre sai em `build/IronGambit/IronGambit.exe`, com os dois modos (Sobrevivência e Lab). Não crie outro destino nem outro nome. Se o jogo estiver aberto, peça para fechá-lo; não encerre o processo.
+Ele sempre sai em `build/IronGambit/IronGambit.exe`, que abre o Lab. Não crie outro destino nem outro nome. Se o jogo estiver aberto, peça para fechá-lo; não encerre o processo.
 
 ## Projeto
 
 - O dono do projeto não modela nem configura nada à mão: tudo é feito por código.
 - Regras do jogo em `sim` (C# puro, determinístico, com testes em `tests`); visual em `game`; números em `data`.
-- O modo Sobrevivência está descrito em `docs/jogo/modo_sobrevivencia.md`; mantenha-o atualizado.
+- O jogo está sendo reinventado. `arquivo/` guarda o que saiu (Sobrevivência e outras unidades): não use nem atualize sem pedido.
 - Onde fica cada coisa está em `docs/MAPA-DO-PROJETO.md`; ao criar, mover ou apagar arquivos, siga essa organização e atualize-o.

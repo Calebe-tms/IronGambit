@@ -244,7 +244,7 @@ def missile():
 rig = anima.armature()
 skin(rig)
 rocket = missile()
-anima.animate(rig, os.path.join(ROOT, "assets", "personagens", "soldado", "soldado.glb"))
+anima.animate(rig, os.path.join(ROOT, "tools", "blender", "animacoes", "soldado.glb"))
 
 for o in scene.objects:
     o.select_set(o in (body, rig, rocket))

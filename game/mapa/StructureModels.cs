@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Godot;
-using IronGambit.Sim;
 using static IronGambit.HullBuilder;
 
 namespace IronGambit;
@@ -21,20 +20,20 @@ public static class StructureModels
 
     private static readonly Dictionary<string, Model> Cache = [];
 
-    public static Model Get(StructureDef def)
+    public static Model Get(string id, float size)
     {
-        string key = $"{def.Id}:{def.SizeX}";
+        string key = $"{id}:{size}";
         if (Cache.TryGetValue(key, out var model)) return model;
-        var built = def.Id switch
+        var built = id switch
         {
             "core" => Core(), "barracks" => Barracks(), "hive" => Hive(), "nest" => Nest(), "forge" => Forge(),
             "tower" => Tower(), "bunker" => Bunker(), "wall" => Wall(),
             "generator" => Generator(), "pylon" => Pylon(), "depot" => Depot(),
-            _ => throw new KeyNotFoundException($"Construção sem modelo: {def.Id}"),
+            _ => throw new KeyNotFoundException($"Construção sem modelo: {id}"),
         };
         // Largura em que cada malha foi desenhada, quando difere do terreno.
-        float drawn = def.Id switch { "core" => 8, "tower" => 4, "bunker" => 6, _ => def.SizeX };
-        float scale = def.SizeX / drawn;
+        float drawn = id switch { "core" => 8, "tower" => 4, "bunker" => 6, _ => size };
+        float scale = size / drawn;
         return Cache[key] = built with { Scale = scale, Height = built.Height * scale };
     }
 

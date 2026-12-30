@@ -9,10 +9,9 @@ Rascunho. O que está em **Decidido** veio do dono do projeto; o que está em **
 - Foram descobertas diversas outras formas de vida.
 - Os cenários são variados: planetas e estações espaciais.
 - Menu e interface com clima de guerra e exploração interplanetárias.
-- A lore vale para todos os modos (Sobrevivência, Lab).
+- O jogo está sendo reinventado: a lore vale para o que vier. Hoje só existe o Lab.
 - Referências: Mechabellum, StarCraft, Halo e Crysis.
-- A vila europeia saiu do jogo; por enquanto só há o planeta deserto, onde se joga a Sobrevivência.
-- Só há dois modos: Sobrevivência e Lab.
+- A vila europeia saiu do jogo; o cenário principal é o planeta deserto.
 - O Lab é uma escolha e criação de personagens, como em um RPG.
 
 ## Proposta
@@ -40,14 +39,13 @@ Não são uma terceira civilização. São a fauna de cada planeta, atraída pel
 
 | Modo | O que é |
 |---|---|
-| Sobrevivência | Posto de exploração num planeta desconhecido, segurando ondas |
 | Lab | Hangar da nave: ver os robôs e simular combates |
 
 ### Primeiros cenários
 
 | Cenário | Clima | Para que modo |
 |---|---|---|
-| Planeta deserto | Areia, rocha, céu alaranjado, ruínas antigas | Sobrevivência |
+| Planeta deserto | Areia, rocha, céu alaranjado, ruínas antigas | Campo de teste do Lab |
 | Estação orbital | Piso de metal, planeta ao fundo, sombras duras | Depois |
 | Planeta selvagem | Vegetação estranha, névoa, luz que vem das plantas | Depois |
 

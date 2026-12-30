@@ -7,8 +7,8 @@ using IronGambit.Sim;
 namespace IronGambit;
 
 /// <summary>
-/// Planeta deserto: o vale da Sobrevivência, entre paredões, com um templo antigo ao norte, um posto de mineração
-/// abandonado e uma nave caída. A estrada entra pelo desfiladeiro, ao sul. O que barra o caminho vem de <see cref="SurvivalMap"/>;
+/// Planeta deserto: um vale entre paredões, com um templo antigo ao norte, um posto de mineração
+/// abandonado e uma nave caída. A estrada entra pelo desfiladeiro, ao sul. O que barra o caminho vem de <see cref="DesertLayout"/>;
 /// onde se anda, o chão é plano como na simulação.
 /// </summary>
 public partial class DesertMap : Node3D
@@ -16,7 +16,7 @@ public partial class DesertMap : Node3D
     private const float Half = 430;
     private const int Cells = 640, Chunk = 64;
 
-    /// <summary>Até onde as sombras são desenhadas: mais longe na Sobrevivência, em que a câmera fica alta.</summary>
+    /// <summary>Até onde as sombras são desenhadas: a câmera pode ficar alta.</summary>
     public float ShadowDistance { get; init; } = 220;
 
     private readonly Random _random = new(21);
@@ -27,16 +27,16 @@ public partial class DesertMap : Node3D
     // Lugares, em metros (x, z). O norte (z negativo) é o fundo do vale.
     private readonly Vector2 Temple, Crystals, Ship, Outpost;
     private readonly (Vector2 At, float Radius)[] Craters;
-    private readonly SurvivalMap _map;
+    private readonly DesertLayout _map;
 
-    public DesertMap(SurvivalMap map)
+    public DesertMap(DesertLayout map)
     {
         _map = map;
         (Temple, Crystals, Ship, Outpost) = (At(map.Temple), At(map.Gambit), At(map.Ship), At(map.Outpost));
         Craters = [.. map.Craters.Select(c => (At(c.Pos), c.Radius / 1.35f))];
     }
 
-    public static SurvivalMap LoadMap() => SurvivalMap.Parse(FileAccess.GetFileAsString("res://data/deserto.json"));
+    public static DesertLayout LoadMap() => DesertLayout.Parse(FileAccess.GetFileAsString("res://data/deserto.json"));
 
     private readonly float[] _line = new float[Cells + 1];
     private Vector3[] _points = [];
@@ -114,7 +114,7 @@ public partial class DesertMap : Node3D
         });
     }
 
-    private static float RoadX(float z) => SurvivalMap.RoadX(z);
+    private static float RoadX(float z) => DesertLayout.RoadX(z);
 
     private static float RoadOffset(float x, float z)
     {
@@ -292,14 +292,6 @@ public partial class DesertMap : Node3D
             for (int i = 0; i < list.Count; i++) multi.SetInstanceTransform(i, list[i]);
             return new MultiMeshInstance3D { Multimesh = multi, MaterialOverride = paint };
         })];
-    }
-
-    /// <summary>Jazida de metal: quanto mais rica, maior.</summary>
-    public static Node3D BuildDeposit(Deposit deposit)
-    {
-        var node = new Node3D { Position = new Vector3(deposit.Pos.X, 0, deposit.Pos.Y) };
-        foreach (var part in Crystal(new Random((int)(deposit.Pos.X * 100)), Ore, 4 + deposit.Total / 500, 2.6f, 0.62f + deposit.Total / 9000f)) node.AddChild(part);
-        return node;
     }
 
     /// <summary>O gambito, ao lado do templo: ilumina o chão em volta.</summary>

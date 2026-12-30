@@ -3,7 +3,7 @@ using Godot;
 namespace IronGambit;
 
 /// <summary>Retrato de um robô para o cartão de seleção, desenhado uma vez fora da tela.</summary>
-public partial class Portrait(string id, TeamLook look, float radius) : SubViewport
+public partial class Portrait(string id, float radius) : SubViewport
 {
     public override void _Ready()
     {
@@ -22,9 +22,8 @@ public partial class Portrait(string id, TeamLook look, float radius) : SubViewp
         });
         AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-45, 35, 0), LightEnergy = 1.6f });
         AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-20, 200, 0), LightColor = new Color("9dbdff"), LightEnergy = 1 });
-        var (view, swarm) = UnitModels.Create(this, id, look, Vector3.Back);
+        var view = UnitModels.Create(this, id, Vector3.Zero, Vector3.Back, altitude: 0.25f);
         view.Animate(Vector3.Zero, Vector3.Zero, Vector3.Back, 0.1f);
-        swarm?.Flush();
         float height = view.CenterHeight, size = Mathf.Max(height, radius * 1.7f);
         var camera = new Camera3D { Fov = 30 };
         AddChild(camera);

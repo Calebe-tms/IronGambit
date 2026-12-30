@@ -10,6 +10,7 @@ namespace IronGambit;
 /// </summary>
 public partial class RiflemanView : Node3D, IUnitView
 {
+    public const float WalkSpeed = 1.6f;
     // Metros por segundo em que o pé apoiado não desliza, impressos pelo script do modelo.
     private const float WalkStride = 1.52f, RunStride = 3.2f, RunFrom = 2.2f;
     private const float NearDistance = 15, FarDistance = 42; // metros até a câmera

@@ -336,7 +336,7 @@ for item in things:
     item.parent = rig
     item.modifiers.new("esqueleto", "ARMATURE").object = rig
     item.hide_render = item is not thing
-anima.animate(rig, os.path.join(ROOT, "assets", "personagens", "soldado", "soldado.glb"), SCALE)
+anima.animate(rig, os.path.join(ROOT, "tools", "blender", "animacoes", "soldado.glb"), SCALE)
 if "poses" in ARGS:
     pose_views(rig, folder, ARGS["poses"].split(","))
 rig.animation_data.action = None

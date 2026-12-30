@@ -18,7 +18,6 @@ public partial class SampleGround : Node3D
     private static readonly Vector2 Plaza = new(-24, -6), Road = new(0.966f, 0.259f);
 
     private readonly SampleMap _map;
-    private readonly IReadOnlyDictionary<string, StructureDef> _structures;
     private readonly TeamLook _look;
     private readonly Random _random = new(12);
     private readonly FastNoiseLite _bumps = new() { Seed = 5, Frequency = 0.05f, FractalOctaves = 4 }, _fine = new() { Seed = 8, Frequency = 0.35f, FractalOctaves = 2 };
@@ -28,7 +27,7 @@ public partial class SampleGround : Node3D
     private NoiseTexture2D _noise = null!;
     private ImageTexture _heights = null!, _marked = null!;
 
-    public SampleGround(SampleMap map, IReadOnlyDictionary<string, StructureDef> structures, TeamLook look) => (_map, _structures, _look) = (map, structures, look);
+    public SampleGround(SampleMap map, TeamLook look) => (_map, _look) = (map, look);
 
     private float Range(float min, float max) => min + (max - min) * _random.NextSingle();
     private T Pick<T>(IReadOnlyList<T> list) => list[_random.Next(list.Count)];
@@ -49,11 +48,11 @@ public partial class SampleGround : Node3D
         BuildGrass();
         BuildTrees();
         Flush();
+        BuildBase();
         BuildWalls();
         BuildCables();
         BuildLights();
         BuildNest();
-        BuildWreck();
         BuildAir();
     }
 
@@ -88,7 +87,7 @@ public partial class SampleGround : Node3D
         return p.DistanceTo(a + ab * Mathf.Clamp((p - a).Dot(ab) / ab.LengthSquared(), 0, 1));
     }
 
-    private Vector2 HalfOf(string id) => new Vector2(_structures[id].SizeX, _structures[id].SizeY) / 2;
+    private static Vector2 HalfOf(SampleMap.Building b) => Vector2.One * (b.Size / 2);
 
     private void PaintMarks()
     {
@@ -101,7 +100,7 @@ public partial class SampleGround : Node3D
         }
         foreach (var b in _map.Buildings)
         {
-            Vector2 at = At(b.At), half = HalfOf(b.Id);
+            Vector2 at = At(b.At), half = HalfOf(b);
             float size = half.X, skirt = 1.6f + size * 0.22f;
             Stamp(Mark.Contact, at, size + skirt + 3, skirt, 1, p => Box(p, at, half));
             Stamp(Mark.Grass, at, size + 6, 3, 0.55f, p => Box(p, at, half) - 1);
@@ -127,8 +126,6 @@ public partial class SampleGround : Node3D
                 Stamp(Mark.Burnt, at, radius * 2.6f + 1, 0.55f, 0.45f, p => Segment(p, start, end) - 0.1f);
             }
         }
-        Vector2 wreck = At(_map.Wreck);
-        Stamp(Mark.Burnt, wreck, 9, 4.5f, 1, p => p.DistanceTo(wreck) - 1.6f);
         foreach (float[] w in _map.Walls)
         {
             Vector2 at = At(w);
@@ -189,7 +186,7 @@ public partial class SampleGround : Node3D
         foreach (var b in _map.Buildings)
         {
             // Terra que o vento encostou na laje: cobre a borda reta em alguns pontos.
-            float d = Box(p, At(b.At), HalfOf(b.Id));
+            float d = Box(p, At(b.At), HalfOf(b));
             if (d is > -1.2f and < 3) height += (1 - Mathf.SmoothStep(0, 2.6f, d + bump * 0.8f)) * (0.24f + Mathf.Max(0, bump + 0.2f) * 1.5f) * Mathf.SmoothStep(-1.2f, -0.2f, d);
         }
         foreach (float[] c in _map.Craters)
@@ -316,7 +313,7 @@ public partial class SampleGround : Node3D
     }
 
     private bool Blocked(Vector2 p, float margin) =>
-        _map.Buildings.Any(b => Box(p, At(b.At), HalfOf(b.Id)) < margin) || _map.Walls.Any(w => Box(p, At(w), Vector2.One) < margin) || _map.Craters.Concat(_map.Nest).Any(c => p.DistanceTo(At(c)) < c[2] + margin);
+        _map.Buildings.Any(b => Box(p, At(b.At), HalfOf(b)) < margin) || _map.Walls.Any(w => Box(p, At(w), Vector2.One) < margin) || _map.Craters.Concat(_map.Nest).Any(c => p.DistanceTo(At(c)) < c[2] + margin);
 
     /// <summary>Um conjunto de rochas: uma dominante, companheiras encostadas nela e o que se soltou, cada vez menor e mais raro para fora.</summary>
     private void BuildCluster(Vector2 at, float radius)
@@ -369,7 +366,7 @@ public partial class SampleGround : Node3D
                 Set(Pick(little), stone, At(c) + Vector2.FromAngle(Range(0, Mathf.Tau)) * c[2] * Range(0.85f, 1.7f), Range(0.18f, 0.7f), 0.2f, 0.5f, 1, Range(0.5f, 0.85f));
         foreach (var b in _map.Buildings)
         {
-            Vector2 half = HalfOf(b.Id);
+            Vector2 half = HalfOf(b);
             for (int i = 0; i < half.X * 5; i++)
             {
                 Vector2 way = Vector2.FromAngle(Range(0, Mathf.Tau));
@@ -441,9 +438,26 @@ public partial class SampleGround : Node3D
     }
 
     /// <summary>A muralha do jogo fecha a frente da base; a estrada passa pelo portão, no meio.</summary>
+    /// <summary>Os prédios da base: só cenário.</summary>
+    private void BuildBase()
+    {
+        foreach (var b in _map.Buildings)
+        {
+            var model = StructureModels.Get(b.Id, b.Size);
+            var facing = At(b.Facing);
+            float yaw = Motion.Yaw(new Vector3(facing.X, 0, facing.Y));
+            var holder = new Node3D { Position = On(At(b.At), 0) with { Y = 0 }, Scale = Vector3.One * model.Scale };
+            AddChild(holder);
+            var paint = b.Id == "barracks" ? _look.Vorrak : _look.Structure;
+            holder.AddChild(new MeshInstance3D { Mesh = model.Body, MaterialOverride = paint, Rotation = new Vector3(0, yaw, 0) });
+            if (model.Turret != null)
+                holder.AddChild(new MeshInstance3D { Mesh = model.Turret, MaterialOverride = _look.Structure, Position = model.Mount.Rotated(Vector3.Up, yaw), Rotation = new Vector3(0, yaw, 0) });
+        }
+    }
+
     private void BuildWalls()
     {
-        Mesh wall = StructureModels.Get(_structures["wall"]).Body;
+        Mesh wall = StructureModels.Get("wall", 2).Body;
         foreach (float[] w in _map.Walls)
             AddChild(new MeshInstance3D { Mesh = wall, MaterialOverride = _look.Structure, Position = On(At(w), -0.1f), RotationDegrees = new Vector3(0, 90, 0) });
     }
@@ -485,7 +499,7 @@ public partial class SampleGround : Node3D
         Color team = _look.Color.Lightened(0.15f), acid = new("a8e048");
         Vector2 core = At(_map.Buildings[0].At);
         foreach (var (x, z) in ((float, float)[])[(-13.5f, 9), (13.5f, 11), (13.5f, -10), (0, 15)]) Light(On(core + new Vector2(x, z), 2.2f), team, 5, 13);
-        foreach (var b in _map.Buildings.Skip(1)) Light(On(At(b.At) + At(b.Facing) * (HalfOf(b.Id).X + 1.2f), 1.8f), b.Id == "barracks" ? new Color("ff5a3a") : team, 3, 9);
+        foreach (var b in _map.Buildings.Skip(1)) Light(On(At(b.At) + At(b.Facing) * (HalfOf(b).X + 1.2f), 1.8f), b.Id == "barracks" ? new Color("ff5a3a") : team, 3, 9);
         foreach (float[] l in _map.Lamps)
         {
             // Poste de rua: o braço leva a lâmpada para cima da estrada.
@@ -501,19 +515,6 @@ public partial class SampleGround : Node3D
             Light(On(at + inward * 2, 3.8f), team, 11, 10);
         }
         foreach (float[] n in _map.Nest) Light(On(At(n), n[2] * 1.1f), acid, 1.8f, n[2] * 3.2f);
-    }
-
-    /// <summary>Um Gigante do jogador caído de costas, chamuscado, com fogo no peito.</summary>
-    private void BuildWreck()
-    {
-        Vector2 at = At(_map.Wreck);
-        var holder = new Node3D { Position = On(at + new Vector2(-1.8f, 0.6f), 0.75f), Basis = new Basis(Vector3.Up, 1.9f) * new Basis(Vector3.Right, Mathf.Pi / 2 - 0.08f) };
-        AddChild(holder);
-        UnitModels.Create(holder, "giant", _look, Vector3.Forward);
-        foreach (var part in holder.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>())
-            (part.MaterialOverride as ShaderMaterial)?.SetShaderParameter("burn", 0.45f);
-        Light(On(at, 1.8f), new Color("ff7a2c"), 5, 8);
-        AddChild(Drift(26, 5, On(at, 1.4f), new Vector3(0.6f, 0.2f, 0.6f), new Vector2(3, 3), new Color("1c1815"), 0.42f, new Vector3(0.35f, 1, 0.1f), 1.5f));
     }
 
     // ---- Ninho ----

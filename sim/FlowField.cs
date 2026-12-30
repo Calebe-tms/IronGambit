@@ -7,16 +7,13 @@ namespace IronGambit.Sim;
 internal sealed class FlowField
 {
     private const float Cell = 2;
-    private const int Straight = 10, Diagonal = 14, Solid = 100_000, Breach = 60, Lookahead = 6;
+    private const int Straight = 10, Diagonal = 14, Solid = 100_000, Lookahead = 6;
     private static readonly (int X, int Y)[] Around = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)];
 
     private readonly int _columns, _rows;
     private readonly float _halfX, _halfY, _radius;
     private readonly int[] _terrain, _cost, _distance;
-    private readonly Unit?[] _blocker;
     private readonly PriorityQueue<int, int> _open = new();
-
-    public bool HasGoal { get; private set; }
 
     public FlowField(MapDef map, float radius)
     {
@@ -25,7 +22,6 @@ internal sealed class FlowField
         _terrain = new int[_columns * _rows];
         _cost = new int[_terrain.Length];
         _distance = new int[_terrain.Length];
-        _blocker = new Unit?[_terrain.Length];
         foreach (var o in map.Obstacles) Fill(o.Pos, o.Radius + radius, o.Radius + radius, (i, d) =>
         {
             if (d.LengthSquared < (o.Radius + radius) * (o.Radius + radius)) _terrain[i] = Solid;
@@ -49,32 +45,16 @@ internal sealed class FlowField
             }
     }
 
-    /// <param name="team">Time de quem anda: as construções dele são parede, as do outro podem ser derrubadas.</param>
-    public void Compute(IEnumerable<Vec2> goals, int team, IEnumerable<Unit> units)
+    public void Compute(IEnumerable<Vec2> goals)
     {
         Array.Copy(_terrain, _cost, _cost.Length);
-        Array.Clear(_blocker);
-        foreach (var u in units)
-        {
-            if (u is not { Alive: true, Structure: { } s }) continue;
-            float reachX = s.SizeX / 2 + _radius, reachY = s.SizeY / 2 + _radius;
-            Fill(u.Pos, reachX, reachY, (i, d) =>
-            {
-                if (MathF.Abs(d.X) >= reachX || MathF.Abs(d.Y) >= reachY) return;
-                if (u.Team == team) _cost[i] = Solid;
-                else if (_cost[i] == 0) (_cost[i], _blocker[i]) = (Breach, u);
-            });
-        }
-
         Array.Fill(_distance, int.MaxValue);
         _open.Clear();
-        HasGoal = false;
         foreach (var goal in goals)
         {
             int start = CellAt(goal);
             _distance[start] = 0;
             _open.Enqueue(start, 0);
-            HasGoal = true;
         }
         while (_open.TryDequeue(out int cell, out int d))
         {
@@ -97,9 +77,8 @@ internal sealed class FlowField
         return x >= 0 && y >= 0 && x < _columns && y < _rows ? y * _columns + x : -1;
     }
 
-    public Vec2 Next(Vec2 from, out Unit? blocker)
+    public Vec2 Next(Vec2 from)
     {
-        blocker = null;
         int cell = CellAt(from);
         Vec2 best = from;
         for (int i = 0; i < Lookahead; i++)
@@ -109,12 +88,6 @@ internal sealed class FlowField
                 if (Neighbour(cell, n) is >= 0 and var near && _distance[near] < _distance[next]) next = near;
             if (next == cell) break;
             cell = next;
-            if (_blocker[cell] is { Alive: true } wall)
-            {
-                blocker = wall;
-                if (i == 0) best = Center(cell);
-                break;
-            }
             if (i == 0 || Clear(from, Center(cell))) best = Center(cell);
         }
         return best;

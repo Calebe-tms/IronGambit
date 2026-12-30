@@ -338,7 +338,6 @@ public partial class DesertMap
         Stand(posts.Build(), steel, At(-4, -14.5f), new Vector3(0, 4, 0));
 
         BuildPowerLine();
-        BuildWrecks(rust);
 
         // Barreiras onde a estrada entra no vale.
         var barrier = Model("concrete_road_barrier");
@@ -354,9 +353,9 @@ public partial class DesertMap
         var cable = new StandardMaterial3D { AlbedoColor = new Color("1d1a18"), Roughness = 0.8f };
         const float size = 1.55f;
         Transform3D? before = null;
-        for (int i = 0; i < SurvivalMap.Poles.Length; i++)
+        for (int i = 0; i < DesertLayout.Poles.Length; i++)
         {
-            float z = SurvivalMap.Poles[i], x = RoadX(z) + SurvivalMap.PoleOffset;
+            float z = DesertLayout.Poles[i], x = RoadX(z) + DesertLayout.PoleOffset;
             float heading = Mathf.Atan2(RoadX(z + 1) - RoadX(z - 1), 2);
             bool fallen = i == 3;
             var basis = new Basis(Vector3.Up, heading) * new Basis(Vector3.Back, fallen ? 1.32f : Range(-0.07f, 0.07f)) * new Basis(Vector3.Right, Range(-0.05f, 0.05f));
@@ -375,22 +374,6 @@ public partial class DesertMap
                     Stand(new HullBuilder().Cable(Paint.Metal, 0.03f, a, a.Lerp(b, 0.25f) + Vector3.Down * 1.0f, a.Lerp(b, 0.5f) + Vector3.Down * 1.35f, a.Lerp(b, 0.75f) + Vector3.Down * 1.0f, b).Build(), cable, Vector3.Zero);
                 }
             before = fallen ? null : here;
-        }
-    }
-
-    /// <summary>Carcaças de robôs de uma batalha antiga, enferrujadas e meio enterradas.</summary>
-    private void BuildWrecks(Material rust)
-    {
-        var look = new TeamLook(new Color("5a4a40"));
-        (float Sink, Vector3 Turn)[] poses = [(0.7f, new(12, 130, 62)), (0.9f, new(-14, 40, 24)), (0.9f, new(78, 70, 10))];
-        for (int i = 0; i < _map.Wrecks.Length; i++)
-        {
-            var (id, pos) = _map.Wrecks[i];
-            var (sink, turn) = poses[i % poses.Length];
-            var holder = new Node3D { Position = OnGround(pos.X, pos.Y, id == "giant" ? 0.8f : 1.1f - sink), RotationDegrees = turn };
-            AddChild(holder);
-            UnitModels.Create(holder, id, look, Vector3.Forward);
-            foreach (var mesh in holder.FindChildren("*", "MeshInstance3D", true, false).Cast<MeshInstance3D>()) mesh.MaterialOverride = rust;
         }
     }
 
