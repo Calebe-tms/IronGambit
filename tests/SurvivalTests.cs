@@ -174,6 +174,91 @@ public class SurvivalTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void StingwingsShootOnTheMoveAndSpreadOut()
+    {
+        var b = new Battle(1);
+        var def = Troops["stingwing"];
+        for (int i = 0; i < 6; i++) b.AddUnit(def, 0, new Vec2(-20, i * 1.5f));
+        b.AddUnit(Troops["rifleman"] with { Speed = 0, Damage = 0, MaxHp = 100000 }, 1, default);
+        var flyers = b.Units.Where(u => u.Def == def).ToArray();
+        int shots = 0, moving = 0;
+        float closest = float.MaxValue;
+        var speeds = new List<float>();
+        int samples = 0, fast = 0, floating = 0;
+        for (int i = 0; i < 1500; i++)
+        {
+            b.Step();
+            foreach (var e in b.Events.Where(e => e.Kind == BattleEventKind.Fired && e.Unit.Def == def))
+            {
+                shots++;
+                if ((e.Unit.Pos - e.Unit.PrevPos).Length > 0.01f) moving++;
+            }
+            if (i < 600) continue;
+            Assert.All(flyers, u => Assert.True(u.Pos.Length < def.Range + 2));
+            samples += flyers.Length;
+            fast += flyers.Count(u => (u.Pos - u.PrevPos).Length / Battle.Dt > def.Speed * 0.6f);
+            floating += flyers.Count(u => (u.Pos - u.PrevPos).Length / Battle.Dt < def.Speed * 0.4f);
+            speeds.Add(flyers.Average(u => (u.Pos - u.PrevPos).Length) / Battle.Dt);
+            closest = MathF.Min(closest, flyers.SelectMany(u => flyers.Where(o => o.Id > u.Id).Select(o => (o.Pos - u.Pos).Length)).Min());
+        }
+        output.WriteLine($"{moving} de {shots} tiros em movimento, {speeds.Average():F1} m/s em combate, distância mínima {closest:F1}, {100 * fast / samples}% em arrancada, {100 * floating / samples}% pairando");
+        Assert.True(shots > 80 && moving >= shots * 0.95f);
+        Assert.True(speeds.Average() > 0.9f);
+        Assert.True(fast > samples / 5 && floating > samples / 5, "deve alternar arrancadas e pausas");
+        Assert.True(closest > 1);
+    }
+
+    [Fact]
+    public void BoomstriderBracesThenTramplesEveryoneInLine()
+    {
+        var b = new Battle(1);
+        var def = Troops["boomstrider"];
+        var runner = b.AddUnit(def, 0, default);
+        var still = Troops["rifleman"] with { Speed = 0, Damage = 0, MaxHp = 1000 };
+        Unit near = b.AddUnit(still, 1, new Vec2(14, 0)), behind = b.AddUnit(still, 1, new Vec2(16, 0.4f)), aside = b.AddUnit(still, 1, new Vec2(14, 9));
+        for (int i = 0; i < def.ChargeWindupTicks; i++) b.Step();
+        Assert.Equal(default, runner.Pos);
+        b.Step();
+        Assert.True(runner.Charging > 0);
+        float fastest = 0;
+        while (runner.Charging > 0)
+        {
+            b.Step();
+            fastest = MathF.Max(fastest, (runner.Pos - runner.PrevPos).Length / Battle.Dt);
+        }
+        Assert.InRange(fastest, def.ChargeSpeed * 0.9f, def.ChargeSpeed * 1.5f);
+        Assert.Equal(1000 - (def.ChargeDamage - still.Armor), near.Hp);
+        Assert.Equal(near.Hp, behind.Hp);
+        Assert.Equal(1000, aside.Hp);
+        // Descansa antes de investir de novo.
+        for (int i = 0; i < 100; i++)
+        {
+            b.Step();
+            Assert.Equal(0, runner.Bracing + runner.Charging);
+        }
+    }
+
+    [Fact]
+    public void BoomstriderStopsAtBuildings()
+    {
+        var s = Create(free: true);
+        var tower = Build(s, "tower", 30, 0);
+        var runner = s.AddEnemy("boomstrider", tower.Pos + new Vec2(15, 0));
+        float full = tower.Hp;
+        bool charged = false;
+        for (int i = 0; i < 120 && tower.Hp == full; i++)
+        {
+            s.Step();
+            charged |= runner.Charging > 0;
+        }
+        Assert.True(charged, "não investiu");
+        Assert.Equal(full - runner.Def.ChargeDamage + tower.Def.Armor, tower.Hp);
+        Step(s, 0.2f);
+        Assert.Equal(0, runner.Charging);
+        Assert.True(runner.Pos.X > tower.Pos.X, "atravessou a torre");
+    }
+
+    [Fact]
     public void BarracksProducesRiflemen()
     {
         var s = Create(free: true);

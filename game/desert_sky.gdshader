@@ -11,6 +11,9 @@ void sky() {
 	color = mix(color, vec3(0.05, 0.08, 0.17), smoothstep(0.25, 0.8, up));
 	if (dir.y < 0.0) color = mix(vec3(0.86, 0.55, 0.32), vec3(0.30, 0.17, 0.10), clamp(-dir.y * 4.0, 0.0, 1.0));
 
+	// Só para a luz e os reflexos: a areia ao sol, vista de baixo para cima pelas peças.
+	if (AT_CUBEMAP_PASS && dir.y < 0.0) color = mix(color, vec3(0.62, 0.34, 0.17), smoothstep(0.0, 0.25, -dir.y));
+
 	vec3 center = normalize(planet_direction);
 	float size = 0.2;
 	vec3 right = normalize(cross(center, vec3(0.0, 1.0, 0.0)));

@@ -27,6 +27,13 @@ public partial class OrbitCamera : Camera3D
         _distance = _distanceGoal = distance;
     }
 
+    /// <summary>Giro, inclinação (radianos) e distância em relação ao enquadramento.</summary>
+    public float[] View
+    {
+        get => [_yawGoal, _pitchGoal, _distanceGoal / _fit];
+        set => (_yaw, _pitch, _distance) = (_yawGoal, _pitchGoal, _distanceGoal) = (value[0], value[1], value[2] * _fit);
+    }
+
     /// <summary>Vai até o ângulo dado, em graus, pelo caminho mais curto.</summary>
     public void LookFrom(float yaw, float pitch)
     {

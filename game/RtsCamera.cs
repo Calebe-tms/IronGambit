@@ -46,6 +46,13 @@ public partial class RtsCamera : Camera3D
         _focus = _focusGoal = focus;
     }
 
+    /// <summary>Giro, inclinação (graus), distância e foco (x, y, z) para onde a câmera vai.</summary>
+    public float[] View
+    {
+        get => [Mathf.RadToDeg(_yawGoal), Mathf.RadToDeg(_pitchGoal), _distanceGoal, _focusGoal.X, _focusGoal.Y, _focusGoal.Z];
+        set => SetView(value[0], value[1], value[2], new Vector3(value[3], value[4], value[5]));
+    }
+
     /// <summary>Leva o foco a um ponto do chão, suavemente.</summary>
     public void FocusOn(Vector3 point) => _focusGoal = point;
 

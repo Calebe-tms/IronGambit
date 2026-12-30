@@ -83,6 +83,24 @@ public partial class Main : Node3D
         StartBattle();
     }
 
+    public LabState.ArenaState State => new(_lab.Active ? -1 : _scene, _lab.Editing, _speed, _camera.View,
+        [.. _lab.Placed.Select(p => new LabState.Piece(p.Def.Id, p.Team, p.Pos.X, p.Pos.Y))]);
+
+    /// <summary>Volta ao campo ou à batalha de antes, do começo.</summary>
+    public void Restore(LabState.ArenaState state, IReadOnlyDictionary<string, UnitDef> defs)
+    {
+        _lab.Fill(state.Pieces.Where(p => defs.ContainsKey(p.Unit)).Select(p => new Lab.Placement(defs[p.Unit], p.Team, new Vec2(p.X, p.Y))));
+        if (state.Scene >= 0 && state.Scene < Scenes.Length)
+        {
+            _scene = state.Scene;
+            _lab.Show(false, false);
+        }
+        else _lab.Show(true, state.Editing || !_lab.CanFight);
+        SetSpeed(state.Speed);
+        StartBattle();
+        _camera.View = state.View;
+    }
+
     private void BuildEnvironment()
     {
         World.AddLighting(this);

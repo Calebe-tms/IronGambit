@@ -23,6 +23,7 @@ public static class UnitModels
             "soldier" => new SoldierView(look, Vector3.Zero, facing),
             "rifleman" => new RiflemanView(Vector3.Zero, facing),
             "stingwing" => new StingwingView(Vector3.Zero, facing, altitude: 0.25f),
+            "boomstrider" => new BoomstriderView(Vector3.Zero, facing),
             _ => throw new KeyNotFoundException($"Unidade sem modelo: {id}"),
         };
         parent.AddChild(node);

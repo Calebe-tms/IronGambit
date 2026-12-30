@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://game/cena_unida.gdshaderinc"
 
 // COLOR: cor do casco; alfa é brilho. UV: grupo da pata (0 ou 1) e quanto o vértice acompanha o passo.
 // INSTANCE_CUSTOM: fase do passo, quanto está andando e a mordida.
@@ -15,8 +16,8 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = tint.rgb;
+	ALBEDO = united(tint.rgb, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y, 0.35);
 	ROUGHNESS = 0.45;
 	METALLIC = 0.15;
-	EMISSION = tint.rgb * tint.a * 2.0;
+	EMISSION = tint.rgb * tint.a * mix(2.0, 1.1, cena_unida);
 }

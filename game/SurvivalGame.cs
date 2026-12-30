@@ -38,7 +38,7 @@ public partial class SurvivalGame : Node3D
     private double _accumulator;
     private float _speed = 1, _speedBeforePause = 1, _speedBeforeGuide = 1, _sinceEnd;
 
-    // Além das opções de Automation: [--seed=N] [--demo] (base pronta) [--warp=segundos] [--view=giro,inclinação,distância,x,z]
+    // Além das opções de Automation: [--seed=N] [--demo] (base pronta) [--warp=segundos] [--view=giro,inclinação,distância,x,z] [--follow=unidade] (a câmera acompanha)
 
     public override void _Ready()
     {
@@ -201,6 +201,8 @@ public partial class SurvivalGame : Node3D
         }
         _view!.Draw(_game.Finished ? 1f : (float)(_accumulator / Battle.Dt), dt);
         UpdateMarkers();
+        if (Automation.Argument("--follow=") is { } id && _game.Units.FirstOrDefault(u => u.Alive && u.Def.Id == id) is { } seen)
+            _camera.SetView(20, 38, 30, new Vector3(seen.Pos.X, 0, seen.Pos.Y));
         _hud.Refresh();
         if (_game.Finished && (_sinceEnd += realDt) > 1.5f) _hud.ShowResult();
     }

@@ -9,7 +9,7 @@ namespace IronGambit;
 /// <summary>Hangar: escolhe o robô como um personagem, monta cor, apelido e tecnologias e vê cada ação no palco.</summary>
 public partial class Showroom : Node3D
 {
-    private enum Act { Idle, Walk, Run, Fire, Siege, Destroy }
+    private enum Act { Idle, Walk, Run, Fire, Siege, Charge, Destroy }
 
     private const float WreckTime = 5; // tempo para ver a carcaça antes de o robô voltar
     private const float ShotReach = 14;
@@ -35,6 +35,7 @@ public partial class Showroom : Node3D
     private readonly VBoxContainer _techList = Ui.Column(6);
     private readonly LineEdit _nickname = new() { MaxLength = 18, CustomMinimumSize = new Vector2(0, 42) };
     private readonly Dictionary<string, (Label Name, TextureRect Picture, Portrait? Render)> _cards = [];
+    private readonly Dictionary<string, Button> _picks = [];
     private readonly Dictionary<Act, Button> _acts = [];
     private readonly Button _autoTurn;
 
@@ -48,6 +49,7 @@ public partial class Showroom : Node3D
     private bool _wrecked;
 
     public event Action<UnitDef>? SimulatePressed;
+    public IReadOnlyList<UnitDef> Defs => _defs;
 
     public Showroom(IEnumerable<UnitDef> defs, IReadOnlyList<TechDef> techs, Loadout loadout)
     {
@@ -80,10 +82,24 @@ public partial class Showroom : Node3D
 
         var acts = Bar(root, Control.LayoutPreset.CenterBottom, -262);
         var group = new ButtonGroup();
-        foreach (var (act, name) in ((Act, string)[])[(Act.Idle, "Parado"), (Act.Walk, "Andar"), (Act.Run, "Correr"), (Act.Fire, "Atirar"), (Act.Siege, "Cerco"), (Act.Destroy, "Destruir")])
+        foreach (var (act, name) in ((Act, string)[])[(Act.Idle, "Parado"), (Act.Walk, "Andar"), (Act.Run, "Correr"), (Act.Fire, "Atirar"), (Act.Siege, "Cerco"), (Act.Charge, "Investida"), (Act.Destroy, "Destruir")])
             acts.AddChild(_acts[act] = Ui.Toggle(name, group, act == Act.Idle, () => Play(act)));
         RenderPortraits();
         Choose(_def);
+    }
+
+    public LabState.HangarState State => new(_def.Id, (int)_act, _camera.View, _camera.AutoTurn);
+
+    public void Restore(LabState.HangarState state)
+    {
+        if (_defs.FirstOrDefault(d => d.Id == state.Unit) is not { } def) return;
+        Ui.Mark(_picks[def.Id]);
+        Choose(def);
+        var act = (Act)state.Act;
+        if (_acts.TryGetValue(act, out var button) && button.Visible) Play(act);
+        _camera.View = state.View;
+        _camera.AutoTurn = state.AutoTurn;
+        _autoTurn.SetPressedNoSignal(state.AutoTurn);
     }
 
     private void StopTurning()
@@ -106,19 +122,18 @@ public partial class Showroom : Node3D
 
     private void BuildStage()
     {
-        AddChild(new WorldEnvironment
+        var air = new Godot.Environment
         {
-            Environment = new Godot.Environment
-            {
-                BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = Background,
-                Sky = new Sky { SkyMaterial = new PanoramaSkyMaterial { Panorama = GD.Load<Texture2D>("res://assets/polyhaven/goegap_road.hdr") } },
-                AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color("aebfd8"), AmbientLightEnergy = 0.45f,
-                ReflectedLightSource = Godot.Environment.ReflectionSource.Sky,
-                TonemapMode = Godot.Environment.ToneMapper.Aces, TonemapWhite = 6,
-                GlowEnabled = true, GlowIntensity = 0.6f, GlowBloom = 0.02f, GlowHdrThreshold = 1.3f,
-                SsaoEnabled = true, SsaoRadius = 0.8f, SsaoIntensity = 2,
-            },
-        });
+            BackgroundMode = Godot.Environment.BGMode.Color, BackgroundColor = Background,
+            Sky = new Sky { SkyMaterial = new PanoramaSkyMaterial { Panorama = GD.Load<Texture2D>("res://assets/polyhaven/goegap_road.hdr") } },
+            AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color("aebfd8"), AmbientLightEnergy = 0.45f,
+            ReflectedLightSource = Godot.Environment.ReflectionSource.Sky,
+            TonemapMode = Godot.Environment.ToneMapper.Aces, TonemapWhite = 6,
+            GlowEnabled = true, GlowIntensity = 0.6f, GlowBloom = 0.02f, GlowHdrThreshold = 1.3f,
+            SsaoEnabled = true, SsaoRadius = 0.8f, SsaoIntensity = 2,
+        };
+        AddChild(new WorldEnvironment { Environment = air });
+        AddChild(new LightFinish(air, 0.3f));
         // Luz principal, preenchimento frio e contraluz que recorta a silhueta.
         AddChild(new DirectionalLight3D
         {
@@ -163,6 +178,7 @@ public partial class Showroom : Node3D
             card.AddChild(column);
             cards.AddChild(card);
             _cards[def.Id] = (name, picture, null);
+            _picks[def.Id] = card;
         }
     }
 
@@ -264,6 +280,7 @@ public partial class Showroom : Node3D
         "soldier" => "Infantaria  ·  versátil",
         "spider" => "Caçadora  ·  forte contra gigantes",
         "rifleman" => "Vorrak  ·  unidade básica",
+        "boomstrider" => "Nhar'ek  ·  investe à velocidade do som",
         "stingwing" => "Nhar'ek  ·  voa e dispara a própria mão",
         _ => "",
     };
@@ -309,13 +326,14 @@ public partial class Showroom : Node3D
         _def = def;
         _acts[Act.Run].Visible = def.Id is "soldier" or "rifleman"; // os outros só têm um passo
         _acts[Act.Siege].Visible = def.AnchorRange > 0;
+        _acts[Act.Charge].Visible = def.ChargeRange > 0;
         _nickname.Text = _loadout.Names.GetValueOrDefault(def.Id, "");
         _nickname.PlaceholderText = def.Name;
         ShowName();
         ShowStats();
         Play(Act.Idle);
         // Quem voa fica acima do palco e precisa de mais folga para não entrar atrás dos botões.
-        float size = Mathf.Max(_view.CenterHeight, def.Radius * 1.9f) * (def.Flying ? 1.25f : 1);
+        float size = Mathf.Max(_view.CenterHeight, def.Radius * 1.9f) * (def.Flying ? 1.25f : _view is BoomstriderView ? 1.4f : 1); // a crista dele passa bem do centro
         // Mira abaixo do centro: o robô sobe na tela e não fica atrás dos cartões.
         _camera.Fit(Vector3.Up * (_view.CenterHeight * 0.85f - size * 0.35f), size * 4.6f);
         _stage.SetShaderParameter("radius", size * 1.25f);
@@ -325,7 +343,7 @@ public partial class Showroom : Node3D
     private void Play(Act act)
     {
         (_act, _time, _walked, _nextShot, _nextBurst, _wrecked) = (act, 0, 0, 0.3f + _def.WindupTicks * Battle.Dt, 0, false);
-        _acts[act].SetPressedNoSignal(true);
+        Ui.Mark(_acts[act]);
         _effects.Clear();
         foreach (var (node, _) in _shots) node.QueueFree();
         _shots.Clear();
@@ -346,17 +364,26 @@ public partial class Showroom : Node3D
         if (_act == Act.Destroy) Destroy(dt);
         else
         {
+            // Agacha, dispara e trota até a próxima.
+            float brace = _def.ChargeWindupTicks * Battle.Dt, cycle = _time % (brace + 3.2f);
+            bool bracing = _act == Act.Charge && cycle < brace, charging = _act == Act.Charge && cycle >= brace && cycle < brace + 1.1f;
             float speed = _act switch
             {
+                Act.Charge => bracing ? 0 : charging ? _def.ChargeSpeed : cycle < brace + 2.6f ? _def.Speed : 0,
+                Act.Walk or Act.Run when _def.Flying => _def.Speed * (0.72f + 0.28f * Mathf.Sin(_time * 1.9f)), // em arrancadas
                 Act.Walk => _view is SoldierView or RiflemanView ? SoldierView.WalkSpeed : _def.Speed,
                 Act.Run => _def.Speed,
+                Act.Fire when _def.Flying => _def.Speed * 0.5f, // atira sem parar de voar
                 _ => 0,
             };
             _walked += speed * dt;
             Vector3 position = Facing * _walked;
             _carrier.Position = -position;
             if (_view is StingwingView stingwing) stingwing.Charging = _act == Act.Fire && _time >= _nextShot - _def.WindupTicks * Battle.Dt;
+            var strider = _view as BoomstriderView;
+            strider?.Prepare(bracing, charging);
             _view.Animate(position, Facing * speed, Facing, dt);
+            strider?.Blow(_effects, dt, position);
             // O gigante informa os passos no mundo; os outros, no próprio espaço em que andam.
             foreach (var foot in _view.Footfalls) _effects.FootDust(_view is GiantView ? foot : foot - position, _view.StepWeight * 0.4f);
             if (_swarm != null) _swarm.CustomAabb = new Aabb(position - Vector3.One * 3, Vector3.One * 6);
@@ -373,6 +400,7 @@ public partial class Showroom : Node3D
         bool heavy = _def.SplashRadius > 0;
         var look = _look;
         Vector3 muzzle = _view.Fire();
+        if (_def.Melee) return;
         if (_view is StingwingView)
         {
             var missile = MissileFlight.Create(muzzle);
@@ -430,7 +458,12 @@ public partial class Showroom : Node3D
             {
                 _wrecked = true;
                 heavy.BecomeWreck();
-                _effects.BigDeath(Vector3.Zero, team);
+                if (heavy.Light) _effects.SmallDeath(Vector3.Zero, SkitterRenderer.Acid);
+                else _effects.BigDeath(Vector3.Zero, team);
+            }
+            else if (heavy.Light)
+            {
+                if (heavy.Burns) _effects.ShellTrail(Vector3.Up * heavy.CenterHeight);
             }
             else if (_time >= _nextBurst)
             {

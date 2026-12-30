@@ -52,6 +52,12 @@ public static class Ui
         return button;
     }
 
+    /// <summary>Marca o botão sem acionar nada e desmarca os outros do grupo.</summary>
+    public static void Mark(Button button)
+    {
+        foreach (var other in button.ButtonGroup.GetButtons()) other.SetPressedNoSignal(other == button);
+    }
+
     public static Button TeamToggle(string text, Color color, ButtonGroup group, bool pressed, Action action)
     {
         var button = Toggle(text, group, pressed, action);

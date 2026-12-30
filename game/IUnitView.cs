@@ -25,6 +25,10 @@ public interface IHeavyView : IUnitView
 {
     /// <summary>Duração da queda, em segundos.</summary>
     float FallTime { get; }
+    /// <summary>Cai inteira, soltando fumaça, e some ao bater no chão, sem explosão grande nem carcaça.</summary>
+    bool Light => false;
+    /// <summary>Solta chama e fumaça enquanto cai inteira.</summary>
+    bool Burns => true;
     void StartFall();
     void AdvanceFall(float dt);
     /// <summary>Deixa a carcaça queimada no campo.</summary>

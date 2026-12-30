@@ -17,14 +17,14 @@ public sealed class Survival : Battle, IBuildSite
     [
         [("skitterling", 10)],
         [("skitterling", 16)],
-        [("skitterling", 24)],
-        [("skitterling", 32), ("stingwing", 3)],
-        [("skitterling", 42), ("stingwing", 4)],
-        [("skitterling", 54), ("stingwing", 6)],
-        [("skitterling", 68), ("stingwing", 8)],
-        [("skitterling", 84), ("stingwing", 10)],
-        [("skitterling", 100), ("stingwing", 12)],
-        [("skitterling", 130), ("stingwing", 16)],
+        [("skitterling", 24), ("boomstrider", 1)],
+        [("skitterling", 32), ("stingwing", 3), ("boomstrider", 2)],
+        [("skitterling", 42), ("stingwing", 4), ("boomstrider", 3)],
+        [("skitterling", 54), ("stingwing", 6), ("boomstrider", 4)],
+        [("skitterling", 68), ("stingwing", 8), ("boomstrider", 5)],
+        [("skitterling", 84), ("stingwing", 10), ("boomstrider", 7)],
+        [("skitterling", 100), ("stingwing", 12), ("boomstrider", 9)],
+        [("skitterling", 130), ("stingwing", 16), ("boomstrider", 12)],
     ];
     public static int WaveCount => Waves.Length;
 
@@ -330,7 +330,7 @@ public sealed class Survival : Battle, IBuildSite
     {
         if (u.Def.Damage <= 0) return null;
         const float extraSight = 6, passivePenalty = 6;
-        float sight = u.Def.Range + (u.Structure == null ? extraSight : 0);
+        float sight = MathF.Max(u.Def.Range + (u.Structure == null ? extraSight : 0), u.Def.ChargeRange);
         Unit? best = null;
         float bestScore = float.MaxValue;
         foreach (var other in _units)
@@ -346,14 +346,13 @@ public sealed class Survival : Battle, IBuildSite
         return best;
     }
 
+    /// <summary>Os últimos metros não contam: a própria construção atacada ocupa o caminho.</summary>
+    protected override bool ClearCharge(Unit u, float distance) =>
+        Field(u, u.Team == Enemy ? Goal.PlayerThings : Goal.Enemies).Clear(u.Pos, u.Pos + u.Facing * MathF.Max(0, distance - 4));
+
     protected override void Approach(Unit u, Unit target, float distance)
     {
         if (u.Structure != null) return;
-        if (u.Def.Flying)
-        {
-            base.Approach(u, target, distance);
-            return;
-        }
         var field = Field(u, u.Team == Enemy ? Goal.PlayerThings : Goal.Enemies);
         if (target.Structure?.Kind != StructureKind.Wall && field.Clear(u.Pos, u.Pos + u.Facing * distance)) base.Approach(u, target, distance);
         else Follow(u, field);
@@ -371,7 +370,7 @@ public sealed class Survival : Battle, IBuildSite
         else Guard(u);
     }
 
-    /// <summary>Voa em linha reta até a coisa mais próxima do jogador que não seja muralha.</summary>
+    /// <summary>Voa até a coisa mais próxima do jogador que não seja muralha, por cima de tudo.</summary>
     private void FlyToPlayer(Unit u)
     {
         var prey = _units.Where(p => p.Alive && p.Team == Player && p.Structure?.Kind != StructureKind.Wall)
@@ -381,7 +380,7 @@ public sealed class Survival : Battle, IBuildSite
         float length = way.Length;
         if (length < 0.01f) return;
         u.Facing = way * (1f / length);
-        u.Move = u.Facing * MathF.Min(u.Def.Speed * Dt, length);
+        Cruise(u);
     }
 
     /// <summary>Enche os bunkers; depois, vai atrás do inimigo; sem inimigo, volta para perto da base.</summary>
@@ -435,23 +434,6 @@ public sealed class Survival : Battle, IBuildSite
     }
 
     private FlowField Field(Unit u, Goal goal, bool small = false) => _fields[(goal, small || u.Def.Radius <= SmallRadius ? 0 : 1)];
-
-    /// <param name="straight">Destino para onde seguir em linha reta quando o campo não leva a lugar nenhum.</param>
-    private void Follow(Unit u, FlowField field, Vec2? straight = null)
-    {
-        if (u.Waypoint == default || (Tick + u.Id) % 6 == 0 || (u.Waypoint - u.Pos).LengthSquared < 1)
-        {
-            u.Waypoint = field.Next(u.Pos, out var blocker);
-            if (blocker != null && u.Def.Damage > 0) u.Target = blocker;
-            if (straight is { } goal && (field.Clear(u.Pos, goal) || (u.Waypoint - u.Pos).LengthSquared < 1)) u.Waypoint = goal;
-        }
-        Vec2 way = u.Waypoint - u.Pos;
-        float length = way.Length;
-        if (length < 0.01f) return;
-        Vec2 dir = way * (1f / length);
-        u.Move = dir * MathF.Min(u.Def.Speed * Dt, length);
-        if (u.Target == null) u.Facing = dir;
-    }
 
     protected override void Constrain() => Building.PushOut(_units, Map);
 

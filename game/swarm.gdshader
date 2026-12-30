@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://game/cena_unida.gdshaderinc"
 #include "res://game/unit_paint.gdshaderinc"
 
 // INSTANCE_CUSTOM: fase do passo, intensidade do passo, giro do corpo em relação às patas, recuo.
@@ -31,7 +32,7 @@ void vertex() {
 void fragment() {
 	vec3 c = texture(albedo_map, UV).rgb;
 	vec3 orm = texture(orm_map, UV).rgb;
-	ALBEDO = mix(c, team * luminance(c) * 3.4, paint);
+	ALBEDO = united(mix(c, team * luminance(c) * 3.4, paint), (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y, 0.35);
 	NORMAL_MAP = texture(normal_map, UV).rgb;
 	ROUGHNESS = max(orm.g, 0.42);
 	METALLIC = orm.b * 0.7;

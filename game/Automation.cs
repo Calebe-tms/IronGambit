@@ -18,7 +18,8 @@ public partial class Automation : Node
     private readonly string _dir = Argument("--capture=") ?? "";
     private readonly double _every = Number("--every=") ?? 3, _stopAfter = Number("--stop=") ?? double.MaxValue;
     private readonly Queue<float[]> _clicks = [];
-    private double _worstFrame, _clock, _endClock, _nextCapture;
+    private double _worstFrame, _clock, _endClock, _nextCapture, _gpu, _cpu, _measured;
+    private int _frames;
     private bool _closing;
 
     /// <summary>O jogo está sendo verificado; o teclado de quem usa o PC não deve interferir.</summary>
@@ -42,7 +43,11 @@ public partial class Automation : Node
 
     private static double? Number(string prefix) => Argument(prefix) is { } text ? Numbers(text)[0] : null;
 
-    public override void _Ready() => GetWindow().Unfocusable = true;
+    public override void _Ready()
+    {
+        GetWindow().Unfocusable = true;
+        RenderingServer.ViewportSetMeasureRenderTime(GetViewport().GetViewportRid(), true);
+    }
 
     public override void _Process(double delta)
     {
@@ -51,6 +56,14 @@ public partial class Automation : Node
         if (_clicks.Count > 0 && _clock > 0.5 && (int)(_clock / 0.4) != (int)((_clock + dt) / 0.4)) Click(_clicks.Dequeue());
         _clock += dt;
         if (_clock > 1 && _clock - dt > 1) _worstFrame = Mathf.Max(_worstFrame, dt);
+        if (_clock > 3) // o começo carrega modelos e materiais
+        {
+            Rid screen = GetViewport().GetViewportRid();
+            _gpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(screen);
+            _cpu += RenderingServer.ViewportGetMeasuredRenderTimeCpu(screen) + RenderingServer.GetFrameSetupTimeCpu();
+            _measured += delta;
+            _frames++;
+        }
         if (_finished()) _endClock += dt;
         _closing = _endClock > 3 || _clock > _stopAfter;
         if (_clock >= _nextCapture || _closing) Capture(_closing);
@@ -64,6 +77,7 @@ public partial class Automation : Node
         GD.Print($"{(int)(_clock * 100):D5}: {Engine.GetFramesPerSecond():F0} quadros/s");
         GetViewport().GetTexture().GetImage().SavePng(file);
         if (!last) return;
+        if (_frames > 0) GD.Print($"média: quadro {_measured / _frames * 1000:F1} ms, placa de vídeo {_gpu / _frames:F1} ms, desenho no processador {_cpu / _frames:F1} ms");
         GD.Print($"{Engine.GetFramesPerSecond():F0} quadros/s, pior quadro {_worstFrame * 1000:F1} ms\nFIM {_summary()}");
         GetTree().Quit();
     }

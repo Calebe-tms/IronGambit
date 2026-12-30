@@ -149,6 +149,11 @@ def weigh(p, kind):
         k = smooth(at - half, at + half, p.z)
         w = {n: v * (1 - k) for n, v in w.items()}
         w[name] = k
+    if p.z > 1.77:
+        # As antenas saem do rosto para a frente.
+        k = smooth(0.232, 0.262, p.y)
+        w = {n: v * (1 - k) for n, v in w.items()}
+        w[f"antenna_{s}"] = k
     return w
 
 

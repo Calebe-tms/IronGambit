@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://game/cena_unida.gdshaderinc"
 
 // Modelo sem UV: as texturas são projetadas pelos três eixos da própria peça.
 // COLOR.r: 1 no chanfro, onde a tinta gasta.
@@ -46,6 +47,7 @@ void fragment() {
 	float dust = (1.0 - smoothstep(0.05, 0.9, height)) * mix(0.55, 0.2, grime);
 	color = mix(color, vec3(0.28, 0.19, 0.11), dust);
 
+	color = united(color, height, 0.9);
 	float soot = burn * 0.93;
 	ALBEDO = mix(color, vec3(0.012), soot) * (1.0 - min(glow, 1.0));
 	ROUGHNESS = mix(clamp(rough + (arm.g - 0.5) * 0.35 - chip * 0.15 + dust * 0.4, 0.15, 1.0), 0.95, soot);

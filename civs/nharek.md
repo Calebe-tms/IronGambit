@@ -46,7 +46,7 @@ O nome é **proposta**. Voa e dispara a própria mão, que vira um míssil e dep
 | Blindagem | 0 |
 | Dano | 30 |
 | Alcance | 9 m |
-| Velocidade | 3,5 m/s |
+| Velocidade | 5,5 m/s |
 | Recarga | 48 ticks, mais 27 carregando o tiro (um a cada 2,5 s) |
 | Míssil | 11 m/s; persegue o alvo em curva (a curva é só visual) |
 | Precisão | 100% |
@@ -56,6 +56,31 @@ O nome é **proposta**. Voa e dispara a própria mão, que vira um míssil e dep
 - Aparência: insetoide ciborgue laranja e grafite, dois pares de asas. A cor foge do roxo e verde dos Nhar'ek; repintar é uma decisão em aberto.
 - Modelo: matriz do Tripo, guardada fora do repositório; `tools/blender/stingwing.py` gera a versão leve, o esqueleto e as animações (parada no ar, avanço e tiro). O balanço de quem boia vem da captura de movimento CC0 do Quaternius. As asas são batidas por `game/StingwingView.cs`.
 - Tiro: segura o punho direito com a outra mão, a mão vira míssil, o disparo dá um tranco no corpo e a mão se refaz. Se perder o alvo antes de carregar, abaixa os braços.
+- Combate: não para para atirar. Como um inseto, arranca para outro ponto em volta do alvo, freia, paira devagar e arranca de novo, cada uma com lado, distância e ritmo próprios. Mantém espaço das companheiras.
+- Corpo: aponta para onde voa; a cabeça acompanha o alvo, e o tronco gira na hora de atirar. Pernas, braços e antenas ficam para trás nas arrancadas e balançam nas freadas. Voa baixo quando rápida e sobe ao frear.
+- Asas: batida ampla no esforço e curta ao planar, com borrão (`game/stingwing_borrao.gdshader`).
+- Atingida, leva um solavanco na direção do tiro; ao morrer, cai girando e soltando fumaça até o chão.
+- Variação: altura, batida de asas, tamanho, balanço e mistura de duas poses (parada e avanço) são diferentes em cada uma; só visual.
+
+### Boomstrider (investida)
+
+O nome é **proposta**. Corre sobre lâminas e, de longe, agacha, enche os dois jatos das costas e investe rompendo a barreira do som. Referência visual: um vídeo do Instagram (@marcondes.ai) enviado pelo dono do projeto; o modelo foi esculpido do zero, por código.
+
+| Variável (proposta, sem ajuste de equilíbrio) | Valor |
+|---|---|
+| Vida | 420 |
+| Blindagem | 1 |
+| Dano da garra | 26, a cada 28 ticks |
+| Alcance | 1,2 m |
+| Velocidade | 4,2 m/s |
+| Investida | de 6 a 20 m do alvo, a 24 m/s, 110 de dano em cada um que atropela |
+| Preparo e descanso | 24 ticks agachado; 6 s até poder investir de novo |
+
+- Vem a partir da 3ª onda, de 1 até 12 na décima.
+- A direção trava na largada: quem sai da frente escapa. Atropela robôs pequenos e segue; para em construções, muralhas, pedras e robôs grandes. Não acerta quem voa.
+- Só investe com o caminho livre: muralha na frente obriga a dar a volta ou a derrubá-la na garra.
+- Aparência: marfim escamado, bico e crista, olhos pretos, ouvidos em favo, três garras por mão, pés em lâmina curva e dois jatos de carne nos ombros. Foge do roxo dos Nhar'ek; só a garganta dos jatos acende em verde-ácido ao encher, que é o aviso da investida.
+- Modelo, texturas e animações: `tools/blender/boomstrider.py` (15 mil faces). No jogo: `game/BoomstriderView.cs`. Dá para ver tudo no Hangar do Lab, com o botão Investida.
 
 ## Desenho do Skitterling (proposta)
 

@@ -13,7 +13,13 @@
   },
   {
     "id": "stingwing", "name": "Stingwing",
-    "maxHp": 220, "damage": 30, "range": 9, "speed": 3.5, "radius": 0.6,
+    "maxHp": 220, "damage": 30, "range": 9, "speed": 5.5, "radius": 0.6,
     "cooldownTicks": 48, "windupTicks": 27, "projectileSpeed": 11, "splashRadius": 0, "flying": true
+  },
+  {
+    "id": "boomstrider", "name": "Boomstrider",
+    "maxHp": 420, "damage": 26, "range": 1.2, "speed": 4.2, "radius": 0.65,
+    "cooldownTicks": 28, "projectileSpeed": 60, "splashRadius": 0, "armor": 1,
+    "chargeRange": 20, "chargeSpeed": 24, "chargeDamage": 110, "chargeWindupTicks": 24, "chargeRestTicks": 180
   }
 ]

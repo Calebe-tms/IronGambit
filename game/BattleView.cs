@@ -83,6 +83,7 @@ public partial class BattleView : Node3D
             "rifleman" => Added(new RiflemanView(position, facing)),
             "skitterling" => _skitters.Add(position, facing),
             "stingwing" => Added(new StingwingView(position, facing)),
+            "boomstrider" => Added(new BoomstriderView(position, facing)),
             "collector" => Added(new CollectorView(look, u)),
             _ => throw new KeyNotFoundException($"Unidade sem modelo: {u.Def.Id}"),
         };
@@ -101,7 +102,9 @@ public partial class BattleView : Node3D
             Vector3 velocity = _battle.Finished ? Vector3.Zero : Ground(u.Pos - u.PrevPos) / Battle.Dt;
             if (view is RiflemanView rifleman) rifleman.Kneeling = u.Anchoring > 0;
             if (view is StingwingView stingwing) stingwing.Charging = u.Windup > 0;
+            if (view is BoomstriderView strider) strider.Prepare(u.Bracing > 0, u.Charging > 0);
             view.Animate(Ground(u.PrevPos).Lerp(Ground(u.Pos), alpha), velocity, Ground(u.Facing), dt);
+            (view as BoomstriderView)?.Blow(_effects, dt);
             foreach (var foot in view.Footfalls) _effects.FootDust(foot, view.StepWeight);
         }
         foreach (var swarm in _swarms) swarm.Flush();
@@ -115,11 +118,11 @@ public partial class BattleView : Node3D
         if (view is IHeavyView heavy && u.Structure?.Kind != StructureKind.Wall)
         {
             heavy.StartFall();
+            if (heavy.Light) _effects.BulletHit(heavy.Position + Vector3.Up * heavy.CenterHeight, Vector3.Up);
             _dying.Add(new Dying { View = heavy, Team = _teams[u.Team].Color });
             return;
         }
-        _effects.SmallDeath(Ground(u.Pos) + Vector3.Up * (u.Def.Flying ? view.CenterHeight : 0),
-            u.Def.Id is "skitterling" or "stingwing" ? SkitterRenderer.Acid : _teams[u.Team].Color);
+        _effects.SmallDeath(Ground(u.Pos), u.Def.Id == "skitterling" ? SkitterRenderer.Acid : _teams[u.Team].Color);
         Discard(view);
     }
 
@@ -133,8 +136,19 @@ public partial class BattleView : Node3D
             if (d.Age >= d.View.FallTime)
             {
                 d.View.BecomeWreck();
+                if (d.View.Light)
+                {
+                    _effects.SmallDeath(d.View.Position, SkitterRenderer.Acid);
+                    Discard(d.View);
+                    continue;
+                }
                 _effects.BigDeath(d.View.Position, d.Team);
                 if (d.View is Node3D node) _wrecks.Add((node, WreckSeconds));
+            }
+            else if (d.View.Light)
+            {
+                for (; d.NextBurst <= d.Age; d.NextBurst += 0.04f)
+                    if (d.View.Burns) _effects.ShellTrail(d.View.Position + Vector3.Up * d.View.CenterHeight);
             }
             else if (d.Age >= d.NextBurst)
             {
@@ -188,6 +202,8 @@ public partial class BattleView : Node3D
             _shots.Remove(id);
             if (_battle.Finished && _battle.Projectiles.Contains(shot.Projectile)) continue; // não chegou a acertar
             Vector3 hit = ShotPosition(shot, Ground(shot.Projectile.Pos));
+            if (shot.Projectile.Factor > 0 && shot.Projectile.Target.Alive && _views.GetValueOrDefault(shot.Projectile.Target.Id) is StingwingView struck)
+                struck.Hit(hit - shot.Muzzle, shot.Projectile.Source.Def.Damage);
             if (shot.Projectile.Source.Def.Melee) continue;
             if (shot.Missile) _effects.MissileHit(hit, SkitterRenderer.Acid);
             else if (shot.Heavy) _effects.ShellHit(hit);

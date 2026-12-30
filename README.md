@@ -30,6 +30,20 @@ No **Hangar** você escolhe o robô como um personagem: dá um apelido, escolhe 
 
 Na aba **Mapas** dá para passear pelos cenários. Por enquanto há o planeta deserto (vale com um templo antigo, posto de mineração abandonado, nave caída e estrada), o mesmo em que se joga a Sobrevivência.
 
+Na aba **Amostra** está a proposta do novo visual, só na área em volta da base: chão que reage às peças, rochas em conjuntos, tons fechados e luz que banha o chão. Os bonecos lutam sem parar (Nhar'ek contra a base ou robôs contra robôs), ficam parados para comparar, ou somem para ver só o cenário; "Peças unidas ao chão" liga e desliga o tratamento. Posições e grupos em `data/amostra.json`.
+
+As técnicas de mapa e de modelo que funcionaram estão em [TECNICAS.md](TECNICAS.md).
+
+#### Lab ao vivo
+
+Dois cliques em `Lab ao vivo.cmd` abrem um Lab que fica aberto e se atualiza sozinho enquanto o projeto muda:
+
+- shaders mudam na hora, na mesma janela;
+- código, dados, modelos e texturas abrem a versão nova por trás e ela troca de lugar com a antiga quando fica pronta, na mesma aba, com o mesmo boneco, a mesma câmera e o mesmo campo. A luta recomeça;
+- se a mudança tiver erro, a versão anterior continua na tela com o motivo escrito.
+
+Para encerrar, feche o Lab. Ele roda direto da pasta do projeto, não pelo executável: publicar continua valendo e não exige fechá-lo. Quem vigia os arquivos é `tools/lab_ao_vivo.ps1`; a parte dentro do jogo é `game/LiveReload.cs`, e o que cada tela lembra está em `game/LabState.cs`.
+
 Atributos em `data/units.json` e `data/techs.json`; construções em `data/survival.json`; mapa do deserto em `data/deserto.json`.
 
 ## Testes

@@ -12,7 +12,7 @@ Você tem uma base no meio de um mapa enorme e precisa sobreviver a 10 ondas. O 
 | Câmera | Como em Age of Empires e LoL: mouse na borda da tela, setas ou WASD movem o mapa; botão do meio arrasta; roda dá zoom; botão direito (segurado) ou Q/E gira; F11 alterna a tela cheia |
 | Tropas | Andam sozinhas até o inimigo mais próximo. Não há controle de movimento |
 | Movimentação | A régua é o soldado (humano com armadura): 3 m/s. Drone 4; aranha 3,3; bastião 2,4; gigante 2,1; coletor 2; tarântula 1,8; Rifleman 2,5; Skitterling 4 |
-| Invasores | Nhar'ek: Skitterlings em todas as ondas, de 10 na primeira a 130 na décima; da 4ª em diante vêm também Stingwings, de 3 a 16, que voam por cima das muralhas e disparam a própria mão como míssil ([civs/nharek.md](civs/nharek.md)) |
+| Invasores | Nhar'ek: Skitterlings em todas as ondas, de 10 na primeira a 130 na décima; da 3ª em diante vêm Boomstriders, de 1 a 12, que investem em linha reta e atropelam as tropas; da 4ª em diante vêm também Stingwings, de 3 a 16, que voam por cima das muralhas e disparam a própria mão como míssil sem parar de voar, circulando o alvo ([civs/nharek.md](civs/nharek.md)) |
 | Vorrak | O Quartel produz o Rifleman, que se ajoelha (modo cerco) quando há inimigo a até 13 m ([civs/vorrak.md](civs/vorrak.md)) |
 | Coletores | Andam sozinhos até o metal mais próximo, carregam e voltam à base ou ao depósito |
 | Bunker | Abriga até 8 drones (os grandes não passam pela porta), protege-os e soma o dano de cada um ao próprio tiro |
@@ -42,7 +42,7 @@ Você tem uma base no meio de um mapa enorme e precisa sobreviver a 10 ondas. O 
 | 9 | Muralha | 10 | 0 | Desvia o inimigo |
 | 0 | Quartel | 160 | -10 | 1 Rifleman a cada 8 s (20 de metal) |
 
-Valores em `data/survival.json`; Rifleman, Skitterling e Stingwing em `data/civ_units.json`; ondas em `sim/Survival.cs`.
+Valores em `data/survival.json`; Rifleman, Skitterling, Stingwing e Boomstrider em `data/civ_units.json`; ondas em `sim/Survival.cs`.
 
 ## Como se joga
 

@@ -2,7 +2,7 @@
 
 Frente em +Y, direita em +X. Todos os ossos têm descanso sem rotação: a pose de cada um é só o giro em
 relação à matriz. O balanço de quem boia vem da captura de movimento do soldado.glb (CC0), somado a poses
-feitas aqui. As asas não têm animação gravada: o jogo as bate, para cada uma ter o seu tempo.
+feitas aqui. Asas, cauda e antenas não têm animação gravada: o jogo as move, para cada uma ter o seu tempo.
 """
 import math
 
@@ -17,10 +17,10 @@ J = {"root": Vector(), "hips": Vector((0, 0.03, 1.02)), "spine": Vector((0, 0.04
 LIMBS = {"shoulder": ("chest", (0.07, 0.04, 1.53)), "upper_arm": ("shoulder", (0.175, 0.045, 1.53)), "forearm": ("upper_arm", (0.226, 0.045, 1.26)),
          "hand": ("forearm", (0.285, 0.115, 0.995)), "thigh": ("hips", (0.10, 0.03, 0.97)), "shin": ("thigh", (0.137, 0.045, 0.575)),
          "foot": ("shin", (0.187, -0.02, 0.155)), "toe": ("foot", (0.2, 0.085, 0.05)),
-         "wing_up": ("chest", (0.08, -0.05, 1.55)), "wing_low": ("chest", (0.07, -0.035, 1.37))}
+         "wing_up": ("chest", (0.08, -0.05, 1.55)), "wing_low": ("chest", (0.07, -0.035, 1.37)), "antenna": ("head", (0.065, 0.22, 1.82))}
 for _name, (_parent, (_x, _y, _z)) in LIMBS.items():
     for _s, _sign in SIDE.items():
-        PARENTS[f"{_name}_{_s}"] = _parent if _parent in ("chest", "hips") else f"{_parent}_{_s}"
+        PARENTS[f"{_name}_{_s}"] = _parent if _parent in ("chest", "hips", "head") else f"{_parent}_{_s}"
         J[f"{_name}_{_s}"] = Vector((_x * _sign, _y, _z))
 PARENTS["missile"] = "forearm_R"
 J["missile"] = J["hand_R"].copy()
@@ -187,7 +187,7 @@ def record(rig, name, poses):
     for frame, pose in enumerate(poses):
         for bone in rig.pose.bones:
             n = bone.name
-            if n == "root" or n.startswith("wing") or n == "tail":
+            if n == "root" or n.startswith(("wing", "antenna")) or n == "tail":
                 continue
             parent = PARENTS[n]
             spin = (pose.R[parent].transposed() @ pose.R[n]).to_quaternion()
@@ -212,19 +212,29 @@ def record(rig, name, poses):
 
 # ---------- poses ----------
 
-def hover(sway, i, bob=1.0):
+# Dois jeitos de parar no ar; o jogo mistura os dois em doses diferentes para cada uma.
+STANCES = [
+    {"legs": (("R", (0.05, -0.05, -1), (0.03, -0.32, -1), (0.0, 0.05, -1)), ("L", (-0.16, 0.62, -1), (0.02, -0.62, -1), (0.02, -0.18, -1))),
+     "arm": (0.52, -0.12, -1), "fore": (0.34, 0.62, -0.8), "late": 0.0, "lean": 0, "turn": 0},
+    {"legs": (("L", (0.02, -0.3, -1), (0.06, -0.75, -1), (0.0, -0.5, -1)), ("R", (0.2, 0.3, -1), (-0.12, -0.9, -1), (-0.02, -0.5, -1))),
+     "arm": (0.85, -0.3, -0.75), "fore": (0.45, 0.35, -0.95), "late": 1.1, "lean": -8, "turn": 9},
+]
+
+
+def hover(sway, i, stance=0, bob=1.0):
     """Parada no ar: uma perna solta, a outra dobrada, tudo atrasado em relação ao sobe e desce do quadril."""
+    way = STANCES[stance]
     t = i / sway.count * math.tau
-    wave = lambda lag, turns=2: math.sin(t * turns - lag)
+    wave = lambda lag, turns=2: math.sin(t * turns - lag - way["late"] * (turns == 1))
     pose = Pose()
     # O quadril sobe; o peito e a cabeça respondem depois.
     pose.trunk((0.018 * wave(0.4, 1), 0.012 * wave(1.2), 0.05 * bob * wave(0)),
-               turn(x=6 + 3 * wave(0.9), y=2.5 * wave(0.3, 1), z=4 * wave(0, 1)),
-               turn(x=-3 + 3.5 * wave(1.7), y=-2.5 * wave(0.8, 1), z=-5 * wave(0.6, 1)),
+               turn(x=6 + way["lean"] + 3 * wave(0.9), y=2.5 * wave(0.3, 1), z=way["turn"] + 4 * wave(0, 1)),
+               turn(x=-3 + way["lean"] * 0.6 + 3.5 * wave(1.7), y=-2.5 * wave(0.8, 1), z=-5 * wave(0.6, 1)),
                turn(x=-4 + 2.5 * wave(2.5), y=2 * wave(1.4, 1), z=6 * wave(1.5, 1)))
     # Pernas: pontos opostos do balanço, pés para baixo.
     drag = 5 * wave(1.6)  # quando o corpo sobe, as pernas ficam
-    for s, thigh, shin, foot in (("R", (0.05, -0.05, -1), (0.03, -0.32, -1), (0.0, 0.05, -1)), ("L", (-0.16, 0.62, -1), (0.02, -0.62, -1), (0.02, -0.18, -1))):
+    for s, thigh, shin, foot in way["legs"]:
         lag = turn(x=-drag)
         pose.point(f"thigh_{s}", f"shin_{s}", lag @ Vector(thigh), sway(f"thigh_{s}", i, 0.35, 9))
         pose.point(f"shin_{s}", f"foot_{s}", turn(x=-drag * 1.8) @ Vector(shin), sway(f"shin_{s}", i, 0.4, 13))
@@ -233,29 +243,30 @@ def hover(sway, i, bob=1.0):
     # Braços abertos e leves, cotovelos dobrados, mãos por último.
     for s, k in SIDE.items():
         lift = 5 * wave(2.0 + 0.3 * k)
-        pose.point(f"upper_arm_{s}", f"forearm_{s}", turn(y=-lift * k) @ Vector((0.52 * k, -0.12, -1)), sway(f"upper_arm_{s}", i, 0.3, 11))
-        pose.point(f"forearm_{s}", f"hand_{s}", turn(y=-lift * 1.6 * k) @ Vector((0.34 * k, 0.62, -0.8)), sway(f"forearm_{s}", i, 0.35, 14))
+        pose.point(f"upper_arm_{s}", f"forearm_{s}", turn(y=-lift * k) @ Vector((way["arm"][0] * k, *way["arm"][1:])), sway(f"upper_arm_{s}", i, 0.3, 11))
+        pose.point(f"forearm_{s}", f"hand_{s}", turn(y=-lift * 1.6 * k) @ Vector((way["fore"][0] * k, *way["fore"][1:])), sway(f"forearm_{s}", i, 0.35, 14))
         hand = mix(pose.R[f"forearm_{s}"], pose.R[f"forearm_{s}"] @ turn(x=14 + 10 * wave(3.0), y=-8 * k), 1)
         pose.place(f"hand_{s}", hand)
     return pose.finish()
 
 
-def flight(sway, i):
+def flight(sway, i, stance=0):
     """Avançando: corpo deitado para a frente, pernas para trás, cabeça erguida."""
     t = i / sway.count * math.tau
-    wave = lambda lag, turns=2: math.sin(t * turns - lag)
+    bent, late = ("L", 0) if stance == 0 else ("R", 1.3)
+    wave = lambda lag, turns=2: math.sin(t * turns - lag - late * (turns == 1))
     pose = Pose()
     pose.trunk((0.012 * wave(0.4, 1), 0, 0.03 * wave(0)), turn(x=-42 + 2.5 * wave(0.9), y=3 * wave(0.3, 1), z=3 * wave(0, 1)),
                turn(x=-30 + 3 * wave(1.7), y=-2.5 * wave(0.8, 1), z=-3 * wave(0.6, 1)), turn(x=-8 + 2 * wave(2.5), z=4 * wave(1.5, 1)))
     for s, k in SIDE.items():
-        beat = 6 * wave(1.6 + (0.9 if s == "L" else 0))
-        bend = 0.35 if s == "L" else 0.0
+        beat = 6 * wave(1.6 + (0.9 if s == bent else 0))
+        bend = (0.35 if stance == 0 else 0.6) if s == bent else 0.0
         pose.point(f"thigh_{s}", f"shin_{s}", turn(x=beat) @ Vector((0.08 * k, -0.75 + bend, -1)), sway(f"thigh_{s}", i, 0.25, 7))
         pose.point(f"shin_{s}", f"foot_{s}", turn(x=beat * 1.7) @ Vector((0.03 * k, -1.5 - bend, -0.75)), sway(f"shin_{s}", i, 0.3, 10))
         pose.point(f"foot_{s}", f"toe_{s}", turn(x=beat * 2) @ Vector((0, -1, -0.62)))
         pose.place(f"toe_{s}", pose.R[f"foot_{s}"])
-        pose.point(f"upper_arm_{s}", f"forearm_{s}", turn(y=-4 * k * wave(2)) @ Vector((0.42 * k, -0.62, -0.75)), sway(f"upper_arm_{s}", i, 0.2, 8))
-        pose.point(f"forearm_{s}", f"hand_{s}", turn(y=-6 * k * wave(2.5)) @ Vector((0.22 * k, -0.45, -0.85)), sway(f"forearm_{s}", i, 0.25, 10))
+        pose.point(f"upper_arm_{s}", f"forearm_{s}", turn(y=-4 * k * wave(2)) @ (Vector((0.42 * k, -0.62, -0.75)) if stance == 0 else Vector((0.7 * k, -0.25, -0.9))), sway(f"upper_arm_{s}", i, 0.2, 8))
+        pose.point(f"forearm_{s}", f"hand_{s}", turn(y=-6 * k * wave(2.5)) @ (Vector((0.22 * k, -0.45, -0.85)) if stance == 0 else Vector((0.3 * k, 0.1, -1))), sway(f"forearm_{s}", i, 0.25, 10))
         pose.place(f"hand_{s}", pose.R[f"forearm_{s}"] @ turn(x=-12 + 6 * wave(3)))
     return pose.finish()
 
@@ -307,7 +318,9 @@ def animate(rig, path):
     # Duas ondas de sobe e desce por volta.
     sway = Sway(path, "Swim_Idle_Loop", 108)
     record(rig, "Hover", [hover(sway, i) for i in range(109)])
+    record(rig, "HoverB", [hover(sway, i, 1) for i in range(109)])
     record(rig, "Fly", [flight(sway, i) for i in range(109)])
+    record(rig, "FlyB", [flight(sway, i, 1) for i in range(109)])
     poses = [shoot(sway, i) for i in range(68)]
     record(rig, "Shoot", poses)
     ready = poses[CHARGE - 1]
@@ -329,7 +342,7 @@ def preview(rig, body, rocket, folder):
     scene.world = world
     way = (J["hand_R"] - J["forearm_R"]).normalized()
     turned = Vector((0, 1, 0)).rotation_difference(way).to_matrix().to_4x4()
-    for name, frames in (("Hover", (0, 14, 27, 54, 81)), ("Fly", (0, 27, 54)), ("Shoot", (6, 12, 17, 25, 29, 36, 44, 52))):
+    for name, frames in (("Hover", (0, 27)), ("HoverB", (0, 27, 81)), ("Fly", (0, 27)), ("FlyB", (0, 27)), ("Shoot", (12, 25, 36))):
         for track in rig.animation_data.nla_tracks:
             track.mute = track.name != name
         for frame in frames:

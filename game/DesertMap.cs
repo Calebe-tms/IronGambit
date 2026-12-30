@@ -93,20 +93,19 @@ public partial class DesertMap : Node3D
     {
         var sky = new ShaderMaterial { Shader = GD.Load<Shader>("res://game/desert_sky.gdshader") };
         sky.SetShaderParameter("noise", _noise);
-        AddChild(new WorldEnvironment
+        var air = new Godot.Environment
         {
-            Environment = new Godot.Environment
-            {
-                BackgroundMode = Godot.Environment.BGMode.Sky, Sky = new Sky { SkyMaterial = sky },
-                AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color("8f9ac4"), AmbientLightEnergy = 0.55f,
-                ReflectedLightSource = Godot.Environment.ReflectionSource.Sky,
-                TonemapMode = Godot.Environment.ToneMapper.Aces, TonemapWhite = 6, TonemapExposure = 0.92f,
-                GlowEnabled = true, GlowIntensity = 0.7f, GlowBloom = 0.03f, GlowHdrThreshold = 1.2f,
-                SsaoEnabled = true, SsaoRadius = 2, SsaoIntensity = 2.5f,
-                FogEnabled = true, FogLightColor = new Color("c98a5c"), FogDensity = 0.0009f, FogSkyAffect = 0, FogSunScatter = 0.15f,
-                AdjustmentEnabled = true, AdjustmentContrast = 1.06f, AdjustmentSaturation = 0.95f,
-            },
-        });
+            BackgroundMode = Godot.Environment.BGMode.Sky, Sky = new Sky { SkyMaterial = sky },
+            AmbientLightSource = Godot.Environment.AmbientSource.Color, AmbientLightColor = new Color("8f9ac4"), AmbientLightEnergy = 0.55f,
+            ReflectedLightSource = Godot.Environment.ReflectionSource.Sky,
+            TonemapMode = Godot.Environment.ToneMapper.Aces, TonemapWhite = 6, TonemapExposure = 0.92f,
+            GlowEnabled = true, GlowIntensity = 0.7f, GlowBloom = 0.03f, GlowHdrThreshold = 1.2f,
+            SsaoEnabled = true, SsaoRadius = 2, SsaoIntensity = 2.5f,
+            FogEnabled = true, FogLightColor = new Color("c98a5c"), FogDensity = 0.0009f, FogSkyAffect = 0, FogSunScatter = 0.15f,
+            AdjustmentEnabled = true, AdjustmentContrast = 1.06f, AdjustmentSaturation = 0.95f,
+        };
+        AddChild(new WorldEnvironment { Environment = air });
+        AddChild(new LightFinish(air, 0.6f, 1, new Aabb(new Vector3(_map.Base.X - 75, -4, _map.Base.Y - 75), new Vector3(150, 40, 150))));
         // Sol baixo: sombras compridas desenham o relevo.
         AddChild(new DirectionalLight3D
         {

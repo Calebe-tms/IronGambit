@@ -12,6 +12,7 @@ public partial class MapViewer : Node3D
     private readonly Node3D _robots = new();
     private readonly List<(IUnitView View, Vector3 Position, Vector3 Facing)> _views = [];
     private readonly List<SwarmRenderer> _swarms = [];
+    private Button _showRobots = null!;
     private Vector3 _deposit, _base;
 
     public override void _Ready()
@@ -23,6 +24,15 @@ public partial class MapViewer : Node3D
         AddRobots();
         ShowGame();
         BuildPanel();
+    }
+
+    public LabState.MapState State => new(_camera.View, _robots.Visible);
+
+    public void Restore(LabState.MapState state)
+    {
+        _camera.View = state.View;
+        _robots.Visible = state.Robots;
+        _showRobots.SetPressedNoSignal(state.Robots);
     }
 
     private void Load()
@@ -80,8 +90,7 @@ public partial class MapViewer : Node3D
         column.AddChild(Ui.Push("Posto", () => _camera.SetView(38, 26, 44, new Vector3(-55, 0, 138))));
         column.AddChild(Ui.Push("Nave", () => _camera.SetView(58, 26, 38, new Vector3(-149, 0, -61))));
         column.AddChild(Ui.Push("Estrada", () => _camera.SetView(8, 36, 80, new Vector3(-8, 0, 215))));
-        Button robots = null!;
-        column.AddChild(robots = Ui.Toggle("Mostrar robôs", null, true, () => _robots.Visible = robots.ButtonPressed));
+        column.AddChild(_showRobots = Ui.Toggle("Mostrar robôs", null, true, () => _robots.Visible = _showRobots.ButtonPressed));
         column.AddChild(Ui.Text("Borda, setas ou WASD movem\nBotão direito ou Q/E gira\nRoda aproxima\nBotão do meio arrasta\nF11 alterna a tela cheia", 15));
     }
 

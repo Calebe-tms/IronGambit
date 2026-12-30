@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://game/cena_unida.gdshaderinc"
 
 // COLOR: r pintura do time, g luz, b quina gasta, a claridade do metal (0,15 estrutura, 0,36 blindagem, 0,85 aço).
 // UV: metros. UV2: distância até a borda da chapa e a maior distância possível nela, em metros.
@@ -11,6 +12,8 @@ uniform sampler2D grime_map : source_color, filter_linear_mipmap_anisotropic, re
 instance uniform float burn = 0.0;
 // Quanto, de longe, a blindagem puxa para a cor do time. Construções grandes não precisam.
 uniform float team_fade = 1.0;
+// Até que altura a poeira do chão sobe na cena unida, em metros.
+uniform float dust_height = 0.9;
 // Pintura própria de uma civilização: cor da blindagem e das luzes. Alfa 0 mantém o padrão.
 uniform vec4 plate : source_color = vec4(0.0);
 uniform vec4 lamp : source_color = vec4(0.0);
@@ -46,7 +49,9 @@ void fragment() {
 
 	// Quinas sem tinta, falhadas pelas manchas; perto delas a chapa também lasca.
 	float chips = smoothstep(0.35, 0.75, grain * 0.6 + grime * 0.4 + (scratch - 1.0) * 0.3);
-	float rim = smoothstep(0.016, 0.0, UV2.x) * step(0.001, UV2.y) * step(UV2.x, UV2.y - 0.001);
+	// Traço mais fino que um pixel vira pontilhado: ele alarga até caber em um e perde força na mesma medida.
+	float pixel = fwidth(UV2.x);
+	float rim = smoothstep(max(0.016, pixel), 0.0, UV2.x) * min(1.0, 0.016 / max(pixel, 0.0001)) * step(0.001, UV2.y) * step(UV2.x, UV2.y - 0.001);
 	float wear = max(COLOR.b * mix(0.04, 0.75, chips), rim * smoothstep(0.55, 0.8, grain) * 0.6) * (1.0 - lens);
 
 	// De longe, na batalha, o contorno claro some e a blindagem puxa para a cor do time, para o lado ser visível.
@@ -56,11 +61,23 @@ void fragment() {
 	color = mix(color, team * mix(0.12, 0.3, grime), far * 0.6 * (1.0 - accent));
 
 	// Vinco gravado nas chapas grandes.
-	float groove = smoothstep(0.11, 0.16, UV2.y) * smoothstep(0.006, 0.002, abs(UV2.x - 0.045)) * (1.0 - accent) * (1.0 - lens);
+	float groove = smoothstep(0.11, 0.16, UV2.y) * smoothstep(0.006 + pixel, 0.002, abs(UV2.x - 0.045)) * min(1.0, 0.008 / (0.008 + pixel)) * (1.0 - accent) * (1.0 - lens);
 	color *= 1.0 - groove * 0.8;
 
+	// Na cena unida as construções mostram o uso: manchas largas, escorridos nas paredes e tinta comida.
+	float used = cena_unida * smoothstep(1.2, 2.2, dust_height);
+	if (used > 0.0) {
+		vec3 up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+		float around = local.x * 0.9 + local.z * 0.7;
+		float run = clamp(luminance(texture(grime_map, vec2(around * 0.42, local.y * 0.045)).rgb) / 0.055, 0.0, 2.0) * 0.5;
+		float blot = clamp(luminance(texture(grime_map, local.xz * 0.11 + local.y * 0.07).rgb) / 0.055, 0.0, 2.0) * 0.5;
+		float eaten = smoothstep(0.52, 0.66, blot * 0.55 + grain * 0.45) * accent;
+		color = mix(color, steel * mix(0.6, 1.25, grime), eaten * 0.85 * used);
+		color *= mix(1.0, mix(0.38, 1.12, smoothstep(0.2, 0.75, mix(blot, run, 1.0 - abs(up.y)))), used);
+		color *= mix(1.0, 0.72, accent * used);
+	}
 	float soot = burn * 0.93;
-	ALBEDO = mix(color, vec3(0.012), soot) * (1.0 - lens);
+	ALBEDO = mix(united(color, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y + (grime - 0.5) * dust_height * 0.5, dust_height), vec3(0.012), soot) * (1.0 - lens);
 	NORMAL_MAP = texture(normal_map, UV * 0.9).rgb;
 	NORMAL_MAP_DEPTH = mix(1.3, 0.7, matte);
 	float shine = 0.54 + (rough - 0.5) * 0.35 + (0.5 - grime) * 0.3 + (0.5 - grain) * 0.25;
