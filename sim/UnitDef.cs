@@ -19,7 +19,9 @@ public sealed record UnitDef(
     // Escudo frontal: fração do dano que some quando o golpe vem de frente.
     float Shield = 0,
     // Vida por segundo que devolve a um aliado ferido.
-    float Heal = 0)
+    float Heal = 0,
+    // Graus por segundo que consegue girar; 0 vira na hora. So atira de frente para o alvo.
+    float TurnSpeed = 0)
 {
     /// <summary>Ataca encostado: não há bala para desenhar.</summary>
     public bool Melee => Range <= 1.5f;

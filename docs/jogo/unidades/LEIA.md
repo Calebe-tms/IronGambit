@@ -10,3 +10,5 @@ Um arquivo por unidade. A escrever, depois do funcionamento.
 | Inimigos | Ondas, ninhos, chefes e saqueadores | [base.md](../funcionamento/base.md), [exploracao.md](../funcionamento/exploracao.md) |
 
 Hoje há duas prontas no Lab, ainda sem grupo: Rifleman e Stingwing. As variáveis que uma unidade pode ter estão em [racas/_modelo.md](../racas/_modelo.md).
+
+O que cada atributo faz e os valores de hoje: [atributos.md](atributos.md).

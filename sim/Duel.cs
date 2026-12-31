@@ -44,7 +44,7 @@ public sealed class Duel : Battle
     protected override void Approach(Unit u, Unit target, float distance)
     {
         var field = _fields[u.Team, u.Def.Radius <= 0.6f ? 0 : 1];
-        if (field.Clear(u.Pos, u.Pos + u.Facing * distance)) base.Approach(u, target, distance);
+        if (field.Clear(u.Pos, u.Pos + Toward(u, target) * distance)) base.Approach(u, target, distance);
         else Follow(u, field);
     }
 

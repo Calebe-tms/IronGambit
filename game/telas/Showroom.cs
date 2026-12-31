@@ -207,7 +207,7 @@ public partial class Showroom : Node3D
         _role.Modulate = new Color(1, 1, 1, 0.65f);
         sheet.AddChild(_role);
         foreach (var (label, stat) in ((string, Func<UnitDef, float>)[])
-            [("Vida", d => d.MaxHp), ("Dano por tiro", d => d.Damage), ("Dano por segundo", DamagePerSecond), ("Alcance", d => d.Range), ("Velocidade", d => d.Speed)])
+            [("Vida", d => d.MaxHp), ("Dano por tiro", d => d.Damage), ("Dano por segundo", DamagePerSecond), ("Alcance", d => d.Range), ("Velocidade", d => d.Speed), ("Giro (graus/s)", d => d.TurnSpeed)])
         {
             var row = Ui.Row();
             var title = Ui.Text(label, 16);

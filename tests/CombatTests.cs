@@ -39,6 +39,23 @@ public class CombatTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void SlowTurnerOnlyShootsAfterFacingTheTarget()
+    {
+        var b = new Battle(1);
+        var slow = b.AddUnit(Troops["rifleman"] with { TurnSpeed = 90, AnchorRange = 0 }, 0, default);
+        b.AddUnit(Troops["rifleman"] with { Speed = 0, Damage = 0, MaxHp = 100000 }, 1, new Vec2(-8, 0)); // nas costas
+        int first = 0;
+        for (int i = 0; i < 120 && first == 0; i++)
+        {
+            b.Step();
+            if (b.Events.Any(e => e.Kind == BattleEventKind.Fired && e.Unit == slow)) first = b.Tick;
+        }
+        // 170 graus a 90 por segundo (30 passos) pedem 57 passos; dentro de 10 graus já pode atirar.
+        Assert.InRange(first, 57, 80);
+        Assert.Equal(default, slow.Pos);
+    }
+
+    [Fact]
     public void StingwingChargesBeforeEveryShot()
     {
         var b = new Battle(1);

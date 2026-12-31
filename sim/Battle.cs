@@ -51,6 +51,8 @@ public class Battle
     public const int MaxTicks = 120 * TicksPerSecond;
     public const int Draw = -1;
     private const int RetargetTicks = 10;
+    /// <summary>Cossenos da folga para atirar (10 graus) e para andar enquanto gira (60 graus).</summary>
+    private const float AimCos = 0.985f, WalkCos = 0.5f;
 
     protected readonly List<Unit> _units = [];
     private readonly List<Projectile> _projectiles = [];
@@ -131,7 +133,34 @@ public class Battle
     /// <summary>O que fazer sem alvo.</summary>
     protected virtual void Advance(Unit u) { }
     /// <summary>Anda até o alvo, no máximo <paramref name="distance"/>.</summary>
-    protected virtual void Approach(Unit u, Unit target, float distance) => u.Move = u.Facing * MathF.Min(u.Def.Speed * Dt, distance);
+    protected virtual void Approach(Unit u, Unit target, float distance)
+    {
+        Vec2 way = Toward(u, target);
+        // Muito de lado, primeiro gira no lugar.
+        if (Vec2.Dot(u.Facing, way) >= WalkCos) u.Move = way * MathF.Min(u.Def.Speed * Dt, distance);
+    }
+
+    /// <summary>Direção até o alvo, que nem sempre é para onde o corpo já virou.</summary>
+    private protected static Vec2 Toward(Unit u, Unit target)
+    {
+        Vec2 delta = target.Pos - u.Pos;
+        float length = delta.Length;
+        return length > 0.0001f ? delta * (1f / length) : u.Facing;
+    }
+
+    /// <summary>Vira o corpo para <paramref name="way"/> (tamanho 1), no máximo o que o giro da unidade deixa em um passo.</summary>
+    private protected static void Turn(Unit u, Vec2 way)
+    {
+        float step = u.Def.TurnSpeed * MathF.PI / 180 * Dt;
+        float angle = MathF.Atan2(u.Facing.X * way.Y - u.Facing.Y * way.X, Vec2.Dot(u.Facing, way));
+        if (step <= 0 || MathF.Abs(angle) <= step)
+        {
+            u.Facing = way;
+            return;
+        }
+        float cos = MathF.Cos(step), sin = MathF.Sin(MathF.CopySign(step, angle));
+        u.Facing = new Vec2(u.Facing.X * cos - u.Facing.Y * sin, u.Facing.X * sin + u.Facing.Y * cos);
+    }
 
     /// <summary>Segue um campo de caminhos, em volta do que barra a passagem.</summary>
     private protected void Follow(Unit u, FlowField field)
@@ -145,7 +174,7 @@ public class Battle
         if (length < 0.01f) return;
         Vec2 dir = way * (1f / length);
         u.Move = dir * MathF.Min(u.Def.Speed * Dt, length);
-        if (u.Target == null) u.Facing = dir;
+        if (u.Target == null) Turn(u, dir);
     }
 
     private void Act(Unit u)
@@ -171,7 +200,8 @@ public class Battle
 
         Vec2 delta = target.Pos - u.Pos;
         float dist = delta.Length;
-        if (dist > 0.0001f) u.Facing = delta * (1f / dist);
+        Vec2 aim = Toward(u, target);
+        Turn(u, aim);
 
         float gap = dist - u.Def.Radius - target.Def.Radius;
         float range = u.Def.Range, accuracy = u.Def.Accuracy;
@@ -189,9 +219,9 @@ public class Battle
         else Stand(u);
         // Atira assim que alcança, mas só para com folga: no limite exato, um empurrão impediria o tiro.
         float stopAt = range * 0.95f;
-        if (u.Def.Flying) Circle(u, gap, range);
+        if (u.Def.Flying) Circle(u, aim, gap, range);
         else if (!u.Anchored && gap > stopAt) Approach(u, target, gap - stopAt);
-        if (gap > range) u.Windup = 0;
+        if (gap > range || Vec2.Dot(u.Facing, aim) < AimCos) u.Windup = 0;
         else if (u.Cooldown == 0 && u.Reloading == 0)
         {
             if (u.Windup < u.Def.WindupTicks)
@@ -232,14 +262,14 @@ public class Battle
     private bool Dashing(Unit u) => (Tick + u.Id * 31) % MoodTicks(u) < MoodTicks(u) * (0.35f + 0.25f * Whim(u, Mood(u), 6));
 
     /// <summary>De longe, chega serpenteando, em arrancadas.</summary>
-    protected void Cruise(Unit u) => Steer(u, u.Facing * (Dashing(u) ? 1 : 0.8f), 0.45f, 0.1f);
+    private void Cruise(Unit u, Vec2 way) => Steer(u, way * (Dashing(u) ? 1 : 0.8f), 0.45f, 0.1f);
 
     /// <summary>Como um inseto em volta do alvo: arranca para outro ponto, freia, paira devagar e arranca de novo. Nunca para de todo.</summary>
-    private void Circle(Unit u, float gap, float range)
+    private void Circle(Unit u, Vec2 toward, float gap, float range)
     {
         if (gap > range * 0.9f)
         {
-            Cruise(u);
+            Cruise(u, toward);
             return;
         }
         int mood = Mood(u);
@@ -247,8 +277,8 @@ public class Battle
         float side = Whim(u, mood, 1) < 0.5f ? -1 : 1, pace = dash ? 1 : 0.22f + 0.15f * Whim(u, mood, 2);
         if (u.Windup > 0) pace = MathF.Max(pace, 0.4f); // atira em movimento
         float wanted = range * (0.5f + 0.32f * Whim(u, mood, 3)), pull = dash ? 0.8f : 0.3f;
-        Vec2 across = new(-u.Facing.Y * side, u.Facing.X * side);
-        Steer(u, across * pace + u.Facing * Math.Clamp((gap - wanted) * 0.4f, -pull, pull), 0, dash ? 0.17f : 0.1f);
+        Vec2 across = new(-toward.Y * side, toward.X * side);
+        Steer(u, across * pace + toward * Math.Clamp((gap - wanted) * 0.4f, -pull, pull), 0, dash ? 0.17f : 0.1f);
     }
 
     /// <summary>Leva quem voa na direção pedida (tamanho 1 é a velocidade toda), com curvas largas e distância das companheiras.</summary>
@@ -401,6 +431,8 @@ public class Battle
             Mix(u.Ammo);
             Mix(u.Anchoring);
             Mix(u.Windup);
+            Mix(BitConverter.SingleToInt32Bits(u.Facing.X));
+            Mix(BitConverter.SingleToInt32Bits(u.Facing.Y));
         }
         foreach (var p in _projectiles)
         {

@@ -359,8 +359,9 @@ public sealed class Match : Battle
         if (length < 0.05f) return;
         if (u.Def.Flying || field.Clear(u.Pos, goal))
         {
-            u.Facing = way * (1 / length);
-            u.Move = u.Facing * MathF.Min(u.Def.Speed * Dt, length);
+            Vec2 dir = way * (1 / length);
+            Turn(u, dir);
+            u.Move = dir * MathF.Min(u.Def.Speed * Dt, length);
             return;
         }
         u.Target = null;
@@ -398,7 +399,7 @@ public sealed class Match : Battle
         if (_squad.Contains(u) && Holding) return;
         if (u.Def.Id == "guard" && (target.Pos - _post[u]).Length > u.Def.Range + GuardLeash) return;
         if (u.Team == 1 && !u.Def.Flying && target != Core && !_home.Clear(u.Pos, target.Pos)) return;
-        if (u.Team == 1 && !u.Def.Flying && target == Core && !_home.Clear(u.Pos, u.Pos + u.Facing * MathF.Min(distance, 8)))
+        if (u.Team == 1 && !u.Def.Flying && target == Core && !_home.Clear(u.Pos, u.Pos + Toward(u, target) * MathF.Min(distance, 8)))
             Follow(u, _home);
         else base.Approach(u, target, distance);
     }
