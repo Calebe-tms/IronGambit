@@ -20,10 +20,11 @@ Na primeira vez, abra o projeto no editor (`godot --editor --path .`) para impor
 
 ### O Lab
 
-O jogo está sendo reinventado; por enquanto o que abre é o **IronGambit Lab**, com três abas.
+O jogo está sendo reinventado; por enquanto o que abre é o **IronGambit Lab**, com cinco abas.
 
 - **Partida:** um teste jogável do jogo novo, em um vale grande com a base no centro. Defenda o Núcleo das ondas e saia com o herói e o squad para destruir os ninhos. Os controles aparecem na tela antes de começar ([o que tem no teste](docs/jogo/primeiro-teste.md)).
-
+- **Mapa:** um território grande, de contorno irregular (uns 1,3 km de ponta a ponta), tomado pelo inimigo: a base, caminhos, spawners, lugares para explorar e névoa de guerra. O botão direito anda (clique) e gira (arraste), Q e E giram, a roda aproxima; WASD, as bordas, o botão do meio ou segurar espaço movem; M abre o mapa inteiro, B vê a base, um toque no espaço segue o herói. Ainda não tem inimigos nem recompensas. Os pontos estão em `data/territorio.json`.
+- **Planta:** o desenho desse território visto de cima. A roda aproxima, arrastar move e F mostra tudo.
 - **Unidades:** o Rifleman e a Stingwing em um palco. Você dá um apelido, escolhe a cor do esquadrão e vê cada um parado, andando, atirando e caindo.
 - **Campo de teste:** escolha o mapa (Planeta deserto, Base ou Campo liso), a unidade de cada lado e quantas. Elas aparecem na hora; **Testar** solta a luta e **Arrumar de novo** volta ao começo.
 

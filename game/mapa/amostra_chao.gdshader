@@ -10,6 +10,9 @@ uniform sampler2D rock_map : source_color, filter_linear_mipmap_anisotropic, rep
 uniform vec2 plaza = vec2(-24.0, -6.0);
 uniform float plaza_radius = 29.0;
 uniform vec2 road = vec2(0.966, 0.259);
+// Mapa das rotas: os trechos de estrada calçada (início xy, fim zw), no lugar da estrada única.
+uniform vec4 lanes[48];
+uniform int lane_count = 0;
 
 varying vec3 place;
 varying vec3 facing;
@@ -55,13 +58,27 @@ void fragment() {
 	float joint = min(min(in_ring.x, size.x - in_ring.x), min(in_ring.y, size.y - in_ring.y));
 	vec2 id = vec2(index, mod(floor(turn), count));
 	float laid = 1.0 - smoothstep(plaza_radius - 5.0, plaza_radius + 3.0, r + (broad - 0.5) * 16.0);
-	bool on_road = r > plaza_radius - 2.0 && along > 0.0 && abs(across) < 5.6;
+	bool on_road = lane_count == 0 && r > plaza_radius - 2.0 && along > 0.0 && abs(across) < 5.6;
+	float reach = 96.0, fade = 48.0;
+	for (int k = 0; k < lane_count && r < 240.0; k++) {
+		vec2 from = lanes[k].xy, way = lanes[k].zw - from;
+		float len = length(way);
+		vec2 dir = way / len, rel = p - from + (vec2(grain, fine) - 0.5) * 0.35;
+		float t = dot(rel, dir), side = dot(rel, vec2(-dir.y, dir.x));
+		if (r > plaza_radius - 2.0 && t >= 0.0 && t <= len && abs(side) < 5.6) {
+			on_road = true;
+			along = t;
+			across = side;
+			reach = 10000.0;
+			fade = 9999.0;
+		}
+	}
 	if (on_road) {
 		float row = floor(along / 4.2);
 		vec2 slab = vec2(fract(along / 4.2) * 4.2, fract((across + 5.6) / 3.73 + mod(row, 2.0) * 0.5) * 3.73);
 		joint = min(min(slab.x, 4.2 - slab.x), min(slab.y, 3.73 - slab.y));
 		id = vec2(row + 50.0, floor((across + 5.6) / 3.73 + mod(row, 2.0) * 0.5));
-		laid = smoothstep(96.0, 48.0, along + (broad - 0.5) * 40.0) * smoothstep(5.6, 5.0, abs(across) + (grain - 0.5) * 1.4);
+		laid = (1.0 - smoothstep(fade, reach, along + (broad - 0.5) * 40.0)) * smoothstep(5.6, 5.0, abs(across) + (grain - 0.5) * 1.4);
 	}
 	vec2 dice = random2(id + 11.0);
 	// Pedras que faltam: mais longe do centro, mais buracos. Terra e mato avançam pelas juntas.
@@ -99,6 +116,6 @@ void fragment() {
 	vec3 tilt = bump * 2.0 - 1.0;
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(n + vec3(tilt.x, 0.0, -tilt.y) * 0.9), 0.0)).xyz);
 	ROUGHNESS = mix(0.95, 0.72, stone * (1.0 - fine * 0.4));
-	SPECULAR = mix(0.12, 0.3, stone);
+	SPECULAR = mix(0.12, 0.3, stone) * seen(p);
 	AO = 1.0 - mark.r * 0.4;
 }

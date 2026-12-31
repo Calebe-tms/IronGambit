@@ -81,6 +81,14 @@ Luz do mapa Base: sol a 40°, energia 2,1; SSAO 3,2; contraste 1,12; névoa rasa
 
 O botão **"Peças unidas ao chão"** liga e desliga o tratamento. Comparar assim, na mesma cena, mostra na hora se a mudança ajudou.
 
+### Amostra em um mapa grande, o território (aba Mapa)
+
+- O mesmo código (`SampleGround`) monta o território: a rocha sobe onde a simulação barra (`sim/Territory.cs`), com os conjuntos na beira e pedras grandes fechando o miolo.
+- Chão em blocos; cópias agrupadas por região de 80 m, para só desenhar o que aparece.
+- Cada canto com sua cara: cor do chão por região, montes de sucata, canos, colunas ou pedras conforme o lugar, e um marco em cada ponto de exploração (`SampleGround.Territory.cs`, `.Details.cs`, `.Landmarks.cs`).
+- Peça solta usa o material que pega a cor do chão. Com o material liso ela fica branca e aparece na névoa.
+- Névoa de guerra preta: sem a névoa do ar, e o que não escurece sozinho (postes, marcos) fica escondido até ser visto.
+- Estradas principais calçadas; trilhas claras, de terra pisada.
 ## Modelos
 
 ### Três caminhos que funcionaram

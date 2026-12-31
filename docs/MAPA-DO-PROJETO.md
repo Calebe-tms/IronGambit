@@ -38,6 +38,11 @@ data (números) → sim (calcula a batalha) → game (desenha o que aconteceu) �
 | Teste de uma unidade contra outra em um mapa | `sim/Duel.cs` |
 | Partida de teste: ondas, ninhos, economia, squad e ordens | `sim/Match.cs`, `sim/MatchRules.cs`, `data/partida.json` |
 | Vale grande da partida | `data/vale.json` (desenhado por `game/mapa/DesertMap.cs`) |
+| Território (aba Mapa): base, caminhos, spawners, lugares, colmeia | `data/territorio.json` |
+| Visual do território, com a receita da amostra; marcos e miúdos | `game/mapa/SampleGround.cs`, `SampleGround.Territory.cs`, `SampleGround.Landmarks.cs`, `SampleGround.Details.cs` |
+| Desenho do território visto de cima | `docs/jogo/mapas/planta-territorio.svg`, `tools/planta.ps1`; no Lab: `game/telas/PlanScreen.cs` e `assets/plantas/` |
+| O que barra a passagem no território e os caminhos do herói | `sim/Territory.cs`, `sim/PathFinder.cs` |
+| Exploração, sem inimigos: herói, névoa, colmeia sorteada; tela e minimapa | `sim/Explore.cs`, `game/telas/TerritoryScreen.cs`, `game/interface/TerritoryMap.cs` |
 | Ficha de uma unidade e a conta do dano | `sim/UnitDef.cs` |
 | Tecnologias do hangar (nenhuma por enquanto) | `sim/TechDef.cs`, `data/techs.json` |
 | Caminho até o alvo, desviando de obstáculos | `sim/FlowField.cs` |
@@ -45,6 +50,8 @@ data (números) → sim (calcula a batalha) → game (desenha o que aconteceu) �
 | Mapa da base: o que há no chão | `sim/SampleMap.cs`, `data/amostra.json` |
 
 ## Bonecos
+
+O que cada atributo faz e os valores de hoje: `docs/jogo/unidades/atributos.md`.
 
 Números em `data/units.json` (Lab) e `data/partida.json` (partida de teste). O código e os shaders ficam em `game/unidades`.
 
@@ -63,7 +70,7 @@ Números em `data/units.json` (Lab) e `data/partida.json` (partida de teste). O 
 
 | Pasta em `game` | O que tem |
 |---|---|
-| `telas` | Lab (`LabApp.cs`), partida de teste (`MatchScreen.cs`), palco das unidades (`Showroom.cs`), campo de teste (`TestField.cs`, `FieldMap.cs`), Lab ao vivo, `BattleView.cs` (desenha a batalha) e barras de vida |
+| `telas` | Lab (`LabApp.cs`), partida de teste (`MatchScreen.cs`), território (`TerritoryScreen.cs`), planta (`PlanScreen.cs`), palco das unidades (`Showroom.cs`), campo de teste (`TestField.cs`, `FieldMap.cs`), Lab ao vivo, `BattleView.cs` (desenha a batalha) e barras de vida |
 | `unidades` | Bonecos, seus shaders e as cores do time |
 | `mapa` | Deserto, base e seus prédios de cenário, chão, céu e luz |
 | `efeitos` | Tiros, explosões, poeira, destroços e acabamento da luz |

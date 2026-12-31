@@ -37,7 +37,7 @@ void fragment() {
 	NORMAL_MAP_DEPTH = 1.0 - max(foot, top) * 0.6;
 	AO = arm.r;
 	ROUGHNESS = max(arm.g, 0.8);
-	SPECULAR = 0.2;
+	SPECULAR = 0.2 * seen(place.xz);
 	ALPHA_SCISSOR_THRESHOLD = 0.4;
 	ALPHA = texture(alpha_map, UV).r;
 }

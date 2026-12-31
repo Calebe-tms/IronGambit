@@ -11,8 +11,10 @@ public partial class LabApp : Node
     private Showroom _showroom = null!;
     private TestField? _field; // criado na primeira visita
     private MatchScreen? _play;
+    private TerritoryScreen? _routes;
+    private PlanScreen? _plan;
     private Node? _current;
-    private Button _showroomTab = null!, _fieldTab = null!, _playTab = null!;
+    private Button _showroomTab = null!, _fieldTab = null!, _playTab = null!, _routesTab = null!, _planTab = null!;
     private UnitDef[] _units = [];
     private TechDef[] _techs = [];
     private readonly Loadout _loadout = Loadout.Load();
@@ -47,11 +49,13 @@ public partial class LabApp : Node
         layer.AddChild(tabs);
         var group = new ButtonGroup();
         tabs.AddChild(_playTab = Ui.Toggle("Partida", group, false, () => Open(Play())));
+        tabs.AddChild(_routesTab = Ui.Toggle("Mapa", group, false, () => Open(Routes())));
+        tabs.AddChild(_planTab = Ui.Toggle("Planta", group, false, () => Open(Plan())));
         tabs.AddChild(_showroomTab = Ui.Toggle("Unidades", group, true, () => Open(_showroom)));
         tabs.AddChild(_fieldTab = Ui.Toggle("Campo de teste", group, false, () => Open(Field())));
-        foreach (var tab in (Button[])[_playTab, _showroomTab, _fieldTab]) tab.CustomMinimumSize = new Vector2(190, 52);
+        foreach (var tab in (Button[])[_playTab, _routesTab, _planTab, _showroomTab, _fieldTab]) tab.CustomMinimumSize = new Vector2(190, 52);
 
-        Open((Automation.Argument("--tab=") ?? _before.Tab) switch { "campo" => Field(), "hangar" => _showroom, _ => Play() });
+        Open((Automation.Argument("--tab=") ?? _before.Tab) switch { "campo" => Field(), "mapa" => Routes(), "planta" => Plan(), "hangar" => _showroom, _ => Play() });
         if (Automation.Running) AddChild(new Automation(() => false, () => _current!.GetType().Name));
         // Por último: se a montagem falhar no meio, a janela nova não chega aqui e desiste.
         live?.Finish();
@@ -62,9 +66,13 @@ public partial class LabApp : Node
 
     private MatchScreen Play() => _play ??= new MatchScreen();
 
+    private TerritoryScreen Routes() => _routes ??= new TerritoryScreen();
+
+    private PlanScreen Plan() => _plan ??= new PlanScreen();
+
     private LabState Capture() => _before with
     {
-        Tab = _current == _field ? "campo" : _current == _play ? "partida" : "hangar",
+        Tab = _current == _field ? "campo" : _current == _play ? "partida" : _current == _routes ? "mapa" : _current == _plan ? "planta" : "hangar",
         Hangar = Seen(_showroom) ? _showroom.State : _before.Hangar,
         Field = Seen(_field) ? _field!.State : _before.Field,
     };
@@ -89,12 +97,14 @@ public partial class LabApp : Node
         _showroomTab.SetPressedNoSignal(screen == _showroom);
         _fieldTab.SetPressedNoSignal(screen == _field);
         _playTab.SetPressedNoSignal(screen == _play);
+        _routesTab.SetPressedNoSignal(screen == _routes);
+        _planTab.SetPressedNoSignal(screen == _plan);
     }
 
     public override void _ExitTree()
     {
         // A tela guardada fora da árvore não é liberada sozinha.
-        foreach (Node? screen in (Node?[])[_showroom, _field, _play])
+        foreach (Node? screen in (Node?[])[_showroom, _field, _play, _routes, _plan])
             if (screen != null && screen != _current) screen.QueueFree();
     }
 }

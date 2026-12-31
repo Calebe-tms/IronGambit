@@ -47,7 +47,7 @@ public sealed partial class FieldMap : Node3D
                 map._build = () =>
                 {
                     look.Structure.SetShaderParameter("dust_height", 2.6f);
-                    map.BuildBaseLight();
+                    map.Finish = BaseLight(map, new Aabb(new Vector3(-75, -4, -50), new Vector3(150, 34, 100)));
                     var ground = new SampleGround(sample, look);
                     map.AddChild(ground);
                     map.Height = (x, z) => ground.HeightAt(x, z);
@@ -79,7 +79,8 @@ public sealed partial class FieldMap : Node3D
     public override void _EnterTree() => RenderingServer.GlobalShaderParameterSet(Union, United ? 1f : 0f);
     public override void _ExitTree() => RenderingServer.GlobalShaderParameterSet(Union, 0f);
 
-    private void BuildBaseLight()
+    /// <summary>A luz da amostra: céu fechado, névoa rasa e sol baixo.</summary>
+    public static LightFinish BaseLight(Node parent, Aabb probe)
     {
         var air = new Godot.Environment
         {
@@ -94,13 +95,15 @@ public sealed partial class FieldMap : Node3D
             VolumetricFogEnabled = true, VolumetricFogDensity = 0.0035f, VolumetricFogAlbedo = new Color("a89c8c"), VolumetricFogLength = 130,
             AdjustmentEnabled = true, AdjustmentContrast = 1.12f, AdjustmentSaturation = 0.98f,
         };
-        AddChild(new WorldEnvironment { Environment = air });
-        AddChild(Finish = new LightFinish(air, 0.75f, 3, new Aabb(new Vector3(-75, -4, -50), new Vector3(150, 34, 100))));
+        parent.AddChild(new WorldEnvironment { Environment = air });
+        var finish = new LightFinish(air, 0.75f, 3, probe);
+        parent.AddChild(finish);
         // Luz baixa e coada, vinda do alto à esquerda, que desenha o volume e deixa sombra comprida.
-        AddChild(new DirectionalLight3D
+        parent.AddChild(new DirectionalLight3D
         {
             RotationDegrees = new Vector3(-40, -52, 0), LightColor = new Color("ffe4c6"), LightEnergy = 2.1f, LightAngularDistance = 1.2f,
             ShadowEnabled = true, DirectionalShadowMaxDistance = 150, ShadowBlur = 1.4f,
         });
+        return finish;
     }
 }

@@ -14,6 +14,8 @@ public partial class RtsCamera : Camera3D
     public float MaxDistance { get; set; } = 75;
     /// <summary>Desligado onde o botão direito dá ordens.</summary>
     public bool RightDragTurns { get; set; } = true;
+    /// <summary>Segurar espaço e mover o mouse arrasta o mapa.</summary>
+    public bool SpaceDrags { get; set; }
     private const float MinDistance = 8;
     /// <summary>Altura do chão em (x, z), nos mapas com relevo: o foco acompanha e a câmera não entra na rocha.</summary>
     public Func<float, float, float>? GroundHeight { get; set; }
@@ -57,6 +59,28 @@ public partial class RtsCamera : Camera3D
 
     /// <summary>Leva o foco a um ponto do chão, suavemente.</summary>
     public void FocusOn(Vector3 point) => _focusGoal = point;
+    public Vector3 Focus => _focus;
+
+    /// <summary>Gira e inclina suavemente, em graus.</summary>
+    public void TurnTo(float yaw, float pitch)
+    {
+        _yawGoal = Mathf.DegToRad(yaw);
+        _pitchGoal = Mathf.DegToRad(pitch);
+    }
+
+    /// <summary>O ponto do chão sob o mouse, contando o relevo.</summary>
+    public Vector3? GroundAt(Vector2 mouse)
+    {
+        if (Ground(mouse) is not { } flat) return null;
+        if (GroundHeight == null) return flat;
+        Vector3 from = ProjectRayOrigin(mouse), way = ProjectRayNormal(mouse);
+        for (float t = 0; t < 1200; t += 1)
+        {
+            var p = from + way * t;
+            if (p.Y <= GroundHeight(p.X, p.Z)) return p;
+        }
+        return flat;
+    }
 
     public static void ToggleFullscreen()
     {
@@ -94,7 +118,7 @@ public partial class RtsCamera : Camera3D
             _yawGoal -= motion.Relative.X * 0.005f;
             _pitchGoal = Mathf.Clamp(_pitchGoal + motion.Relative.Y * 0.004f, Mathf.DegToRad(12), Mathf.DegToRad(85));
         }
-        else if (e is InputEventMouseMotion drag && (drag.ButtonMask & MouseButtonMask.Middle) != 0
+        else if (e is InputEventMouseMotion drag && ((drag.ButtonMask & MouseButtonMask.Middle) != 0 || (SpaceDrags && Input.IsPhysicalKeyPressed(Key.Space)))
             && Ground(drag.Position - drag.Relative) is { } from && Ground(drag.Position) is { } to)
         {
             // O chão acompanha o mouse, sem suavizar.
@@ -148,7 +172,8 @@ public partial class RtsCamera : Camera3D
     {
         // Arrastando ou girando, a borda não interfere; sem foco, o mouse é de outro programa.
         if (_mouse is not { } at || !(Automation.Running || GetWindow().HasFocus())
-            || Input.IsMouseButtonPressed(MouseButton.Right) || Input.IsMouseButtonPressed(MouseButton.Middle))
+            || Input.IsMouseButtonPressed(MouseButton.Right) || Input.IsMouseButtonPressed(MouseButton.Middle)
+            || (SpaceDrags && Input.IsPhysicalKeyPressed(Key.Space)))
             return Vector3.Zero;
         Vector2 screen = GetViewport().GetVisibleRect().Size;
         float x = at.X <= EdgeWidth ? -1 : at.X >= screen.X - EdgeWidth ? 1 : 0;

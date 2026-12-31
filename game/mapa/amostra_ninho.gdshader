@@ -18,9 +18,9 @@ void fragment() {
 	shell = mix(shell, vec3(0.17, 0.135, 0.095) * (0.6 + grain * 0.7), COLOR.g);
 	float above = place.y - ground_height(place.xz);
 	shell = mix(shell, ground_color(place.xz) * 0.7, (1.0 - smoothstep(0.0, 0.5, above + (grain - 0.5) * 0.5)) * 0.8 * (1.0 - COLOR.r));
-	ALBEDO = shell * mix(1.0, stage_light(place.xz), 0.6);
+	ALBEDO = shell * mix(1.0, stage_light(place.xz), 0.6) * seen(place.xz);
 	float pulse = 0.55 + 0.45 * sin(TIME * 1.6 - UV.y * 0.7);
-	EMISSION = vec3(0.34, 0.62, 0.07) * COLOR.r * COLOR.r * pulse * 0.9;
+	EMISSION = vec3(0.34, 0.62, 0.07) * COLOR.r * COLOR.r * pulse * 0.9 * seen(place.xz);
 	ROUGHNESS = mix(0.42, 0.7, grain);
-	SPECULAR = 0.4;
+	SPECULAR = 0.4 * seen(place.xz);
 }
