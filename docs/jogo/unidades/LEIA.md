@@ -5,7 +5,7 @@ Um arquivo por unidade. A escrever, depois do funcionamento.
 | Grupo | Quem é | Regras em |
 |---|---|---|
 | Herói | O comandante, movido pelo jogador | [squad.md](../funcionamento/squad.md) |
-| Especialistas | Membros do squad | [squad.md](../funcionamento/squad.md) |
+| Squad | Unidades "humanas", de 1 ou 2 vagas, recrutadas ou resgatadas | [squad.md](../funcionamento/squad.md) |
 | Guarnição | Tropas que defendem a base sozinhas | [base.md](../funcionamento/base.md) |
 | Inimigos | Ondas, ninhos, chefes e saqueadores | [base.md](../funcionamento/base.md), [exploracao.md](../funcionamento/exploracao.md) |
 

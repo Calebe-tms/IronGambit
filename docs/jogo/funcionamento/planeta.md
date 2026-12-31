@@ -16,6 +16,17 @@
 - Destruir ninhos enfraquece as ondas que vêm daquela direção.
 - Se o Núcleo cai, o planeta está perdido: ver [base.md](base.md).
 
+### Tomar um território
+
+- Cada território tem um **ninho principal**. Destruí-lo toma o território, abre a passagem para os vizinhos e enfraquece as ondas daquele lado. O resto do território é opcional.
+- Território tomado fica **abandonado**: os inimigos não voltam a ocupá-lo.
+- Nele o jogador pode construir para **gerar recursos**.
+- Essas construções só correm risco quando a **rota de uma onda** passa por ali. O mapa mostra a direção antes, e o jogador decide se deixa tropas.
+
+### Viagem
+
+- O squad vai de um território a outro pelo **mapa do planeta**, com sistemas de **teleporte**.
+
 ## Criação dos planetas
 
 - Os primeiros serão feitos **à mão**, um a um.
@@ -25,9 +36,8 @@ Para que os planetas manuais sirvam de base ao gerador (*proposta*): cada um é 
 
 ## A detalhar
 
+- [ ] Como funciona o teleporte: aparelhos construídos ou achados? Gasta tempo do relógio ou recurso? *Proposta: um aparelho na base e um em cada território tomado; para os outros, só ida até a entrada.*
 - [ ] Quantos territórios em cada tamanho de planeta, e quanto dura cada partida. *Proposta: pequeno 3 a 5, médio 6 a 8, grande 12 ou mais.*
 - [ ] Tempo do primeiro intervalo e quanto cresce. *Proposta: começar em 3 min.*
 - [ ] Quantas ondas tem um planeta.
-- [ ] O que significa "tomar" um território: limpar ninhos, erguer algo nele, ou só passar?
-- [ ] Como se passa de um território ao outro, e quanto tempo leva.
 - [ ] Salvar no meio da partida.
