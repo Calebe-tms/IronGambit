@@ -7,7 +7,7 @@ Onde fica cada coisa no IronGambit.
 | Pasta | O que tem |
 |---|---|
 | `abrir` | Atalhos de dois cliques: **Jogar**, **Lab ao vivo** e **Atualizar executavel** |
-| `docs/jogo` | O jogo: [a ideia](jogo/LEIA.md), `funcionamento`, `racas`, `unidades`, `itens`, `mapas` e [lore](jogo/LORE.md) |
+| `docs/jogo` | O jogo: [a ideia](jogo/LEIA.md), [primeiro teste](jogo/primeiro-teste.md), `funcionamento`, `racas`, `unidades`, `itens`, `mapas` e [lore](jogo/LORE.md) |
 | `docs/tecnicas` | Como fazemos: [estilo](tecnicas/ESTILO.md), [técnicas de mapa e modelo](tecnicas/TECNICAS.md), [guia da prancha](tecnicas/guia-da-prancha.md) |
 | `sim` | Regras e cálculos, sem nada de visual |
 | `data` | Os números: vida, dano, mapas |

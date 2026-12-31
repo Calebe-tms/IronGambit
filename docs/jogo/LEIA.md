@@ -36,6 +36,10 @@ As regras, por assunto:
 | Herói, especialistas, controle, morte | [squad.md](funcionamento/squad.md) |
 | Recursos, evolução, viagem entre planetas | [progressao.md](funcionamento/progressao.md) |
 
+## O que construir primeiro
+
+[primeiro-teste.md](primeiro-teste.md): o mínimo de raças, peças e mapas para testar a ideia.
+
 ## Como ler
 
 - **Decidido** veio do dono do projeto.
