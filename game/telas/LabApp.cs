@@ -10,8 +10,9 @@ public partial class LabApp : Node
 {
     private Showroom _showroom = null!;
     private TestField? _field; // criado na primeira visita
+    private MatchScreen? _play;
     private Node? _current;
-    private Button _showroomTab = null!, _fieldTab = null!;
+    private Button _showroomTab = null!, _fieldTab = null!, _playTab = null!;
     private UnitDef[] _units = [];
     private TechDef[] _techs = [];
     private readonly Loadout _loadout = Loadout.Load();
@@ -45,11 +46,12 @@ public partial class LabApp : Node
         tabs.OffsetTop = 24;
         layer.AddChild(tabs);
         var group = new ButtonGroup();
+        tabs.AddChild(_playTab = Ui.Toggle("Partida", group, false, () => Open(Play())));
         tabs.AddChild(_showroomTab = Ui.Toggle("Unidades", group, true, () => Open(_showroom)));
         tabs.AddChild(_fieldTab = Ui.Toggle("Campo de teste", group, false, () => Open(Field())));
-        foreach (var tab in (Button[])[_showroomTab, _fieldTab]) tab.CustomMinimumSize = new Vector2(190, 52);
+        foreach (var tab in (Button[])[_playTab, _showroomTab, _fieldTab]) tab.CustomMinimumSize = new Vector2(190, 52);
 
-        Open((Automation.Argument("--tab=") ?? _before.Tab) == "campo" ? Field() : _showroom);
+        Open((Automation.Argument("--tab=") ?? _before.Tab) switch { "campo" => Field(), "hangar" => _showroom, _ => Play() });
         if (Automation.Running) AddChild(new Automation(() => false, () => _current!.GetType().Name));
         // Por último: se a montagem falhar no meio, a janela nova não chega aqui e desiste.
         live?.Finish();
@@ -58,9 +60,11 @@ public partial class LabApp : Node
     /// <summary>No lado azul, valem os ajustes do hangar.</summary>
     private TestField Field() => _field ??= new TestField(_units, def => _loadout.Apply(def, _techs));
 
+    private MatchScreen Play() => _play ??= new MatchScreen();
+
     private LabState Capture() => _before with
     {
-        Tab = _current == _field ? "campo" : "hangar",
+        Tab = _current == _field ? "campo" : _current == _play ? "partida" : "hangar",
         Hangar = Seen(_showroom) ? _showroom.State : _before.Hangar,
         Field = Seen(_field) ? _field!.State : _before.Field,
     };
@@ -84,12 +88,13 @@ public partial class LabApp : Node
         Restore(screen);
         _showroomTab.SetPressedNoSignal(screen == _showroom);
         _fieldTab.SetPressedNoSignal(screen == _field);
+        _playTab.SetPressedNoSignal(screen == _play);
     }
 
     public override void _ExitTree()
     {
         // A tela guardada fora da árvore não é liberada sozinha.
-        foreach (Node? screen in (Node?[])[_showroom, _field])
+        foreach (Node? screen in (Node?[])[_showroom, _field, _play])
             if (screen != null && screen != _current) screen.QueueFree();
     }
 }

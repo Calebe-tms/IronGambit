@@ -36,7 +36,7 @@ As regras, por assunto:
 | Herói, especialistas, controle, morte | [squad.md](funcionamento/squad.md) |
 | Recursos, evolução, viagem entre planetas | [progressao.md](funcionamento/progressao.md) |
 
-## O que construir primeiro
+## Primeiro teste
 
 [primeiro-teste.md](primeiro-teste.md): o mínimo de raças, peças e mapas para testar a ideia.
 
@@ -45,4 +45,4 @@ As regras, por assunto:
 - **Decidido** veio do dono do projeto.
 - **A detalhar** ainda não tem resposta. Quando há uma sugestão, ela está marcada como *proposta*.
 
-O que está aqui é a ideia. Nada disso está programado ainda: hoje o jogo é só o Lab. Raças, unidades, itens e mapas serão reescritos, cada um na sua vez.
+O que está aqui é a ideia completa. Programado, por enquanto, só o [primeiro teste](primeiro-teste.md). Raças, unidades, itens e mapas serão reescritos, cada um na sua vez.

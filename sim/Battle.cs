@@ -124,6 +124,8 @@ public class Battle
     }
 
     protected virtual void BeginStep() { }
+    /// <summary>Verdadeiro quando a unidade cumpre uma ordem neste passo e não luta.</summary>
+    protected virtual bool Obey(Unit u) => false;
     /// <summary>Corrige posições depois do movimento.</summary>
     protected virtual void Constrain() { }
     /// <summary>O que fazer sem alvo.</summary>
@@ -150,6 +152,13 @@ public class Battle
     {
         if (u.Cooldown > 0) u.Cooldown--;
         if (u.Reloading > 0 && --u.Reloading == 0) u.Ammo = u.Def.Magazine;
+        if (Obey(u))
+        {
+            Stand(u);
+            u.Windup = 0;
+            u.Target = null;
+            return;
+        }
         if (u.Target is not { Alive: true } || (Tick + u.Id) % RetargetTicks == 0)
             u.Target = ChooseTarget(u);
         if (u.Target is not { } target)
@@ -298,8 +307,9 @@ public class Battle
                 Vec2 dir = dist > 0.0001f ? delta * (1f / dist) : new Vec2(0, 1);
                 float massA = a.Def.Radius * a.Def.Radius, massB = b.Def.Radius * b.Def.Radius;
                 Vec2 push = dir * ((min - dist) * 0.5f / (massA + massB));
-                a.Move -= push * massB;
-                b.Move += push * massA;
+                // Construção não sai do lugar.
+                if (a.Def.Speed > 0) a.Move -= push * massB;
+                if (b.Def.Speed > 0) b.Move += push * massA;
             }
         }
     }
@@ -331,7 +341,15 @@ public class Battle
         _events.Add(new BattleEvent(BattleEventKind.Impact, p.Source, p.Pos));
         if (def.SplashRadius <= 0)
         {
-            if (p.Target.Alive) p.Target.Hp -= def.DamageTo(p.Target.Def, p.Factor);
+            var hit = p.Target;
+            if (!hit.Alive) return;
+            float shield = 1;
+            if (hit.Def.Shield > 0)
+            {
+                Vec2 from = p.Source.Pos - hit.Pos;
+                if (from.Length > 0.01f && Vec2.Dot(hit.Facing, from * (1 / from.Length)) > 0.4f) shield = 1 - hit.Def.Shield;
+            }
+            hit.Hp -= def.DamageTo(hit.Def, p.Factor) * shield;
             return;
         }
         foreach (var u in _units)

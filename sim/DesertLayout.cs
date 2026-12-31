@@ -8,7 +8,7 @@ namespace IronGambit.Sim;
 public sealed class DesertLayout
 {
     // Colunas, postes e o que há de rocha em cada lugar marcante acompanham o desenho do cenário, por isso ficam no código.
-    public static readonly float[] Poles = [.. Enumerable.Range(0, 12).Select(i => 44 + i * 21f)];
+    public float[] Poles { get; }
     public const float PoleOffset = 7.2f;
 
     public string Name { get; }
@@ -41,11 +41,18 @@ public sealed class DesertLayout
         Mesas = Circles("mesas", ObstacleKind.Building);
         Boulders = Circles("boulders", ObstacleKind.Rubble);
         Craters = Circles("craters", ObstacleKind.Rubble);
+        // A estrada vai da base ao desfiladeiro, qualquer que seja o tamanho do vale.
+        Poles = [.. Enumerable.Range(0, (int)((Reach + 15) / 21)).Select(i => 44 + i * 21f)];
         _all = Solids();
 
         Obstacle[] Circles(string name, ObstacleKind kind) => [.. root.GetProperty(name).EnumerateArray()
             .Select(c => new Obstacle(kind, c[0].GetSingle(), c[1].GetSingle(), c[2].GetSingle()))];
     }
+
+    /// <summary>Onde começa o paredão, a partir do centro.</summary>
+    public float Reach => Radius + 6;
+    /// <summary>Quantas vezes o vale é maior que o primeiro que foi desenhado.</summary>
+    public float Grow => Reach / 240;
 
     private static Vec2 Point(JsonElement p) => new(p[0].GetSingle(), p[1].GetSingle());
 
@@ -74,7 +81,9 @@ public sealed class DesertLayout
     }
 
     /// <summary>Eixo da estrada em cada y: sai da base, passa pelo posto e deixa o vale pelo desfiladeiro, ao sul.</summary>
-    public static float RoadX(float y) =>
+    public float RoadX(float y) => Road(y / Grow);
+
+    private static float Road(float y) =>
         MathF.Sin((y - 235) * 0.035f) * 14 * Smooth(235, 262, y) - 41 * Smooth(40, 139, y) * (1 - Smooth(139, 225, y));
 
     private static float Smooth(float from, float to, float v)

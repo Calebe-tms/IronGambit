@@ -13,8 +13,10 @@ namespace IronGambit;
 /// </summary>
 public partial class DesertMap : Node3D
 {
-    private const float Half = 430;
-    private const int Cells = 640, Chunk = 64;
+    private const int Chunk = 64;
+    // Medidas que crescem com o vale: onde começa o paredão, até onde vai o chão e quantas divisões ele tem.
+    private float _reach, _half;
+    private int _cells;
 
     /// <summary>Até onde as sombras são desenhadas: a câmera pode ficar alta.</summary>
     public float ShadowDistance { get; init; } = 220;
@@ -32,13 +34,14 @@ public partial class DesertMap : Node3D
     public DesertMap(DesertLayout map)
     {
         _map = map;
+        (_reach, _half, _cells) = (map.Reach, map.Reach + 190, map.Grow > 1.2f ? 896 : 640);
         (Temple, Crystals, Ship, Outpost) = (At(map.Temple), At(map.Gambit), At(map.Ship), At(map.Outpost));
         Craters = [.. map.Craters.Select(c => (At(c.Pos), c.Radius / 1.35f))];
     }
 
-    public static DesertLayout LoadMap() => DesertLayout.Parse(FileAccess.GetFileAsString("res://data/deserto.json"));
+    public static DesertLayout LoadMap(string name = "deserto") => DesertLayout.Parse(FileAccess.GetFileAsString($"res://data/{name}.json"));
 
-    private readonly float[] _line = new float[Cells + 1];
+    private float[] _line = [];
     private Vector3[] _points = [];
 
     private static Vector2 At(Vec2 p) => new(p.X, p.Y);
@@ -114,9 +117,9 @@ public partial class DesertMap : Node3D
         });
     }
 
-    private static float RoadX(float z) => DesertLayout.RoadX(z);
+    private float RoadX(float z) => _map.RoadX(z);
 
-    private static float RoadOffset(float x, float z)
+    private float RoadOffset(float x, float z)
     {
         float slope = (RoadX(z + 0.5f) - RoadX(z - 0.5f));
         return (x - RoadX(z)) / Mathf.Sqrt(1 + slope * slope);
@@ -131,7 +134,7 @@ public partial class DesertMap : Node3D
     {
         float bend = _bend.GetNoise2D(x, z), rough = _rough.GetNoise2D(x * 0.8f, z * 0.8f);
         float w = Rim(x, z) - 3 - bend * 7;
-        if (z > 200) w = Mathf.Min(w, Mathf.Abs(x - RoadX(z)) - 10);
+        if (z > _reach - 40) w = Mathf.Min(w, Mathf.Abs(x - RoadX(z)) - 10);
         // Um pouco para dentro do que a simulação barra, para ninguém entrar na pedra.
         foreach (var o in _map.Mesas)
         {
@@ -145,7 +148,7 @@ public partial class DesertMap : Node3D
     }
 
     /// <summary>Distância até a borda do vale; negativa dentro.</summary>
-    private static float Rim(float x, float z) => Mathf.Sqrt(x * x + z * z) - 240;
+    private float Rim(float x, float z) => Mathf.Sqrt(x * x + z * z) - _reach;
 
     /// <summary>Leito seco: 1 no meio, 0 fora.</summary>
     private static float River(float x, float z) =>
@@ -178,9 +181,9 @@ public partial class DesertMap : Node3D
         float far = Mathf.SmoothStep(75, 115, rim) * Mathf.SmoothStep(14, 34, road);
         if (far > 0)
         {
-            float edge = _mesas.GetNoise2D(x, z) + Mathf.SmoothStep(300, 410, at.Length()) * 0.2f + jag * 0.02f;
+            float edge = _mesas.GetNoise2D(x, z) + Mathf.SmoothStep(_reach + 60, _reach + 170, at.Length()) * 0.2f + jag * 0.02f;
             float step = Mathf.SmoothStep(0.10f, 0.14f, edge) * 0.55f + Mathf.SmoothStep(0.22f, 0.255f, edge) * 0.45f;
-            height += (step * (16 + Mathf.SmoothStep(280, 390, at.Length()) * 16) + Mathf.SmoothStep(0.02f, 0.12f, edge) * 1.4f) * far;
+            height += (step * (16 + Mathf.SmoothStep(_reach + 40, _reach + 150, at.Length()) * 16) + Mathf.SmoothStep(0.02f, 0.12f, edge) * 1.4f) * far;
         }
         return height;
     }
@@ -188,24 +191,26 @@ public partial class DesertMap : Node3D
     /// <summary>Malha mais fina no vale e mais larga ao longe, em blocos, para só desenhar os que aparecem.</summary>
     private void BuildGround()
     {
-        const int row = Cells + 1;
+        int row = _cells + 1;
+        _line = new float[row];
         for (int i = 0; i < row; i++)
         {
-            float u = i * 2f / Cells - 1;
-            _line[i] = Half * (0.8f * u + 0.2f * u * u * u * u * u);
+            float u = i * 2f / _cells - 1;
+            _line[i] = _half * (0.8f * u + 0.2f * u * u * u * u * u);
         }
         _points = new Vector3[row * row];
         System.Threading.Tasks.Parallel.For(0, row, i =>
         {
             for (int j = 0; j < row; j++) _points[i * row + j] = new Vector3(_line[j], HeightAt(_line[j], _line[i]), _line[i]);
         });
-        for (int ci = 0; ci < Cells; ci += Chunk)
-            for (int cj = 0; cj < Cells; cj += Chunk) BuildChunk(ci, cj);
+        for (int ci = 0; ci < _cells; ci += Chunk)
+            for (int cj = 0; cj < _cells; cj += Chunk) BuildChunk(ci, cj);
     }
 
     private void BuildChunk(int ci, int cj)
     {
-        const int row = Cells + 1, side = Chunk + 1;
+        int row = _cells + 1;
+        const int side = Chunk + 1;
         var indices = new int[Chunk * Chunk * 6];
         int next = 0;
         for (int i = 0; i < Chunk; i++)
@@ -223,8 +228,8 @@ public partial class DesertMap : Node3D
             {
                 int gi = ci + i, gj = cj + j, k = i * side + j;
                 Vector3 p = vertices[k] = _points[gi * row + gj];
-                Vector3 across = _points[gi * row + Math.Min(gj + 1, Cells)] - _points[gi * row + Math.Max(gj - 1, 0)];
-                Vector3 along = _points[Math.Min(gi + 1, Cells) * row + gj] - _points[Math.Max(gi - 1, 0) * row + gj];
+                Vector3 across = _points[gi * row + Math.Min(gj + 1, _cells)] - _points[gi * row + Math.Max(gj - 1, 0)];
+                Vector3 along = _points[Math.Min(gi + 1, _cells) * row + gj] - _points[Math.Max(gi - 1, 0) * row + gj];
                 normals[k] = along.Cross(across).Normalized();
                 road[k] = new Vector2(RoadOffset(p.X, p.Z), p.Z);
                 float mud = River(p.X, p.Z);

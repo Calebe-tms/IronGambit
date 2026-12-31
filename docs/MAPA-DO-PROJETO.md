@@ -36,6 +36,8 @@ data (números) → sim (calcula a batalha) → game (desenha o que aconteceu) �
 |---|---|
 | Batalha: andar, mirar, atirar, ajoelhar, voar, dano e morte | `sim/Battle.cs` |
 | Teste de uma unidade contra outra em um mapa | `sim/Duel.cs` |
+| Partida de teste: ondas, ninhos, economia, squad e ordens | `sim/Match.cs`, `sim/MatchRules.cs`, `data/partida.json` |
+| Vale grande da partida | `data/vale.json` (desenhado por `game/mapa/DesertMap.cs`) |
 | Ficha de uma unidade e a conta do dano | `sim/UnitDef.cs` |
 | Tecnologias do hangar (nenhuma por enquanto) | `sim/TechDef.cs`, `data/techs.json` |
 | Caminho até o alvo, desviando de obstáculos | `sim/FlowField.cs` |
@@ -44,7 +46,7 @@ data (números) → sim (calcula a batalha) → game (desenha o que aconteceu) �
 
 ## Bonecos
 
-Números em `data/units.json`. O código e os shaders ficam em `game/unidades`.
+Números em `data/units.json` (Lab) e `data/partida.json` (partida de teste). O código e os shaders ficam em `game/unidades`.
 
 | Boneco | Id nos números | Código | Modelo em `assets/personagens` | Gerado por (`tools/blender`) |
 |---|---|---|---|---|
@@ -52,6 +54,7 @@ Números em `data/units.json`. O código e os shaders ficam em `game/unidades`.
 | Stingwing (Nhar'ek) | `stingwing` | `StingwingView.cs` | `stingwing` | `stingwing*.py` |
 
 - `tools/blender/animacoes/soldado.glb` empresta animações aos dois geradores: não apague.
+- Bonecos provisórios da partida: `SimpleView.cs` (formas simples) e `BuildingView.cs` (construções).
 - `UnitModels.cs` liga o id ao código; `TeamLook.cs` cuida das cores do time.
 - As texturas ficam ao lado do modelo porque o Godot as extrai ali a cada importação.
 - Autores e licenças: `CREDITS.md`, na raiz.
@@ -60,7 +63,7 @@ Números em `data/units.json`. O código e os shaders ficam em `game/unidades`.
 
 | Pasta em `game` | O que tem |
 |---|---|
-| `telas` | Lab (`LabApp.cs`), palco das unidades (`Showroom.cs`), campo de teste (`TestField.cs`, `FieldMap.cs`), Lab ao vivo, `BattleView.cs` (desenha a batalha) e barras de vida |
+| `telas` | Lab (`LabApp.cs`), partida de teste (`MatchScreen.cs`), palco das unidades (`Showroom.cs`), campo de teste (`TestField.cs`, `FieldMap.cs`), Lab ao vivo, `BattleView.cs` (desenha a batalha) e barras de vida |
 | `unidades` | Bonecos, seus shaders e as cores do time |
 | `mapa` | Deserto, base e seus prédios de cenário, chão, céu e luz |
 | `efeitos` | Tiros, explosões, poeira, destroços e acabamento da luz |

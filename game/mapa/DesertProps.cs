@@ -152,8 +152,9 @@ public partial class DesertMap
         var mesh = Model("namaqualand_cliff_01");
         var material = Scan("namaqualand_cliff_01", 0.9f, brightness: 1.25f);
         var placed = new List<Vector3>();
+        int span = (int)(_reach / 1.5f) + 40;
         // Todos os pontos com a distância até a rocha, uma vez só para as três fileiras.
-        var near = Enumerable.Range(-200, 401).AsParallel().AsOrdered().SelectMany(i => Enumerable.Range(-200, 401).Select(j =>
+        var near = Enumerable.Range(-span, span * 2 + 1).AsParallel().AsOrdered().SelectMany(i => Enumerable.Range(-span, span * 2 + 1).Select(j =>
         {
             float x = i * 1.5f, z = j * 1.5f;
             return new Vector3(x, z, Rim(x, z) < 45 ? WallDistance(x, z) : -99);
@@ -171,7 +172,7 @@ public partial class DesertMap
                 var foot = at - uphill * 5;
                 var center = at - uphill * 1.5f;
                 if ((Mathf.Abs(center.X - Temple.X) < 24 && center.Y - Temple.Y is > -73 and < -38)
-                    || (center.Y > 210 && Mathf.Abs(RoadOffset(center.X, center.Y)) < 28)) continue;
+                    || (center.Y > _reach - 30 && Mathf.Abs(RoadOffset(center.X, center.Y)) < 28)) continue;
                 // Só onde a rocha atrás cobre o avesso do modelo, que é uma casca aberta.
                 float bottom = HeightAt(foot.X, foot.Y);
                 var aside = new Vector2(-uphill.Y, uphill.X) * 4.5f;
@@ -188,7 +189,8 @@ public partial class DesertMap
     /// <summary>Arco natural por cima da estrada, no desfiladeiro.</summary>
     private void BuildArch()
     {
-        const float z = 264, radius = 14;
+        const float radius = 14;
+        float z = _reach + 24;
         FastNoiseLite shape = Noise(41, 0.12f, 3);
         const int along = 40, around = 26;
         var st = new SurfaceTool();
@@ -248,9 +250,9 @@ public partial class DesertMap
             }
         }
         // Grupos em cima dos paredões e das mesetas, e pedras menores ao pé deles.
-        for (int group = 0; group < 2600; group++)
+        for (int group = 0; group < (int)(2600 * _map.Grow); group++)
         {
-            var center = Spot(330);
+            var center = Spot(_reach + 90);
             float wall = WallDistance(center.X, center.Y);
             bool inside = wall < 0.5f;
             if (wall < -2.5f || !Free(center, 1.5f) || Steepness(center) > 1.6f) continue;
@@ -267,9 +269,9 @@ public partial class DesertMap
             }
         }
         // Pedras e cascalho pelo chão do vale; mais ao pé da parede.
-        for (int i = 0; i < 52000; i++)
+        for (int i = 0; i < (int)(52000 * Dense); i++)
         {
-            var at = Spot(242);
+            var at = Spot(_reach + 2);
             float wall = WallDistance(at.X, at.Y);
             if (wall > 0 || (wall < -9 && i % 2 != 0) || !(PlazaDistance(at.X, at.Y) > 0 || i % 5 == 0)) continue;
             if (i % 3 == 0) Drop(Pick(little), small, at, Range(1.2f, 4.2f), 0.02f, Pick(Mixed), 0.5f, 125);
@@ -286,6 +288,9 @@ public partial class DesertMap
         return st.Commit();
     }
 
+    /// <summary>Quanto mais chão, mais pedra e mato, sem chegar a encher na mesma proporção.</summary>
+    private float Dense => 1 + (_map.Grow * _map.Grow - 1) * 0.7f;
+
     private void BuildPlants()
     {
         var tall = new List<Vector2>(); // árvores e cactos não nascem uns nos outros
@@ -298,23 +303,23 @@ public partial class DesertMap
         Mesh tree = Model("quiver_tree_02"), dead = Model("dead_quiver_trunk"), stick = Model("dead_quiver_branch_01");
         Mesh[] bushes = [.. "abcd".Select(c => Model($"wild_rooibos_bush_{c}"))], shrubs = [.. "abcd".Select(c => Centered(Model($"shrub_03_{c}")))];
 
-        Sow(150, 300, 3, spacing: 5, plant: at => Drop(tree, quiver, at, Range(2.6f, 4.6f), 0.02f, natural, 0.08f));
-        Sow(120, 280, 2, spacing: 4, plant: at => Drop(dead, trunk, at, Range(1.3f, 2.4f), 0.05f, natural, _random.Next(2) == 0 ? 0.2f : 1.5f));
-        Sow(420, 240, 1, at => Drop(stick, branch, at, Range(2, 4), 0.02f, natural, 1.2f, 125));
-        Sow(2000, 290, 1, at =>
+        Sow((int)(150 * Dense), _reach + 60, 3, spacing: 5, plant: at => Drop(tree, quiver, at, Range(2.6f, 4.6f), 0.02f, natural, 0.08f));
+        Sow((int)(120 * Dense), _reach + 40, 2, spacing: 4, plant: at => Drop(dead, trunk, at, Range(1.3f, 2.4f), 0.05f, natural, _random.Next(2) == 0 ? 0.2f : 1.5f));
+        Sow((int)(420 * Dense), _reach, 1, at => Drop(stick, branch, at, Range(2, 4), 0.02f, natural, 1.2f, 125));
+        Sow((int)(2000 * Dense), _reach + 50, 1, at =>
         {
             for (int i = _random.Next(1, 4); i > 0; i--)
                 Drop(Pick(bushes), bush, at + Vector2.FromAngle(Range(0, Mathf.Tau)) * Range(0.4f, 2), Range(1.6f, 3.4f), 0.01f, Tint("a08a58", 0.55f), 0.1f, 160);
         });
-        Sow(700, 236, 1, at => Drop(Pick(shrubs), shrub, at, Range(1.6f, 2.8f), 0.01f, Tint("9c8a4c", 0.8f), 0.1f, 125));
+        Sow((int)(700 * Dense), _reach - 4, 1, at => Drop(Pick(shrubs), shrub, at, Range(1.6f, 2.8f), 0.01f, Tint("9c8a4c", 0.8f), 0.1f, 125));
 
         // Cactos: coluna com braços e bolas em touceira.
         var skin = new StandardMaterial3D { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 0.85f };
         var columns = new Mesh[4];
         for (int i = 0; i < columns.Length; i++) columns[i] = BuildCactus(i);
         var ball = BuildBall();
-        Sow(330, 290, 2, spacing: 3, plant: at => Drop(Pick(columns), skin, at, Range(0.55f, 1.1f), 0.05f, Colors.White, 0.05f));
-        Sow(420, 240, 1, at =>
+        Sow((int)(330 * Dense), _reach + 50, 2, spacing: 3, plant: at => Drop(Pick(columns), skin, at, Range(0.55f, 1.1f), 0.05f, Colors.White, 0.05f));
+        Sow((int)(420 * Dense), _reach, 1, at =>
         {
             for (int i = _random.Next(2, 7); i > 0; i--)
                 Drop(ball, skin, at + Vector2.FromAngle(Range(0, Mathf.Tau)) * Range(0.2f, 1.1f), Range(0.25f, 0.65f), 0.1f, Colors.White, 0.1f, 135);
@@ -322,7 +327,7 @@ public partial class DesertMap
 
         var straw = new StandardMaterial3D { VertexColorUseAsAlbedo = true, VertexColorIsSrgb = true, Roughness = 1, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
         Mesh[] tufts = [BuildTuft(0), BuildTuft(1), BuildTuft(2)];
-        Sow(4200, 250, 0, at =>
+        Sow((int)(4200 * Dense), _reach + 10, 0, at =>
         {
             for (int i = _random.Next(2, 8); i > 0; i--)
                 Drop(Pick(tufts), straw, at + Vector2.FromAngle(Range(0, Mathf.Tau)) * Range(0.2f, 2.4f), Range(0.6f, 1.3f), 0.02f, Colors.White, 0.1f, 120);
@@ -342,7 +347,7 @@ public partial class DesertMap
             for (int i = 0; i < count; i++)
                 for (int attempt = 0; attempt < 12; attempt++)
                 {
-                    var at = Spot(i % 2 == 0 ? 232 : reach);
+                    var at = Spot(i % 2 == 0 ? _reach - 8 : reach);
                     if (!Free(at, margin) || Steepness(at) > 1.1f || River(at.X, at.Y) > 0.5f) continue;
                     if (spacing > 0)
                     {

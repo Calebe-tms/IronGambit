@@ -343,7 +343,7 @@ public partial class DesertMap
         var barrier = Model("concrete_road_barrier");
         var concrete = Scan("concrete_road_barrier", 0.5f);
         foreach (var (z, offset, turn) in ((float, float, float)[])[(243, -4.6f, 80), (245.4f, -4.7f, 88), (248, -4.4f, 96), (241, 1.6f, 14), (241.4f, 3.7f, -6), (239.7f, -1.6f, 38), (278, 4.6f, 90), (280.4f, 4.9f, 82)])
-            Stand(barrier, concrete, OnGround(RoadX(z) + offset, z, -0.05f), new Vector3(z is 239.7f ? 84 : 0, turn, 0)).Scale = Vector3.One * 1.4f;
+            Stand(barrier, concrete, OnGround(RoadX(z + _reach - 240) + offset, z + _reach - 240, -0.05f), new Vector3(z is 239.7f ? 84 : 0, turn, 0)).Scale = Vector3.One * 1.4f;
     }
 
     private void BuildPowerLine()
@@ -353,9 +353,9 @@ public partial class DesertMap
         var cable = new StandardMaterial3D { AlbedoColor = new Color("1d1a18"), Roughness = 0.8f };
         const float size = 1.55f;
         Transform3D? before = null;
-        for (int i = 0; i < DesertLayout.Poles.Length; i++)
+        for (int i = 0; i < _map.Poles.Length; i++)
         {
-            float z = DesertLayout.Poles[i], x = RoadX(z) + DesertLayout.PoleOffset;
+            float z = _map.Poles[i], x = RoadX(z) + DesertLayout.PoleOffset;
             float heading = Mathf.Atan2(RoadX(z + 1) - RoadX(z - 1), 2);
             bool fallen = i == 3;
             var basis = new Basis(Vector3.Up, heading) * new Basis(Vector3.Back, fallen ? 1.32f : Range(-0.07f, 0.07f)) * new Basis(Vector3.Right, Range(-0.05f, 0.05f));
@@ -453,9 +453,9 @@ public partial class DesertMap
             var way = direction.Normalized();
             Vector2 foot = way * 190;
             if (WallDistance(foot.X, foot.Y) > -1.5f) continue;
-            while (WallDistance(foot.X, foot.Y) < -1.5f && foot.Length() < 290) foot += way * 0.5f;
+            while (WallDistance(foot.X, foot.Y) < -1.5f && foot.Length() < _reach + 50) foot += way * 0.5f;
             Vector2 lip = foot;
-            while (WallDistance(lip.X, lip.Y) < 4.5f && lip.Length() < 300) lip += way * 0.5f;
+            while (WallDistance(lip.X, lip.Y) < 4.5f && lip.Length() < _reach + 60) lip += way * 0.5f;
             Vector3 top = OnGround(lip.X, lip.Y, 2.2f), end = OnGround(foot.X, foot.Y, 0.15f);
             var side = new Vector3(-way.Y, 0, way.X);
             var st = new SurfaceTool();
@@ -481,13 +481,13 @@ public partial class DesertMap
     /// <summary>Areia soprada rente ao chão e bancos de poeira que cobrem a borda do mundo.</summary>
     private void BuildDust()
     {
-        AddDust(900, 9, new Vector3(0, 1, 0), new Vector3(220, 0.8f, 220), new Vector2(7, 2.6f), 0.1f, 4, 0.1f);
+        AddDust(900, 9, new Vector3(0, 1, 0), new Vector3(_reach - 20, 0.8f, _reach - 20), new Vector2(7, 2.6f), 0.1f, 4, 0.1f);
         for (int i = 0; i < 14; i++)
         {
-            var at = Vector2.FromAngle(Mathf.Tau * (i + 0.5f) / 14) * 300;
+            var at = Vector2.FromAngle(Mathf.Tau * (i + 0.5f) / 14) * (_reach + 60);
             AddDust(9, 30, new Vector3(at.X, 22, at.Y), new Vector3(34, 4, 34), new Vector2(62, 22), 0.18f, 0.7f, 0);
         }
-        AddDust(14, 16, new Vector3(RoadX(290), 3, 290), new Vector3(9, 2, 22), new Vector2(18, 8), 0.14f, 1.2f, 0);
+        AddDust(14, 16, new Vector3(RoadX(_reach + 50), 3, _reach + 50), new Vector3(9, 2, 22), new Vector2(18, 8), 0.14f, 1.2f, 0);
     }
 
     private void AddDust(int amount, float life, Vector3 at, Vector3 spread, Vector2 size, float alpha, float speed, float rise) =>

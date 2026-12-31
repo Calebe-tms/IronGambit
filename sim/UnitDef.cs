@@ -15,7 +15,11 @@ public sealed record UnitDef(
     // Voa: passa por cima de rochas e muralhas, e só esbarra em quem também voa.
     bool Flying = false,
     // Passos carregando cada tiro, com o alvo ao alcance, depois da recarga.
-    int WindupTicks = 0)
+    int WindupTicks = 0,
+    // Escudo frontal: fração do dano que some quando o golpe vem de frente.
+    float Shield = 0,
+    // Vida por segundo que devolve a um aliado ferido.
+    float Heal = 0)
 {
     /// <summary>Ataca encostado: não há bala para desenhar.</summary>
     public bool Melee => Range <= 1.5f;

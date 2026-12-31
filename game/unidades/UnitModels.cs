@@ -10,7 +10,11 @@ public static class UnitModels
     {
         Node3D node = id switch
         {
-            "rifleman" => new RiflemanView(position, facing),
+            "rifleman" or "guard" => new RiflemanView(position, facing),
+            // Provisório: o herói é o Rifleman, maior.
+            "hero" => new RiflemanView(position, facing) { Scale = Vector3.One * 1.35f },
+            "medic" or "skitterling" or "looter" or "shield" => new SimpleView(id, position, facing),
+            "core" or "tower" or "wall" or "nest" => new BuildingView(id, position),
             "stingwing" => altitude < 1 ? new StingwingView(position, facing, altitude) : new StingwingView(position, facing),
             _ => throw new KeyNotFoundException($"Unidade sem modelo: {id}"),
         };

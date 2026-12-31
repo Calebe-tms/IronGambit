@@ -6,7 +6,7 @@ namespace IronGambit.Sim;
 /// </summary>
 internal sealed class FlowField
 {
-    private const float Cell = 2;
+    private readonly float Cell;
     private const int Straight = 10, Diagonal = 14, Solid = 100_000, Lookahead = 6;
     private static readonly (int X, int Y)[] Around = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)];
 
@@ -15,8 +15,9 @@ internal sealed class FlowField
     private readonly int[] _terrain, _cost, _distance;
     private readonly PriorityQueue<int, int> _open = new();
 
-    public FlowField(MapDef map, float radius)
+    public FlowField(MapDef map, float radius, float cell = 2)
     {
+        Cell = cell;
         (_halfX, _halfY, _radius) = (map.HalfX, map.HalfY, radius);
         (_columns, _rows) = ((int)(map.HalfX * 2 / Cell), (int)(map.HalfY * 2 / Cell));
         _terrain = new int[_columns * _rows];

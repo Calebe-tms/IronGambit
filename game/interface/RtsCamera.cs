@@ -12,6 +12,8 @@ public partial class RtsCamera : Camera3D
     /// <summary>Até onde o foco pode ir a partir do centro.</summary>
     public Vector2 PanLimit { get; set; } = new(34, 24);
     public float MaxDistance { get; set; } = 75;
+    /// <summary>Desligado onde o botão direito dá ordens.</summary>
+    public bool RightDragTurns { get; set; } = true;
     private const float MinDistance = 8;
     /// <summary>Altura do chão em (x, z), nos mapas com relevo: o foco acompanha e a câmera não entra na rocha.</summary>
     public Func<float, float, float>? GroundHeight { get; set; }
@@ -87,7 +89,7 @@ public partial class RtsCamera : Camera3D
             float factor = button.ButtonIndex switch { MouseButton.WheelUp => 0.88f, MouseButton.WheelDown => 1 / 0.88f, _ => 1 };
             _distanceGoal = Mathf.Clamp(_distanceGoal * factor, MinDistance, MaxDistance);
         }
-        else if (e is InputEventMouseMotion motion && (motion.ButtonMask & MouseButtonMask.Right) != 0)
+        else if (e is InputEventMouseMotion motion && RightDragTurns && (motion.ButtonMask & MouseButtonMask.Right) != 0)
         {
             _yawGoal -= motion.Relative.X * 0.005f;
             _pitchGoal = Mathf.Clamp(_pitchGoal + motion.Relative.Y * 0.004f, Mathf.DegToRad(12), Mathf.DegToRad(85));
