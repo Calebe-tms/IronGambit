@@ -36,7 +36,7 @@ Para que os planetas manuais sirvam de base ao gerador (*proposta*): cada um é 
 
 ## A detalhar
 
-- [ ] Como funciona o teleporte: aparelhos construídos ou achados? Gasta tempo do relógio ou recurso? *Proposta: um aparelho na base e um em cada território tomado; para os outros, só ida até a entrada.*
+- [ ] **Teleporte: será definido junto com as raças e unidades.** Como funciona: aparelhos construídos ou achados? Gasta tempo do relógio ou recurso? *Proposta: um aparelho na base e um em cada território tomado; para os outros, só ida até a entrada.*
 - [ ] Quantos territórios em cada tamanho de planeta, e quanto dura cada partida. *Proposta: pequeno 3 a 5, médio 6 a 8, grande 12 ou mais.*
 - [ ] Tempo do primeiro intervalo e quanto cresce. *Proposta: começar em 3 min.*
 - [ ] Quantas ondas tem um planeta.
