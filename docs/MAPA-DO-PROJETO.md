@@ -7,7 +7,7 @@ Onde fica cada coisa no IronGambit.
 | Pasta | O que tem |
 |---|---|
 | `abrir` | Atalhos de dois cliques: **Jogar**, **Lab ao vivo** e **Atualizar executavel** |
-| `docs/jogo` | O jogo: [lore](jogo/LORE.md), `civilizacoes` |
+| `docs/jogo` | O jogo: [a ideia](jogo/LEIA.md), `funcionamento`, `racas`, `unidades`, `itens`, `mapas` e [lore](jogo/LORE.md) |
 | `docs/tecnicas` | Como fazemos: [estilo](tecnicas/ESTILO.md), [técnicas de mapa e modelo](tecnicas/TECNICAS.md), [guia da prancha](tecnicas/guia-da-prancha.md) |
 | `sim` | Regras e cálculos, sem nada de visual |
 | `data` | Os números: vida, dano, mapas |
@@ -82,4 +82,6 @@ Números em `data/units.json`. O código e os shaders ficam em `game/unidades`.
 | Boneco | números em `data/units.json`; código e shader em `game/unidades`, ligados em `UnitModels.cs`; modelo em `assets/personagens/NOME`; gerador em `tools/blender`; descrição em `docs/jogo/unidades` |
 | Mapa | posições em `data`; visual em `game/mapa`, ligado em `game/telas/FieldMap.cs`; peças em `assets/cenario/NOME` |
 | Técnica que funcionou | `docs/tecnicas/TECNICAS.md` |
-| Decisão de regra ou história | `docs/jogo` |
+| Decisão de regra | `docs/jogo/funcionamento` |
+| Raça, unidade, item ou planeta | a pasta de mesmo nome em `docs/jogo` |
+| História | `docs/jogo/LORE.md` |

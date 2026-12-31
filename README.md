@@ -64,7 +64,7 @@ Onde fica cada boneco, cálculo e tela: [MAPA-DO-PROJETO.md](docs/MAPA-DO-PROJET
 | Pasta | Conteúdo |
 |---|---|
 | `abrir` | Atalhos: jogar, Lab ao vivo e atualizar o executável |
-| `docs/jogo` | Lore e civilizações |
+| `docs/jogo` | [A ideia do jogo](docs/jogo/LEIA.md), regras, raças, unidades, itens, mapas e lore |
 | `docs/tecnicas` | Estilo visual, técnicas de mapa e de modelo, guia da prancha |
 | `sim` | Regras do combate em C# puro, determinísticas, sem depender do Godot |
 | `game` | Visual, câmera, efeitos e interface |

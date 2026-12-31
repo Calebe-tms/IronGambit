@@ -1,6 +1,8 @@
-# Modelo de civilização
+# Modelo de raça
 
-Toda civilização preenche os mesmos campos. O jogo é PvM: tower defense com gestão.
+> Escrito para o jogo anterior. Será revisto junto com as raças; a ideia atual está em [LEIA.md](../LEIA.md).
+
+Toda raça preenche os mesmos campos. O jogo é PvM: tower defense com gestão.
 
 As fórmulas e o perfil em pontos são **propostas**. A lista de variáveis de batalha foi escolhida pelo dono do projeto.
 
