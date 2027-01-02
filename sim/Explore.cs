@@ -1,7 +1,7 @@
 namespace IronGambit.Sim;
 
 /// <summary>
-/// Passeio pelo território: só o herói, sem inimigos (é dia), para conferir caminhos e pontos.
+/// Passeio pelo território: uma unidade só (o "herói" do passeio, hoje o Corredor), sem inimigos (é dia), para conferir caminhos e pontos.
 /// Guarda também a névoa: o que nunca foi visto, o que já foi explorado e o que está à vista.
 /// </summary>
 public sealed class Explore : Battle
@@ -24,12 +24,11 @@ public sealed class Explore : Battle
     /// <summary>Sobe a cada mudança da névoa.</summary>
     public int FogRevision { get; private set; }
 
-    public Explore(MatchRules rules, Territory land, ulong seed = 1) : base(seed)
+    public Explore(UnitDef hero, Territory land, ulong seed = 1) : base(seed)
     {
         _land = land;
         _finder = new PathFinder(land);
         Hive = land.Hives[(int)(seed % (ulong)land.Hives.Length)];
-        var hero = rules.Units.First(d => d.Id == "hero");
         Hero = Spawn(hero, 0, land.Base + new Vec2(0, 22));
         _lit = Hero.Pos;
         Light(land.Base, BaseSight, Visible);

@@ -16,3 +16,17 @@ function Use-BuildLock([scriptblock]$Acao) {
     try { $null = $trava.WaitOne() } catch [Threading.AbandonedMutexException] { }
     try { & $Acao } finally { $trava.ReleaseMutex() }
 }
+
+function Read-Utf8([string]$Arquivo) { [IO.File]::ReadAllText($Arquivo) }
+function Write-Utf8([string]$Arquivo, [string]$Texto) { [IO.File]::WriteAllText($Arquivo, $Texto, (New-Object Text.UTF8Encoding($false))) }
+
+# Anota a impressao digital de cada modelo: no executavel o arquivo original nao existe, e o Lab precisa saber se ele mudou.
+function Update-Models([string]$Raiz) {
+    $linhas = Get-ChildItem "$Raiz\assets\personagens" -Directory | Sort-Object Name | ForEach-Object {
+        $glb = "$($_.FullName)\$($_.Name).glb"
+        if (Test-Path $glb) { "  `"$($_.Name)`": `"$((Get-FileHash $glb).Hash.ToLower())`"" }
+    }
+    $texto = "{`n$($linhas -join ",`n")`n}`n"
+    $arquivo = "$Raiz\data\modelos.json"
+    if (-not (Test-Path $arquivo) -or (Read-Utf8 $arquivo) -ne $texto) { Write-Utf8 $arquivo $texto }
+}

@@ -22,9 +22,9 @@ public partial class Portrait(string id, float radius) : SubViewport
         });
         AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-45, 35, 0), LightEnergy = 1.6f });
         AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-20, 200, 0), LightColor = new Color("9dbdff"), LightEnergy = 1 });
-        var view = UnitModels.Create(this, id, Vector3.Zero, Vector3.Back, altitude: 0.25f);
+        var view = UnitModels.Create(this, id, Vector3.Zero, Vector3.Back);
         view.Animate(Vector3.Zero, Vector3.Zero, Vector3.Back, 0.1f);
-        float height = view.CenterHeight, size = Mathf.Max(height, radius * 1.7f);
+        float height = view.CenterHeight, size = Mathf.Max(Mathf.Max(height, radius * 1.7f), view.Extent * 0.85f);
         var camera = new Camera3D { Fov = 30 };
         AddChild(camera);
         camera.Position = Vector3.Up * height + new Vector3(0.55f, 0.28f, 0.8f).Normalized() * size * 3.5f;

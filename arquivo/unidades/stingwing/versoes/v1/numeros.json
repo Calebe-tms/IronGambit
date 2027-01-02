@@ -1,0 +1,7 @@
+[
+  {
+    "id": "stingwing", "name": "Stingwing",
+    "maxHp": 220, "damage": 30, "range": 9, "speed": 5.5, "turnSpeed": 300, "radius": 0.6,
+    "cooldownTicks": 48, "windupTicks": 27, "projectileSpeed": 11, "splashRadius": 0, "flying": true
+  }
+]

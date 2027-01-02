@@ -7,8 +7,8 @@ using IronGambit.Sim;
 namespace IronGambit;
 
 /// <summary>
-/// Campo de teste: escolhe o mapa e as duas unidades, que aparecem na hora, e solta a luta.
-/// Automação: [--mapa=id] [--a=unidade:quantas] [--b=unidade:quantas] [--testar] [--view=giro,inclinação,distância,x,z]
+/// Campo de teste: escolhe as duas unidades, que aparecem na hora, e solta a luta.
+/// Automação: [--a=unidade:quantas] [--b=unidade:quantas] [--testar] [--view=giro,inclinação,distância,x,z]
 /// </summary>
 public partial class TestField : Node3D
 {
@@ -18,10 +18,8 @@ public partial class TestField : Node3D
     private readonly IReadOnlyList<UnitDef> _units;
     private readonly Func<UnitDef, UnitDef> _tune;
     private readonly TeamLook[] _teams = [new(TeamColors[0]), new(TeamColors[1])];
-    private readonly RtsCamera _camera = new() { MaxDistance = 700 };
-    private readonly Dictionary<string, FieldMap> _maps = [];
+    private readonly RtsCamera _camera = new();
     private Effects _effects = null!;
-    private FieldMap _map = null!;
     private Duel _duel = null!;
     private BattleView? _view;
     private readonly string[] _unit = new string[2];
@@ -31,33 +29,34 @@ public partial class TestField : Node3D
     private double _accumulator;
     private ulong _seed = 1;
 
-    private readonly Dictionary<string, Button> _mapButtons = [];
-    private readonly Dictionary<string, Button>[] _unitButtons = [[], []];
+    private readonly OptionButton[] _unitLists = new OptionButton[2];
     private readonly Label[] _countLabels = [Ui.Text("", 22), Ui.Text("", 22)];
     private readonly Label _status = Ui.Text("", 24);
-    private Button _test = null!, _union = null!, _finish = null!;
+    private Button _test = null!;
     private Control _bars = null!;
 
-    public TestField(IEnumerable<UnitDef> units, Func<UnitDef, UnitDef> tune)
+    public TestField(Catalog catalog, Func<UnitDef, UnitDef> tune)
     {
-        _units = [.. units];
+        _units = [.. catalog.Editions.Select(e => e.Def)];
         _tune = tune;
-        (_unit[0], _unit[1]) = (_units[0].Id, _units[^1].Id);
+        (_unit[0], _unit[1]) = (_units[0].Id, catalog.Figures[^1].Id);
     }
 
     public override void _Ready()
     {
+        FlatMap.AddBench(this);
         AddChild(_camera);
         AddChild(_effects = new Effects(_camera));
+        _camera.Home = ShowGame;
         BuildPanel();
-        string map = Automation.Argument("--mapa=") ?? FieldMap.All[0].Id;
         for (int side = 0; side < 2; side++)
         {
             if (Automation.Argument(side == 0 ? "--a=" : "--b=")?.Split(':') is not { } pick) continue;
             _unit[side] = pick[0];
             if (pick.Length > 1) _count[side] = Math.Clamp(int.Parse(pick[1]), 1, Most);
         }
-        if (_map == null) Choose(map);
+        ShowGame();
+        Prepare();
         if (Automation.Argument("--view=") is { } view)
         {
             float[] v = Automation.Numbers(view);
@@ -66,14 +65,15 @@ public partial class TestField : Node3D
         if (Automation.Argument("--testar") != null || OS.GetCmdlineUserArgs().Contains("--testar")) Fight();
     }
 
-    /// <summary>Coloca uma unidade do lado azul, como vinda do hangar.</summary>
-    public void Pick(string unit)
+    /// <summary>Coloca um boneco do lado azul, como vindo do palco; o adversário só muda se vier um.</summary>
+    public void Pick(string unit, int count, string? rival = null, int rivals = 0)
     {
-        _unit[0] = unit;
-        if (IsInsideTree()) Prepare();
+        (_unit[0], _count[0]) = (unit, count);
+        if (rival != null) (_unit[1], _count[1]) = (rival, rivals);
+        if (IsNodeReady()) Prepare();
     }
 
-    public LabState.FieldState State => new(_map.Name, _unit[0], _count[0], _unit[1], _count[1], _fighting, _map.United, _camera.View);
+    public LabState.FieldState State => new(_unit[0], _count[0], _unit[1], _count[1], _fighting, _camera.View);
 
     public void Restore(LabState.FieldState state)
     {
@@ -81,36 +81,12 @@ public partial class TestField : Node3D
         if (known.Contains(state.UnitA)) _unit[0] = state.UnitA;
         if (known.Contains(state.UnitB)) _unit[1] = state.UnitB;
         (_count[0], _count[1]) = (Math.Clamp(state.CountA, 1, Most), Math.Clamp(state.CountB, 1, Most));
-        Choose(FieldMap.All.Any(m => m.Id == state.Map) ? state.Map : FieldMap.All[0].Id);
-        _map.Unite(state.United && _map.HasUnion);
-        _union.SetPressedNoSignal(_map.United);
+        Prepare();
         if (state.Fighting) Fight();
         _camera.View = state.View;
     }
 
-    /// <summary>Troca o mapa; cada um é montado na primeira visita e guardado.</summary>
-    private void Choose(string id)
-    {
-        if (_map != null) RemoveChild(_map);
-        if (!_maps.TryGetValue(id, out var map))
-        {
-            _maps[id] = map = FieldMap.Create(id, _teams[0]);
-            map.Name = id;
-        }
-        AddChild(_map = map);
-        Ui.Mark(_mapButtons[id]);
-        _union.Visible = map.HasUnion;
-        _union.SetPressedNoSignal(map.United);
-        _finish.Visible = map.Finish != null;
-        _finish.SetPressedNoSignal(map.Finish?.On ?? false);
-        _effects.Sand = id == "base" ? new Color(0.30f, 0.25f, 0.20f) : new Color(0.62f, 0.45f, 0.29f);
-        _camera.GroundHeight = map.Height;
-        _camera.PanLimit = new Vector2(Math.Min(map.Field.HalfX, 200), Math.Min(map.Field.HalfY, 200));
-        ShowGame();
-        Prepare();
-    }
-
-    private void ShowGame() => _camera.SetView(0, 48, 62, new Vector3(_map.Center.X - 6, 0, _map.Center.Y));
+    private void ShowGame() => _camera.SetView(0, 48, 62, new Vector3(-6, 0, 0));
 
     /// <summary>Monta os dois lados parados, esperando o teste.</summary>
     private void Prepare()
@@ -120,11 +96,11 @@ public partial class TestField : Node3D
         _effects.Clear();
         _accumulator = 0;
         var sides = Enumerable.Range(0, 2).Select(i => new IronGambit.Sim.Side(_units.First(u => u.Id == _unit[i]), _count[i])).ToArray();
-        _duel = new Duel(_map.Field, sides[0] with { Def = _tune(sides[0].Def) }, sides[1], _map.Center, _seed);
+        _duel = new Duel(FlatMap.Bench, sides[0] with { Def = _tune(sides[0].Def) }, sides[1], default(Vec2), _seed);
         AddChild(_view = new BattleView(_duel, _teams, _effects) { WreckSeconds = 14 });
         for (int side = 0; side < 2; side++)
         {
-            Ui.Mark(_unitButtons[side][_unit[side]]);
+            _unitLists[side].Select(_units.ToList().FindIndex(u => u.Id == _unit[side]));
             _countLabels[side].Text = _count[side].ToString();
         }
         _test.Text = "Testar";
@@ -167,23 +143,19 @@ public partial class TestField : Node3D
         layer.AddChild(_bars);
 
         var (panel, column) = Ui.Panel(280);
-        panel.Position = new Vector2(32, 32);
+        panel.Position = new Vector2(24, LabApp.BarHeight + 20);
         layer.AddChild(panel);
-        column.AddChild(Ui.Text("Mapa"));
-        var maps = new ButtonGroup();
-        foreach (var (id, name) in FieldMap.All)
-            column.AddChild(_mapButtons[id] = Ui.Toggle(name, maps, false, () => Choose(id)));
         for (int i = 0; i < 2; i++)
         {
             int side = i;
-            column.AddChild(Ui.Text(side == 0 ? "Lado azul" : "Lado vermelho"));
-            var group = new ButtonGroup();
-            foreach (var unit in _units)
-                column.AddChild(_unitButtons[side][unit.Id] = Ui.TeamToggle(unit.Name, TeamColors[side], group, false, () =>
-                {
-                    _unit[side] = unit.Id;
-                    Prepare();
-                }));
+            var title = Ui.Text(side == 0 ? "Lado azul" : "Lado vermelho");
+            title.AddThemeColorOverride("font_color", TeamColors[side].Lightened(0.35f));
+            column.AddChild(title);
+            column.AddChild(_unitLists[side] = Ui.Options(_units.Select(u => u.Name), 0, index =>
+            {
+                _unit[side] = _units[index].Id;
+                Prepare();
+            }));
             var row = Ui.Row();
             column.AddChild(row);
             foreach (var (text, step) in ((string, int)[])[("-5", -5), ("-1", -1), ("", 0), ("+1", 1), ("+5", 5)])
@@ -217,9 +189,7 @@ public partial class TestField : Node3D
             line.AddChild(button);
         }
         column.AddChild(Ui.Push("Voltar a câmera", ShowGame));
-        column.AddChild(_union = Ui.Toggle("Peças unidas ao chão", null, false, () => _map.Unite(_union.ButtonPressed)));
-        column.AddChild(_finish = Ui.Toggle("Acabamento da luz", null, false, () => _map.Finish!.On = _finish.ButtonPressed));
-        column.AddChild(Ui.Text("Borda, setas ou WASD movem\nBotão direito gira, roda aproxima", 15));
+        column.AddChild(Ui.Text(_camera.Help, 15));
 
         _status.SetAnchorsPreset(Control.LayoutPreset.CenterBottom);
         _status.GrowHorizontal = Control.GrowDirection.Both;

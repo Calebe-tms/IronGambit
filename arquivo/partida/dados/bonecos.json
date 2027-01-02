@@ -1,0 +1,14 @@
+[
+  {
+    "id": "corredor", "race": "Nhar'ek", "role": "Básico", "class": "Enxame", "inGame": true, "match": "skitterling",
+    "summary": "Corpo a corpo, vem em bando"
+  },
+  {
+    "id": "rifleman", "race": "Vorrak", "role": "Básico", "inGame": false, "match": "rifleman",
+    "summary": "Fuzileiro com modo cerco"
+  },
+  {
+    "id": "stingwing", "race": "Nhar'ek", "role": "Atirador", "inGame": false, "match": "stingwing",
+    "summary": "Voa e dispara a própria mão"
+  }
+]

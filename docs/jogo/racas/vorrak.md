@@ -23,6 +23,8 @@ Os nomes das unidades vorrak são em inglês.
 
 ### Rifleman (básica)
 
+> Por enquanto não faz parte do jogo: fica no Lab e na partida apenas para teste, sem ficha.
+
 Fuzileiro barato que segura a linha.
 
 | Assunto | Escolha |
@@ -39,7 +41,7 @@ Fuzileiro barato que segura a linha.
 
 A troca de alvo pelo jogador existe só em algumas unidades, a definir.
 
-Aparência aprovada por prancha de referência: mecha de placas angulosas com as quinas levemente suavizadas, em três tons de verde-oliva acetinado, juntas mecânicas grandes à mostra, pistões de aço polido, visor vermelho em V, ombreiras em placas empilhadas, proporções medidas na prancha, costas todas blindadas (mochila com duas saídas de ar e dois bocais, flancos e lombar em telhas), fuzil longo. Parado, fica na pose da prancha, com o fuzil abaixado ao lado da perna; andando e atirando, segura com as duas mãos. Modelo, texturas e animações saem de `tools/blender/rifleman.py`; dá para girar e ver de perto no Hangar do Lab.
+Aparência aprovada por prancha de referência: mecha de placas angulosas com as quinas levemente suavizadas, em três tons de verde-oliva acetinado, juntas mecânicas grandes à mostra, pistões de aço polido, visor vermelho em V, ombreiras em placas empilhadas, proporções medidas na prancha, costas todas blindadas (mochila com duas saídas de ar e dois bocais, flancos e lombar em telhas), fuzil longo. Parado, fica na pose da prancha, com o fuzil abaixado ao lado da perna; andando e atirando, segura com as duas mãos. Modelo, texturas e animações saem de `tools/blender/rifleman.py`; dá para girar e ver de perto no Lab, em Bonecos.
 
 Está no jogo, no Lab. Números iniciais, **propostos** e ainda sem ajuste de equilíbrio (o Soldado atual vai entre parênteses):
 

@@ -13,7 +13,7 @@ public class TerritoryTests
     }
 
     private static readonly Territory Land = new(Data("territorio.json"));
-    private static readonly MatchRules Rules = MatchRules.Parse(Data("partida.json"));
+    private static readonly UnitDef Walker = UnitDef.ParseAll(Data("units.json"))["corredor"];
 
     private static void Walk(Explore walk, Vec2 goal)
     {
@@ -30,7 +30,7 @@ public class TerritoryTests
     {
         foreach (var point in Land.Spawners.Concat(Land.Places).Concat(Land.Hives))
         {
-            var walk = new Explore(Rules, Land);
+            var walk = new Explore(Walker, Land);
             Walk(walk, point.At);
             Assert.True((walk.Hero.Pos - point.At).Length < 4, $"não chegou a {point.Name}: parou em {walk.Hero.Pos}");
         }
@@ -49,7 +49,7 @@ public class TerritoryTests
     [Fact]
     public void BorderStopsTheHero()
     {
-        var walk = new Explore(Rules, Land);
+        var walk = new Explore(Walker, Land);
         var outside = new Vec2(-720, 0);
         Assert.True(Land.Blocked(outside));
         Walk(walk, outside);
@@ -60,7 +60,7 @@ public class TerritoryTests
     [Fact]
     public void FogRemembersWhereTheHeroWas()
     {
-        var walk = new Explore(Rules, Land);
+        var walk = new Explore(Walker, Land);
         var far = Land.Places[0].At;
         Assert.Equal(Explore.Unseen, walk.SeenAt(far));
         Walk(walk, far);
@@ -72,5 +72,5 @@ public class TerritoryTests
 
     [Fact]
     public void HiveChangesWithTheSeed() =>
-        Assert.Equal(Land.Hives.Length, Enumerable.Range(0, 20).Select(seed => new Explore(Rules, Land, (ulong)seed).Hive.Id).Distinct().Count());
+        Assert.Equal(Land.Hives.Length, Enumerable.Range(0, 20).Select(seed => new Explore(Walker, Land, (ulong)seed).Hive.Id).Distinct().Count());
 }

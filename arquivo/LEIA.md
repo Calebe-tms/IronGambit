@@ -6,10 +6,13 @@ O que saiu do jogo para ele ser reinventado. Nada daqui compila, é importado pe
 |---|---|
 | `unidades/NOME` | Enxame, Gigante, Bastião, Tarântula, Soldado, Aranha, Skitterling e Boomstrider: `codigo`, `modelo`, `gerador` e descrição, quando há |
 | `unidades/compartilhado` | Pintura e peças que mais de um deles usava |
+| `unidades/rifleman`, `unidades/stingwing` | Saíram depois, quando ficou só o Corredor: `codigo`, `modelo`, `gerador` e `versoes` guardadas |
+| `partida` | A Partida rápida: `regras`, `telas`, `testes` e `dados` (números, vale e cadastro como eram) |
 | `sobrevivencia` | O modo: regras, telas e [a descrição](sobrevivencia/modo_sobrevivencia.md) |
 | `lab-antigo` | Menu, arena, mapas, Amostra e as lutas prontas |
 | `testes` | Os testes de tudo isso |
 | `dados` | Cópia dos números como eram (vida, dano, construções, tecnologias, mapas) |
+| `mapas-3d` | A arte 3D dos mapas (deserto, base, vale e território): `codigo`, `dados` e `regras`. As texturas e os modelos continuam em `assets` |
 
 ## Como trazer de volta
 

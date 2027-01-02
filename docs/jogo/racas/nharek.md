@@ -2,17 +2,20 @@
 
 Civilização extraterrestre invasora. Por enquanto é o inimigo das ondas; o jogador não a controla.
 
-> No jogo, hoje, só a Stingwing. Skitterling e Boomstrider estão em [arquivo](../../../arquivo/LEIA.md).
+> Por enquanto, só o Corredor faz parte do jogo. A Stingwing aparece na partida apenas para teste, sem ficha. O Skitterling antigo e o Boomstrider estão em [arquivo](../../../arquivo/LEIA.md).
 
 ## Decidido
 
 | Assunto | Escolha |
 |---|---|
 | Papel | Invasora |
-| Estilo | Insetoide orgânico: magros, muitas pernas, carapaça roxa escura, brilho verde-ácido |
-| Unidade básica | Corpo a corpo, bem mais fraca que o Rifleman |
+| Estilo | Feitos de metal líquido, mas com forma definida: nada de líquido andando pelo mapa |
+| Mecânica própria | Adaptação: remodelam o corpo quando a situação pede |
+| Unidade básica | Corpo a corpo, bem mais fraca que o Rifleman: o [Corredor](../unidades/corredor.md) |
 
 ## Unidades
+
+> As unidades abaixo são do conceito anterior (insetoides). Serão substituídas, uma a uma, por fichas em [unidades](../unidades/LEIA.md); o que está no jogo ainda não mudou.
 
 ### Skitterling (básica)
 
@@ -92,6 +95,6 @@ O nome é **proposta**. Corre sobre lâminas e, de longe, agacha, enche os dois 
 
 ## A definir
 
-- [ ] Mecânica própria dos Nhar'ek
+- [ ] Cores (*proposta*: mercúrio escuro com núcleo verde-ácido)
 - [ ] Demais unidades
 - [ ] Ajustar quantos vêm em cada onda (hoje: 10, 16, 24, 32, 42, 54, 68, 84, 100 e 130)

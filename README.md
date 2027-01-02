@@ -20,15 +20,26 @@ Na primeira vez, abra o projeto no editor (`godot --editor --path .`) para impor
 
 ### O Lab
 
-O jogo está sendo reinventado; por enquanto o que abre é o **IronGambit Lab**, com cinco abas.
+O jogo está sendo reinventado; por enquanto o que abre é o **IronGambit Lab**, em três módulos.
 
-- **Partida:** um teste jogável do jogo novo, em um vale grande com a base no centro. Defenda o Núcleo das ondas e saia com o herói e o squad para destruir os ninhos. Os controles aparecem na tela antes de começar ([o que tem no teste](docs/jogo/primeiro-teste.md)).
-- **Mapa:** um território grande, de contorno irregular (uns 1,3 km de ponta a ponta), tomado pelo inimigo: a base, caminhos, spawners, lugares para explorar e névoa de guerra. O botão direito anda (clique) e gira (arraste), Q e E giram, a roda aproxima; WASD, as bordas, o botão do meio ou segurar espaço movem; M abre o mapa inteiro, B vê a base, um toque no espaço segue o herói. Ainda não tem inimigos nem recompensas. Os pontos estão em `data/territorio.json`.
-- **Planta:** o desenho desse território visto de cima. A roda aproxima, arrastar move e F mostra tudo.
-- **Unidades:** o Rifleman e a Stingwing em um palco. Você dá um apelido, escolhe a cor do esquadrão e vê cada um parado, andando, atirando e caindo.
-- **Campo de teste:** escolha o mapa (Planeta deserto, Base ou Campo liso), a unidade de cada lado e quantas. Elas aparecem na hora; **Testar** solta a luta e **Arrumar de novo** volta ao começo.
+- **Bonecos:** todos os bonecos, com filtros por raça (o principal), situação, papel, movimento, ataque e versões. Ao abrir um:
+  - à esquerda, as versões guardadas, a comparação lado a lado e os botões de teste;
+  - no centro, o palco, com as ações do jogo, cada animação do modelo, câmera lenta, linha do tempo, régua de altura e a distância da câmera do jogo. Espaço pausa e Esc volta;
+  - à direita, o resumo com o andamento, a [ficha](docs/jogo/unidades/LEIA.md) completa, as imagens de referência e a comparação dos números.
+- **Mapas:** o território em 2D (uns 1,3 km, com névoa de guerra; os pontos estão em `data/territorio.json`) e a planta dele.
+- **Testes:** o campo de teste, onde qualquer boneco ou versão luta contra outro, e os assets de cenário, um a um.
 
-No campo, como em Age of Empires e LoL, encostar o mouse na borda da tela move o mapa (as setas e WASD também, e o botão do meio arrasta); a roda dá zoom, o botão direito gira e F11 alterna entre tela cheia e janela.
+#### Versões dos bonecos
+
+Uma versão só é guardada quando pedida:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools/versionar.ps1 corredor -Nota "O que mudou"
+```
+
+Com `-Oficial N` a versão é marcada como oficial, e com `-Restaurar N` o boneco volta a ela.
+
+Os controles são os mesmos em todas as telas com mapa: borda, setas, WASD, botão do meio ou espaço + mouse movem; botão direito arrastando ou Q/E giram; um clique direito manda andar; a roda dá zoom; um toque no espaço segue o herói; B volta à base; N põe o norte para cima; M ou Tab abrem o mapa grande; F11 alterna entre tela cheia e janela.
 
 As técnicas de mapa e de modelo que funcionaram estão em [TECNICAS.md](docs/tecnicas/TECNICAS.md).
 
@@ -42,7 +53,7 @@ Dois cliques em `abrir/Lab ao vivo.cmd` abrem um Lab que fica aberto e se atuali
 
 Para encerrar, feche o Lab. Ele roda direto da pasta do projeto, não pelo executável: publicar continua valendo e não exige fechá-lo. Quem vigia os arquivos é `tools/lab_ao_vivo.ps1`; a parte dentro do jogo é `game/telas/LiveReload.cs`, e o que cada tela lembra está em `game/telas/LabState.cs`.
 
-Atributos em `data/units.json`; mapas em `data/deserto.json` e `data/amostra.json`.
+Atributos em `data/units.json`; mapas em `data/territorio.json` e `data/vale.json`.
 
 ## Testes
 

@@ -12,17 +12,16 @@ public sealed class Unit
     public int Cooldown { get; internal set; }
     public Unit? Target { get; internal set; }
     public bool Alive { get; internal set; } = true;
-    /// <summary>Tiros que restam no carregador.</summary>
-    public int Ammo { get; internal set; }
-    /// <summary>Passos que faltam para terminar de recarregar.</summary>
-    public int Reloading { get; internal set; }
-    /// <summary>Parado em modo cerco.</summary>
-    public bool Anchored { get; internal set; }
-    /// <summary>Passos já gastos se firmando.</summary>
-    public int Anchoring { get; internal set; }
     /// <summary>Passos já gastos carregando o tiro.</summary>
     public int Windup { get; internal set; }
-    internal Vec2 Move, Waypoint;
+    /// <summary>Passos já voados no bote.</summary>
+    public int Leaping { get; internal set; }
+    public int PounceCooldown { get; internal set; }
+    /// <summary>Deslocamento neste passo por ter sido empurrado: não é andar.</summary>
+    public Vec2 Shove { get; internal set; }
+    internal Vec2 Move, Waypoint, Push, LeapWay;
+    /// <summary>Em quem já deu o bote: nele, de perto, agora é mordida.</summary>
+    internal Unit? Prey;
     /// <summary>Velocidade de quem voa: muda aos poucos, por isso as curvas são largas.</summary>
     internal Vec2 Drift;
 }
@@ -34,12 +33,10 @@ public sealed class Projectile
     public required Unit Target { get; init; }
     public Vec2 Pos { get; internal set; }
     public Vec2 PrevPos { get; internal set; }
-    /// <summary>Multiplica o dano: 0 é tiro errado, acima de 1 é crítico.</summary>
-    public float Factor { get; init; } = 1;
     internal Vec2 Aim;
 }
 
-public enum BattleEventKind { Fired, Impact, Died }
+public enum BattleEventKind { Fired, Impact, Died, Leapt, Slammed }
 
 public readonly record struct BattleEvent(BattleEventKind Kind, Unit Unit, Vec2 Pos);
 
@@ -53,6 +50,7 @@ public class Battle
     private const int RetargetTicks = 10;
     /// <summary>Cossenos da folga para atirar (10 graus) e para andar enquanto gira (60 graus).</summary>
     private const float AimCos = 0.985f, WalkCos = 0.5f;
+    private const float ShoveKeep = 0.6f;
 
     protected readonly List<Unit> _units = [];
     private readonly List<Projectile> _projectiles = [];
@@ -83,7 +81,7 @@ public class Battle
         var unit = new Unit
         {
             Id = _nextUnitId++, Team = team, Def = def, Pos = pos, PrevPos = pos, Hp = def.MaxHp,
-            Facing = new Vec2(team == 0 ? 1 : -1, 0), Ammo = def.Magazine,
+            Facing = new Vec2(team == 0 ? 1 : -1, 0),
             Cooldown = _rng.NextInt(def.CooldownTicks), // evita salvas em uníssono
         };
         _units.Add(unit);
@@ -116,6 +114,7 @@ public class Battle
         }
         foreach (var u in _units)
             if (u.Alive) Act(u);
+        Slide();
         Separate();
         foreach (var u in _units)
             if (u.Alive) u.Pos += u.Move;
@@ -137,7 +136,83 @@ public class Battle
     {
         Vec2 way = Toward(u, target);
         // Muito de lado, primeiro gira no lugar.
-        if (Vec2.Dot(u.Facing, way) >= WalkCos) u.Move = way * MathF.Min(u.Def.Speed * Dt, distance);
+        if (Vec2.Dot(u.Facing, way) >= WalkCos) Stride(u, way, distance, distance);
+    }
+
+    /// <summary>A velocidade desta unidade: cada uma corre um pouco diferente.</summary>
+    public static float SpeedOf(Unit u) => u.Def.Speed * (1 + u.Def.SpeedSpread * (2 * Whim(u, 0, 5) - 1));
+
+    /// <summary>Um passo na direção <paramref name="way"/>, serpenteando. Perto do destino (<paramref name="left"/> pequeno) vai reto.</summary>
+    private protected void Stride(Unit u, Vec2 way, float distance, float left)
+    {
+        if (u.Def.Weave > 0)
+        {
+            float pace = 0.05f + 0.05f * Whim(u, 0, 7), phase = MathF.Tau * Whim(u, 0, 8);
+            float angle = u.Def.Weave * Math.Clamp((left - 1) / 5, 0, 1) * MathF.Sin(Tick * pace + phase);
+            float cos = MathF.Cos(angle), sin = MathF.Sin(angle);
+            way = new Vec2(way.X * cos - way.Y * sin, way.X * sin + way.Y * cos);
+        }
+        u.Move = way * MathF.Min(SpeedOf(u) * Dt, distance);
+    }
+
+    /// <summary>Se o bote em <paramref name="target"/> é possível: não salta em quem voa.</summary>
+    protected virtual bool CanPounce(Unit u, Unit target) => !target.Def.Flying;
+
+    /// <summary>O bote em andamento: voa até o alvo e bate no contato. Devolve falso se não há bote.</summary>
+    private bool Pounce(Unit u)
+    {
+        if (u.Leaping == 0) return false;
+        var def = u.Def;
+        u.Leaping++;
+        int left = def.PounceTicks - u.Leaping + 2;
+        if (u.Target is { Alive: true } prey)
+        {
+            // Corrige o voo atrás do alvo, sem passar do dobro e meio da corrida.
+            Vec2 land = prey.Pos - Toward(u, prey) * (def.Radius + prey.Def.Radius + 0.1f);
+            Vec2 step = (land - u.Pos) * (1f / Math.Max(1, left));
+            float max = SpeedOf(u) * 2.5f * Dt;
+            u.LeapWay = step.Length > max ? step * (max / step.Length) : step;
+            Turn(u, Toward(u, prey));
+        }
+        u.Move = u.LeapWay;
+        if (u.Leaping > def.PounceTicks)
+        {
+            u.Leaping = 0;
+            u.PounceCooldown = def.PounceCooldownTicks;
+            u.Cooldown = def.CooldownTicks;
+            if (u.Target is { Alive: true } hit && (hit.Pos - u.Pos).Length - def.Radius - hit.Def.Radius <= def.Range)
+                Slam(u, hit);
+        }
+        return true;
+    }
+
+    private void Slam(Unit u, Unit target)
+    {
+        float shield = Guarded(target, u.Pos);
+        target.Hp -= u.Def.DamageTo(target.Def) * shield;
+        _events.Add(new BattleEvent(BattleEventKind.Slammed, u, target.Pos));
+        if (u.Def.Knockback <= 0 || target.Def.Speed <= 0) return;
+        // Quanto mais leve o alvo, mais ele sai do lugar; o empurrão se gasta em poucos passos.
+        float metres = u.Def.Knockback * MathF.Min(1, 1.5f * u.Def.Weight / target.Def.Weight);
+        target.Push += Toward(u, target) * (metres * (1 - ShoveKeep));
+    }
+
+    private static float Guarded(Unit hit, Vec2 source)
+    {
+        if (hit.Def.Shield <= 0) return 1;
+        Vec2 from = source - hit.Pos;
+        return from.Length > 0.01f && Vec2.Dot(hit.Facing, from * (1 / from.Length)) > 0.4f ? 1 - hit.Def.Shield : 1;
+    }
+
+    private void Slide()
+    {
+        foreach (var u in _units)
+        {
+            u.Shove = u.Alive ? u.Push : default;
+            if (u.Shove == default) continue;
+            u.Move += u.Shove;
+            u.Push = u.Push.Length < 0.005f ? default : u.Push * ShoveKeep;
+        }
     }
 
     /// <summary>Direção até o alvo, que nem sempre é para onde o corpo já virou.</summary>
@@ -173,17 +248,18 @@ public class Battle
         float length = way.Length;
         if (length < 0.01f) return;
         Vec2 dir = way * (1f / length);
-        u.Move = dir * MathF.Min(u.Def.Speed * Dt, length);
+        // Num caminho em volta de obstáculos serpenteia menos.
+        Stride(u, dir, length, MathF.Min(length, 3));
         if (u.Target == null) Turn(u, dir);
     }
 
     private void Act(Unit u)
     {
         if (u.Cooldown > 0) u.Cooldown--;
-        if (u.Reloading > 0 && --u.Reloading == 0) u.Ammo = u.Def.Magazine;
+        if (u.PounceCooldown > 0) u.PounceCooldown--;
+        if (Pounce(u)) return; // quem começou o bote não muda de ideia
         if (Obey(u))
         {
-            Stand(u);
             u.Windup = 0;
             u.Target = null;
             return;
@@ -192,7 +268,6 @@ public class Battle
             u.Target = ChooseTarget(u);
         if (u.Target is not { } target)
         {
-            Stand(u);
             u.Windup = 0;
             Advance(u);
             return;
@@ -204,25 +279,27 @@ public class Battle
         Turn(u, aim);
 
         float gap = dist - u.Def.Radius - target.Def.Radius;
-        float range = u.Def.Range, accuracy = u.Def.Accuracy;
-        if (u.Def.AnchorRange > 0 && gap <= u.Def.AnchorRange)
+        float range = u.Def.Range;
+        // O primeiro golpe é o próprio salto, sem parar antes. Sem tempo de recarga do bote, é o único;
+        // com ele, salta de novo em alvo novo ou distante, e de perto morde.
+        bool ready = u.Prey == null || (u.Def.PounceCooldownTicks > 0 && (gap > range || u.Prey != target));
+        if (u.Def.PounceRange > 0 && ready && u.PounceCooldown == 0 && gap <= u.Def.PounceRange
+            && Vec2.Dot(u.Facing, aim) >= AimCos && CanPounce(u, target))
         {
-            // Ajoelhando não anda nem atira.
-            if (u.Anchoring < u.Def.AnchorTicks)
-            {
-                u.Anchoring++;
-                return;
-            }
-            u.Anchored = true;
-            (range, accuracy) = (u.Def.AnchorRange, u.Def.AnchorAccuracy);
+            u.Prey = target;
+            u.Windup = 0;
+            u.Leaping = 1;
+            u.LeapWay = default;
+            _events.Add(new BattleEvent(BattleEventKind.Leapt, u, u.Pos));
+            Pounce(u); // já sai neste passo
+            return;
         }
-        else Stand(u);
         // Atira assim que alcança, mas só para com folga: no limite exato, um empurrão impediria o tiro.
         float stopAt = range * 0.95f;
         if (u.Def.Flying) Circle(u, aim, gap, range);
-        else if (!u.Anchored && gap > stopAt) Approach(u, target, gap - stopAt);
+        else if (gap > stopAt) Approach(u, target, gap - stopAt);
         if (gap > range || Vec2.Dot(u.Facing, aim) < AimCos) u.Windup = 0;
-        else if (u.Cooldown == 0 && u.Reloading == 0)
+        else if (u.Cooldown == 0)
         {
             if (u.Windup < u.Def.WindupTicks)
             {
@@ -231,14 +308,10 @@ public class Battle
             }
             u.Windup = 0;
             u.Cooldown = u.Def.CooldownTicks;
-            if (u.Def.Magazine > 0 && --u.Ammo <= 0) u.Reloading = u.Def.ReloadTicks;
-            // Sorteia só quando há chance envolvida, para não mudar quem não usa.
-            float factor = accuracy < 1 && _rng.Range(0, 1) >= accuracy ? 0
-                : u.Def.CritChance > 0 && _rng.Range(0, 1) < u.Def.CritChance ? u.Def.CritFactor : 1;
             Vec2 muzzle = u.Pos + u.Facing * u.Def.Radius;
             _projectiles.Add(new Projectile
             {
-                Id = _nextProjectileId++, Source = u, Target = target, Factor = factor,
+                Id = _nextProjectileId++, Source = u, Target = target,
                 Pos = muzzle, PrevPos = muzzle, Aim = target.Pos,
             });
             _events.Add(new BattleEvent(BattleEventKind.Fired, u, muzzle));
@@ -299,11 +372,6 @@ public class Battle
         u.Move = u.Drift * Dt;
     }
 
-    private static void Stand(Unit u)
-    {
-        u.Anchored = false;
-        u.Anchoring = 0;
-    }
 
     protected virtual Unit? ChooseTarget(Unit u)
     {
@@ -373,20 +441,14 @@ public class Battle
         {
             var hit = p.Target;
             if (!hit.Alive) return;
-            float shield = 1;
-            if (hit.Def.Shield > 0)
-            {
-                Vec2 from = p.Source.Pos - hit.Pos;
-                if (from.Length > 0.01f && Vec2.Dot(hit.Facing, from * (1 / from.Length)) > 0.4f) shield = 1 - hit.Def.Shield;
-            }
-            hit.Hp -= def.DamageTo(hit.Def, p.Factor) * shield;
+            hit.Hp -= def.DamageTo(hit.Def) * Guarded(hit, p.Source.Pos);
             return;
         }
         foreach (var u in _units)
         {
             if (!u.Alive || u.Team == p.Source.Team) continue;
             float reach = def.SplashRadius + u.Def.Radius;
-            if ((u.Pos - p.Pos).LengthSquared <= reach * reach) u.Hp -= def.DamageTo(u.Def, p.Factor);
+            if ((u.Pos - p.Pos).LengthSquared <= reach * reach) u.Hp -= def.DamageTo(u.Def);
         }
     }
 
@@ -428,9 +490,8 @@ public class Battle
             Mix(BitConverter.SingleToInt32Bits(u.Pos.Y));
             Mix(BitConverter.SingleToInt32Bits(u.Hp));
             Mix(u.Cooldown);
-            Mix(u.Ammo);
-            Mix(u.Anchoring);
             Mix(u.Windup);
+            Mix(u.Leaping);
             Mix(BitConverter.SingleToInt32Bits(u.Facing.X));
             Mix(BitConverter.SingleToInt32Bits(u.Facing.Y));
         }

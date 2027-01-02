@@ -1,6 +1,10 @@
 # Unidades
 
-Um arquivo por unidade. A escrever, depois do funcionamento.
+Um arquivo por unidade, seguindo o [modelo de ficha](_modelo.md).
+
+| Ficha | Raça | Papel |
+|---|---|---|
+| [Corredor](corredor.md) | Nhar'ek | Básico, corpo a corpo |
 
 | Grupo | Quem é | Regras em |
 |---|---|---|
@@ -9,6 +13,12 @@ Um arquivo por unidade. A escrever, depois do funcionamento.
 | Guarnição | Tropas que defendem a base sozinhas | [base.md](../funcionamento/base.md) |
 | Inimigos | Ondas, ninhos, chefes e saqueadores | [base.md](../funcionamento/base.md), [exploracao.md](../funcionamento/exploracao.md) |
 
-Hoje há duas prontas no Lab, ainda sem grupo: Rifleman e Stingwing. As variáveis que uma unidade pode ter estão em [racas/_modelo.md](../racas/_modelo.md).
+**Por enquanto, só o Corredor faz parte do jogo.** As outras unidades foram para `arquivo/`. A situação de cada boneco está em `data/bonecos.json` (`inGame`).
 
-O que cada atributo faz e os valores de hoje: [atributos.md](atributos.md).
+As variáveis que uma unidade pode ter estão em [racas/_modelo.md](../racas/_modelo.md).
+
+O que cada atributo faz, como se explora e como se countera: [atributos.md](atributos.md).
+
+As classes e quem countera quem: [classes.md](classes.md).
+
+Como funcionam as habilidades especiais: [habilidades.md](habilidades.md).

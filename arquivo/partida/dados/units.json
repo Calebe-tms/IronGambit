@@ -1,0 +1,19 @@
+[
+  {
+    "id": "rifleman", "name": "Rifleman",
+    "maxHp": 500, "damage": 22, "range": 10, "speed": 4.5, "turnSpeed": 240, "radius": 0.6,
+    "cooldownTicks": 20, "projectileSpeed": 36, "splashRadius": 0, "armor": 3
+  },
+  {
+    "id": "corredor", "name": "Corredor",
+    "maxHp": 60, "damage": 11, "range": 1.2, "speed": 7, "turnSpeed": 360,
+    "speedSpread": 0.12, "weave": 0.3, "mass": 60,
+    "pounceRange": 3, "pounceTicks": 13, "pounceCooldownTicks": 0, "knockback": 0, "windupTicks": 6, "radius": 0.5,
+    "cooldownTicks": 18, "projectileSpeed": 20, "splashRadius": 0
+  },
+  {
+    "id": "stingwing", "name": "Stingwing",
+    "maxHp": 220, "damage": 30, "range": 9, "speed": 8, "turnSpeed": 300, "radius": 0.6,
+    "cooldownTicks": 48, "windupTicks": 27, "projectileSpeed": 11, "splashRadius": 0, "flying": true
+  }
+]

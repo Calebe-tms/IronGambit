@@ -1,6 +1,6 @@
 # Primeiro teste
 
-O mínimo para jogar e saber se a ideia diverte: defender a base, explorar e decidir quando voltar. **Está no jogo**, na aba Partida do Lab.
+O mínimo para jogar e saber se a ideia diverte: defender a base, explorar e decidir quando voltar. **Saiu do jogo por enquanto:** a Partida rápida foi para `arquivo/partida/` junto com as unidades que ela usava. O texto abaixo fica como referência.
 
 ## Raças
 

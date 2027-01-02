@@ -14,5 +14,10 @@ Ele sempre sai em `build/IronGambit/IronGambit.exe`, que abre o Lab. Não crie o
 
 - O dono do projeto não modela nem configura nada à mão: tudo é feito por código.
 - Regras do jogo em `sim` (C# puro, determinístico, com testes em `tests`); visual em `game`; números em `data`.
+- **Câmera:** as regras de controle do mapa são as mesmas em todo lugar e ficam só em `game/interface/RtsCamera.cs`. Tela nova usa essa câmera e informa o que tem (limites, herói, base, mapa grande); não trate tecla nem botão de câmera dentro da tela. A Planta, que é um desenho, repete as regras de mover e de zoom.
+- **Mapas:** por enquanto são 2D (`game/mapa/FlatMap.cs`), sem arte. A arte será desenhada depois; não crie cenário sem o dono pedir.
 - O jogo está sendo reinventado. `arquivo/` guarda o que saiu (Sobrevivência e outras unidades): não use nem atualize sem pedido.
+- **Versões de bonecos:** só guarde uma quando o dono pedir ("versionar", "guarda essa versão"): `tools/versionar.ps1 BONECO -Nota "o que mudou"`. Ajuste comum não gera versão. Para aprovar, `-Oficial N`; para voltar, `-Restaurar N`. Nunca edite `assets/versoes` à mão.
+- Por enquanto só o Corredor faz parte do jogo; as outras unidades e a Partida rápida estão em `arquivo/`.
+- **Unidade nova (regra obrigatória):** sempre que o dono quiser criar, desenhar, completar ou pôr no jogo uma unidade (boneco, tropa, criatura, herói), com qualquer palavra, a primeira coisa é usar a skill `nova-unidade` pela ferramenta Skill, antes de perguntar, ler ou escrever qualquer coisa da unidade, mesmo que ele não cite o comando. Siga o processo sem pular etapa nem avançar sem a aprovação dele. Cada unidade tem ficha `.md` completa e a ligação de ações e habilidades com animações em `data/animacoes.json`; `tools/fichas.ps1` atualiza as tabelas da ficha e o teste barra boneco incompleto.
 - Onde fica cada coisa está em `docs/MAPA-DO-PROJETO.md`; ao criar, mover ou apagar arquivos, siga essa organização e atualize-o.

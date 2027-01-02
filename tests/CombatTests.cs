@@ -6,44 +6,20 @@ namespace IronGambit.Tests;
 
 public class CombatTests(ITestOutputHelper output)
 {
-    private static readonly Dictionary<string, UnitDef> Troops =
-        UnitDef.ParseAll(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "units.json")));
-
     [Fact]
     public void ArmorReducesEachHitButNeverBlocksIt()
     {
-        UnitDef rifleman = Troops["rifleman"], wasp = Troops["stingwing"];
+        UnitDef rifleman = TestUnits.All["atirador"], wasp = TestUnits.All["voador"];
         Assert.Equal(wasp.Damage - rifleman.Armor, wasp.DamageTo(rifleman));
         Assert.Equal(1, (wasp with { Damage = 2 }).DamageTo(rifleman));
-        Assert.Equal(0, wasp.DamageTo(rifleman, 0));
-    }
-
-    [Fact]
-    public void RiflemanKneelsReachesFartherAndReloads()
-    {
-        var b = new Battle(1);
-        var rifleman = b.AddUnit(Troops["rifleman"], 0, default);
-        var target = b.AddUnit(Troops["stingwing"] with { Speed = 0, Damage = 0, MaxHp = 100000 }, 1, new Vec2(13.5f, 0));
-        for (int i = 0; i < 90; i++) b.Step(); // ajoelha e dá alguns tiros
-        Assert.True(rifleman.Anchored);
-        Assert.Equal(default, rifleman.Pos);
-        Assert.True(target.Hp < target.Def.MaxHp);
-
-        int reloads = 0;
-        for (int i = 0; i < 30 * 40; i++)
-        {
-            b.Step();
-            if (rifleman.Reloading == rifleman.Def.ReloadTicks) reloads++;
-        }
-        Assert.InRange(reloads, 1, 2);
     }
 
     [Fact]
     public void SlowTurnerOnlyShootsAfterFacingTheTarget()
     {
         var b = new Battle(1);
-        var slow = b.AddUnit(Troops["rifleman"] with { TurnSpeed = 90, AnchorRange = 0 }, 0, default);
-        b.AddUnit(Troops["rifleman"] with { Speed = 0, Damage = 0, MaxHp = 100000 }, 1, new Vec2(-8, 0)); // nas costas
+        var slow = b.AddUnit(TestUnits.All["atirador"] with { TurnSpeed = 90 }, 0, default);
+        b.AddUnit(TestUnits.All["atirador"] with { Speed = 0, Damage = 0, MaxHp = 100000 }, 1, new Vec2(-8, 0)); // nas costas
         int first = 0;
         for (int i = 0; i < 120 && first == 0; i++)
         {
@@ -56,12 +32,12 @@ public class CombatTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void StingwingChargesBeforeEveryShot()
+    public void AFlyerChargesBeforeEveryShot()
     {
         var b = new Battle(1);
-        var def = Troops["stingwing"];
+        var def = TestUnits.All["voador"];
         var flyer = b.AddUnit(def, 0, default);
-        b.AddUnit(Troops["rifleman"] with { Speed = 0, Damage = 0, MaxHp = 100000 }, 1, new Vec2(6, 0));
+        b.AddUnit(TestUnits.All["atirador"] with { Speed = 0, Damage = 0, MaxHp = 100000 }, 1, new Vec2(6, 0));
         var shots = new List<int>();
         for (int i = 0; i < 400; i++)
         {
@@ -76,12 +52,12 @@ public class CombatTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void StingwingsShootOnTheMoveAndSpreadOut()
+    public void FlyersShootOnTheMoveAndSpreadOut()
     {
         var b = new Battle(1);
-        var def = Troops["stingwing"];
+        var def = TestUnits.All["voador"];
         for (int i = 0; i < 6; i++) b.AddUnit(def, 0, new Vec2(-20, i * 1.5f));
-        b.AddUnit(Troops["rifleman"] with { Speed = 0, Damage = 0, MaxHp = 100000 }, 1, default);
+        b.AddUnit(TestUnits.All["atirador"] with { Speed = 0, Damage = 0, MaxHp = 100000 }, 1, default);
         var flyers = b.Units.Where(u => u.Def == def).ToArray();
         int shots = 0, moving = 0;
         float closest = float.MaxValue;

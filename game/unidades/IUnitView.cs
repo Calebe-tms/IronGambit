@@ -13,6 +13,8 @@ public interface IUnitView
     IEnumerable<Vector3> Footfalls { get; }
     /// <summary>Força da poeira e do tremor de cada passo; 1 é o gigante.</summary>
     float StepWeight => 1;
+    /// <summary>Meio tamanho de quem é mais comprido que alto, para o hangar enquadrar; 0 usa a altura e o raio.</summary>
+    float Extent => 0;
 
     void Animate(Vector3 position, Vector3 velocity, Vector3 facing, float dt);
     /// <summary>Dispara e devolve a posição da boca da arma no mundo.</summary>

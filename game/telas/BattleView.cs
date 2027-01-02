@@ -10,7 +10,6 @@ public partial class BattleView : Node3D
 {
     private sealed record Shot(Projectile Projectile, MeshInstance3D Node, Vector3 Muzzle)
     {
-        public bool Missile => Projectile.Source.Def.Id == "stingwing";
         public bool Heavy => Projectile.Source.Def.SplashRadius > 0 || Projectile.Source.Def.Damage >= 60;
         public Vector3 Origin { get; } = Ground(Projectile.PrevPos);
         public float TrailLeft { get; set; }
@@ -47,6 +46,12 @@ public partial class BattleView : Node3D
             _live.Remove(id);
             Die(unit, view);
         }
+        foreach (var e in _battle.Events)
+        {
+            // Poeira de onde o bote sai e de onde ele acerta.
+            if (e.Kind == BattleEventKind.Leapt) _effects.FootDust(Ground(e.Pos), 0.5f);
+            else if (e.Kind == BattleEventKind.Slammed) _effects.FootDust(Ground(e.Pos), 0.9f);
+        }
         foreach (var u in _battle.Units)
         {
             if (!u.Alive || _views.ContainsKey(u.Id)) continue;
@@ -68,9 +73,10 @@ public partial class BattleView : Node3D
     {
         foreach (var (u, view) in _live.Values)
         {
-            Vector3 velocity = _battle.Finished ? Vector3.Zero : Ground(u.Pos - u.PrevPos) / Battle.Dt;
-            if (view is RiflemanView rifleman) rifleman.Kneeling = u.Anchoring > 0;
-            if (view is StingwingView stingwing) stingwing.Charging = u.Windup > 0;
+            // Ser empurrado não é andar.
+            Vector3 velocity = _battle.Finished ? Vector3.Zero : Ground(u.Pos - u.PrevPos - u.Shove) / Battle.Dt;
+            if (view is CorredorView runner)
+                (runner.Leaping, runner.Biting) = (u.Leaping > 0 && !_battle.Finished, u.Windup > 0 && !_battle.Finished);
             view.Animate(Ground(u.PrevPos).Lerp(Ground(u.Pos), alpha), velocity, Ground(u.Facing), dt);
             foreach (var foot in view.Footfalls) _effects.FootDust(foot, view.StepWeight);
         }
@@ -83,7 +89,6 @@ public partial class BattleView : Node3D
         if (view is IHeavyView heavy)
         {
             heavy.StartFall();
-            if (heavy.Light) _effects.BulletHit(heavy.Position + Vector3.Up * heavy.CenterHeight, Vector3.Up);
             _dying.Add(new Dying { View = heavy, Team = _teams[u.Team].Color });
             return;
         }
@@ -101,19 +106,8 @@ public partial class BattleView : Node3D
             if (d.Age >= d.View.FallTime)
             {
                 d.View.BecomeWreck();
-                if (d.View.Light)
-                {
-                    _effects.SmallDeath(d.View.Position, StingwingView.Acid);
-                    Discard(d.View);
-                    continue;
-                }
                 _effects.BigDeath(d.View.Position, d.Team);
                 if (d.View is Node3D node) _wrecks.Add((node, WreckSeconds));
-            }
-            else if (d.View.Light)
-            {
-                for (; d.NextBurst <= d.Age; d.NextBurst += 0.04f)
-                    if (d.View.Burns) _effects.ShellTrail(d.View.Position + Vector3.Up * d.View.CenterHeight);
             }
             else if (d.Age >= d.NextBurst)
             {
@@ -146,17 +140,15 @@ public partial class BattleView : Node3D
             Vector3 now = ShotPosition(shot, Ground(p.PrevPos).Lerp(Ground(p.Pos), alpha));
             shot.Node.Position = now;
             Vector3 path = now - before;
-            if (shot.Missile) MissileFlight.Aim(shot.Node, path);
-            else if (path.LengthSquared() > 0.0001f) shot.Node.Basis = Basis.LookingAt(path);
+            if (path.LengthSquared() > 0.0001f) shot.Node.Basis = Basis.LookingAt(path);
             // Rastro por distância, para não depender do FPS.
             if (p.Source.Def.Melee) continue;
-            float spacing = shot.Missile ? 0.13f : shot.Heavy ? 0.35f : 0.9f;
+            float spacing = shot.Heavy ? 0.35f : 0.9f;
             shot.TrailLeft += path.Length();
             for (; shot.TrailLeft >= spacing; shot.TrailLeft -= spacing)
             {
                 Vector3 at = now - path.Normalized() * shot.TrailLeft;
-                if (shot.Missile) _effects.MissileTrail(at - path.Normalized() * 0.2f, StingwingView.Acid);
-                else if (shot.Heavy) _effects.ShellTrail(at);
+                if (shot.Heavy) _effects.ShellTrail(at);
                 else _effects.Tracer(at, path.Normalized(), _teams[p.Source.Team].Color);
             }
         }
@@ -167,11 +159,8 @@ public partial class BattleView : Node3D
             _shots.Remove(id);
             if (_battle.Finished && _battle.Projectiles.Contains(shot.Projectile)) continue; // não chegou a acertar
             Vector3 hit = ShotPosition(shot, Ground(shot.Projectile.Pos));
-            if (shot.Projectile.Factor > 0 && shot.Projectile.Target.Alive && _views.GetValueOrDefault(shot.Projectile.Target.Id) is StingwingView struck)
-                struck.Hit(hit - shot.Muzzle, shot.Projectile.Source.Def.Damage);
             if (shot.Projectile.Source.Def.Melee) continue;
-            if (shot.Missile) _effects.MissileHit(hit, StingwingView.Acid);
-            else if (shot.Heavy) _effects.ShellHit(hit);
+            if (shot.Heavy) _effects.ShellHit(hit);
             else
             {
                 // O tiro acerta a superfície do alvo, não o centro.
@@ -188,14 +177,6 @@ public partial class BattleView : Node3D
         var look = _teams[p.Source.Team];
         Vector3 muzzle = _views.TryGetValue(p.Source.Id, out var view) && p.Source.Alive ? view.Fire()
             : Ground(p.PrevPos) + Vector3.Up * (view?.CenterHeight ?? 1);
-        if (p.Source.Def.Id == "stingwing")
-        {
-            var missile = new Shot(p, MissileFlight.Create(muzzle), muzzle);
-            AddChild(missile.Node);
-            MissileFlight.Aim(missile.Node, Ground(p.Source.Facing));
-            _effects.MissileLaunch(muzzle, Ground(p.Source.Facing), StingwingView.Acid);
-            return missile;
-        }
         var shot = new Shot(p, new MeshInstance3D { CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Position = muzzle }, muzzle);
         // Mordida: só o bote de quem ataca, sem bala nem clarão.
         shot.Node.Visible = !p.Source.Def.Melee;
@@ -214,8 +195,7 @@ public partial class BattleView : Node3D
         float height = _views.TryGetValue(target.Id, out var view) ? view.CenterHeight : 1;
         Vector3 start = shot.Muzzle - shot.Origin, end = Vector3.Up * height;
         float share = done / Mathf.Max(done + left, 0.001f);
-        Vector3 at = flat + start.Lerp(end, share);
-        return shot.Missile ? at + MissileFlight.Offset(share, Ground(target.Pos) - shot.Origin, shot.Projectile.Id) : at;
+        return flat + start.Lerp(end, share);
     }
 
     public static Vector3 Ground(Vec2 v) => new(v.X, 0, v.Y);

@@ -1,0 +1,15 @@
+[
+  {
+   "id": "rifleman",
+   "name": "Rifleman",
+   "maxHp": 350,
+   "damage": 18,
+   "range": 10,
+   "speed": 5.6, "turnSpeed": 240,
+   "radius": 0.6,
+   "cooldownTicks": 18,
+   "projectileSpeed": 36,
+   "splashRadius": 0,
+   "armor": 2
+  }
+]

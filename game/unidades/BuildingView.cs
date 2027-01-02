@@ -3,7 +3,7 @@ using Godot;
 
 namespace IronGambit;
 
-/// <summary>Construção de uma partida: mira com a torre e desaba ao ser destruída.</summary>
+/// <summary>Construção: mira com a torre e desaba ao ser destruída.</summary>
 public partial class BuildingView : Node3D, IHeavyView
 {
     private static readonly TeamLook Look = new(new Color("2f74e6"));

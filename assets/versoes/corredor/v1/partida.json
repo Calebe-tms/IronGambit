@@ -1,0 +1,14 @@
+[
+  {
+   "id": "skitterling",
+   "name": "Skitterling",
+   "maxHp": 60,
+   "damage": 11,
+   "range": 1.2,
+   "speed": 3.8, "turnSpeed": 360,
+   "radius": 0.5,
+   "cooldownTicks": 24,
+   "projectileSpeed": 20,
+   "splashRadius": 0
+  }
+]

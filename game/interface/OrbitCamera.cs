@@ -10,6 +10,11 @@ public partial class OrbitCamera : Camera3D
     private float _yaw, _yawGoal, _pitch, _pitchGoal, _distance = 10, _distanceGoal = 10, _fit = 10;
     private Vector3 _focus;
 
+    /// <summary>Quanto o centro livre da tela fica à esquerda do meio, em alturas da tela.</summary>
+    public float Shift { get; set; }
+    /// <summary>Para a direita da tela, no chão.</summary>
+    public Vector3 Right => Vector3.Right.Rotated(Vector3.Up, _yaw);
+
     /// <summary>Gira devagar enquanto ninguém mexe.</summary>
     public bool AutoTurn { get; set; } = true;
     public event System.Action? Dragged;
@@ -42,12 +47,19 @@ public partial class OrbitCamera : Camera3D
         _distanceGoal = _fit;
     }
 
+    /// <summary>Vai para um ângulo e uma distância em metros, mesmo fora do enquadramento.</summary>
+    public void LookFromAfar(float pitch, float distance)
+    {
+        _pitchGoal = Mathf.DegToRad(pitch);
+        _distanceGoal = distance;
+    }
+
     public override void _UnhandledInput(InputEvent e)
     {
         if (e is InputEventMouseButton { Pressed: true } button)
         {
             float factor = button.ButtonIndex switch { MouseButton.WheelUp => 0.88f, MouseButton.WheelDown => 1 / 0.88f, _ => 1 };
-            _distanceGoal = Mathf.Clamp(_distanceGoal * factor, _fit * 0.25f, _fit * 2.2f);
+            _distanceGoal = Mathf.Clamp(_distanceGoal * factor, _fit * 0.25f, Mathf.Max(_fit * 2.2f, _distanceGoal));
             if (button is { ButtonIndex: MouseButton.Left, DoubleClick: true }) LookFrom(Start.X, Start.Y);
         }
         else if (e is InputEventMouseMotion motion && motion.ButtonMask != 0)
@@ -67,5 +79,6 @@ public partial class OrbitCamera : Camera3D
         _distance = Mathf.Lerp(_distance, _distanceGoal, k);
         var basis = new Basis(Vector3.Up, _yaw) * new Basis(Vector3.Right, -_pitch);
         Transform = new Transform3D(basis, _focus + basis.Z * _distance);
+        HOffset = Shift * 2 * _distance * Mathf.Tan(Mathf.DegToRad(Fov / 2));
     }
 }

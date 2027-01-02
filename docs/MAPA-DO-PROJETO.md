@@ -8,7 +8,7 @@ Onde fica cada coisa no IronGambit.
 |---|---|
 | `abrir` | Atalhos de dois cliques: **Jogar**, **Lab ao vivo** e **Atualizar executavel** |
 | `docs/jogo` | O jogo: [a ideia](jogo/LEIA.md), [primeiro teste](jogo/primeiro-teste.md), `funcionamento`, `racas`, `unidades`, `itens`, `mapas` e [lore](jogo/LORE.md) |
-| `docs/tecnicas` | Como fazemos: [estilo](tecnicas/ESTILO.md), [técnicas de mapa e modelo](tecnicas/TECNICAS.md), [guia da prancha](tecnicas/guia-da-prancha.md) |
+| `docs/tecnicas` | Como fazemos: [estilo](tecnicas/ESTILO.md), [técnicas de mapa e modelo](tecnicas/TECNICAS.md), [guia da prancha](tecnicas/guia-da-prancha.md), [referência do Mechabellum](tecnicas/referencia-mechabellum.md) |
 | `sim` | Regras e cálculos, sem nada de visual |
 | `data` | Os números: vida, dano, mapas |
 | `game` | Tudo o que aparece na tela |
@@ -34,35 +34,41 @@ data (números) → sim (calcula a batalha) → game (desenha o que aconteceu) �
 
 | Assunto | Arquivo |
 |---|---|
-| Batalha: andar, mirar, atirar, ajoelhar, voar, dano e morte | `sim/Battle.cs` |
+| Batalha: andar, mirar, atirar, voar, dano e morte | `sim/Battle.cs` |
 | Teste de uma unidade contra outra em um mapa | `sim/Duel.cs` |
-| Partida de teste: ondas, ninhos, economia, squad e ordens | `sim/Match.cs`, `sim/MatchRules.cs`, `data/partida.json` |
-| Vale grande da partida | `data/vale.json` (desenhado por `game/mapa/DesertMap.cs`) |
-| Território (aba Mapa): base, caminhos, spawners, lugares, colmeia | `data/territorio.json` |
-| Visual do território, com a receita da amostra; marcos e miúdos | `game/mapa/SampleGround.cs`, `SampleGround.Territory.cs`, `SampleGround.Landmarks.cs`, `SampleGround.Details.cs` |
+| Teste de ataque do Corredor contra o alvo escolhido | `sim/AttackDrill.cs`, `game/telas/AttackScreen.cs` |
+| Números das construções (alvos do teste de ataque) | `data/construcoes.json` |
+| Território (Mapas › Território): base, caminhos, spawners, lugares, colmeia | `data/territorio.json` |
 | Desenho do território visto de cima | `docs/jogo/mapas/planta-territorio.svg`, `tools/planta.ps1`; no Lab: `game/telas/PlanScreen.cs` e `assets/plantas/` |
 | O que barra a passagem no território e os caminhos do herói | `sim/Territory.cs`, `sim/PathFinder.cs` |
-| Exploração, sem inimigos: herói, névoa, colmeia sorteada; tela e minimapa | `sim/Explore.cs`, `game/telas/TerritoryScreen.cs`, `game/interface/TerritoryMap.cs` |
+| Exploração, sem inimigos: o Corredor, névoa, colmeia sorteada; tela e minimapa | `sim/Explore.cs`, `game/telas/TerritoryScreen.cs`, `game/interface/TerritoryMap.cs` |
 | Ficha de uma unidade e a conta do dano | `sim/UnitDef.cs` |
-| Tecnologias do hangar (nenhuma por enquanto) | `sim/TechDef.cs`, `data/techs.json` |
+| Cadastro dos bonecos (raça, papel, classe, se está no jogo) | `data/bonecos.json` |
+| Classes, o que cada uma vence e quem a countera (só o Lab mostra) | `data/classes.json`, explicadas em `docs/jogo/unidades/classes.md` |
+| Ações e habilidades de cada boneco e as animações que usam | `data/animacoes.json` |
+| Processo de criar unidade | `.claude/skills/nova-unidade/SKILL.md` |
+| Conferência dos bonecos e tabelas geradas das fichas | `tools/fichas.ps1`, `tests/UnitSheetTests.cs` |
+| Impressão digital dos modelos, feita por `tools/publicar.ps1` e `tools/versionar.ps1` | `data/modelos.json` |
+| Tecnologias dos bonecos (nenhuma por enquanto) | `sim/TechDef.cs`, `data/techs.json` |
 | Caminho até o alvo, desviando de obstáculos | `sim/FlowField.cs` |
-| Mapa do deserto: o que barra a passagem | `sim/DesertLayout.cs`, `data/deserto.json` |
-| Mapa da base: o que há no chão | `sim/SampleMap.cs`, `data/amostra.json` |
+| Mapas em 2D: o território pintado no chão, e a bancada de teste | `game/mapa/FlatMap.cs` e `flat.gdshader` |
+| Regras de controle da câmera, iguais em todas as telas | `game/interface/RtsCamera.cs` |
 
 ## Bonecos
 
-O que cada atributo faz e os valores de hoje: `docs/jogo/unidades/atributos.md`.
+O que cada atributo faz, como se explora e como se countera: `docs/jogo/unidades/atributos.md`. As regras das habilidades especiais: `docs/jogo/unidades/habilidades.md`.
 
-Números em `data/units.json` (Lab) e `data/partida.json` (partida de teste). O código e os shaders ficam em `game/unidades`.
+Números em `data/units.json`. O código e os shaders ficam em `game/unidades`.
 
 | Boneco | Id nos números | Código | Modelo em `assets/personagens` | Gerado por (`tools/blender`) |
 |---|---|---|---|---|
-| Rifleman (Vorrak) | `rifleman` | `RiflemanView.cs` | `rifleman` | `rifleman*.py` |
-| Stingwing (Nhar'ek) | `stingwing` | `StingwingView.cs` | `stingwing` | `stingwing*.py` |
-
-- `tools/blender/animacoes/soldado.glb` empresta animações aos dois geradores: não apague.
-- Bonecos provisórios da partida: `SimpleView.cs` (formas simples) e `BuildingView.cs` (construções).
-- `UnitModels.cs` liga o id ao código; `TeamLook.cs` cuida das cores do time.
+| Corredor (Nhar'ek) | `corredor` | `CorredorView.cs` | `corredor` | `corredor*.py`, da matriz em `assets-originais/corredor` |
+- `tools/blender/animacoes/soldado.glb` emprestava animações aos geradores arquivados.
+- As imagens de referência das unidades ficam em `docs/jogo/unidades/imagens`, com o id do boneco no começo do nome; o Lab as mostra.
+- Construções: `BuildingView.cs`.
+- Versões guardadas: `assets/versoes/BONECO/vN` (modelo, números, ficha e, em `fonte`, os geradores e o código visual da época). Só `tools/versionar.ps1` mexe ali.
+- `RawView.cs` toca as animações do arquivo sem o código do boneco.
+- `UnitModels.cs` liga o id ao código, e "id@N" à versão N; `TeamLook.cs` cuida das cores do time.
 - As texturas ficam ao lado do modelo porque o Godot as extrai ali a cada importação.
 - Autores e licenças: `CREDITS.md`, na raiz.
 
@@ -70,9 +76,9 @@ Números em `data/units.json` (Lab) e `data/partida.json` (partida de teste). O 
 
 | Pasta em `game` | O que tem |
 |---|---|
-| `telas` | Lab (`LabApp.cs`), partida de teste (`MatchScreen.cs`), território (`TerritoryScreen.cs`), planta (`PlanScreen.cs`), palco das unidades (`Showroom.cs`), campo de teste (`TestField.cs`, `FieldMap.cs`), Lab ao vivo, `BattleView.cs` (desenha a batalha) e barras de vida |
+| `telas` | `LabApp.cs` (módulos e barra de cima). **Bonecos:** `Gallery.cs` (filtros), `Showroom.cs` e `Showroom.Panels.cs` (palco e painéis), `StageActor.cs`, `Stage.cs`, `SheetView.cs` e `Markdown.cs` (ficha), `Catalog.cs` (cadastro e versões). **Mapas:** `TerritoryScreen.cs`, `PlanScreen.cs`. **Testes:** `TestField.cs`, `AttackScreen.cs`, `AssetScreen.cs`. Também `BattleView.cs` (desenha a batalha), barras de vida e Lab ao vivo |
 | `unidades` | Bonecos, seus shaders e as cores do time |
-| `mapa` | Deserto, base e seus prédios de cenário, chão, céu e luz |
+| `mapa` | Os mapas em 2D, o chão da bancada de teste, a luz e as construções das unidades |
 | `efeitos` | Tiros, explosões, poeira, destroços e acabamento da luz |
 | `interface` | Câmeras, painéis e retratos |
 
@@ -80,17 +86,15 @@ Números em `data/units.json` (Lab) e `data/partida.json` (partida de teste). O 
 
 | Assunto | Lugar |
 |---|---|
-| Rochas, plantas e postes | `assets/cenario/deserto`, reduzidos por `tools/deserto/simplificar.gd` |
+| Rochas, plantas e postes (hoje só na tela Assets) | `assets/cenario/deserto`, reduzidos por `tools/deserto/simplificar.gd` |
 | Texturas de chão, rocha, metal e o céu | `assets/texturas` |
-| Relevo, rochas e ruínas do deserto | `game/mapa/DesertMap.cs`, `DesertProps.cs`, `DesertBuildings.cs` |
-| Mapa da base | `game/mapa/SampleGround.cs`, `amostra_*` e os prédios de `StructureModels.cs` |
 
 ## Onde pôr coisa nova
 
 | O que é | Onde vai |
 |---|---|
-| Boneco | números em `data/units.json`; código e shader em `game/unidades`, ligados em `UnitModels.cs`; modelo em `assets/personagens/NOME`; gerador em `tools/blender`; descrição em `docs/jogo/unidades` |
-| Mapa | posições em `data`; visual em `game/mapa`, ligado em `game/telas/FieldMap.cs`; peças em `assets/cenario/NOME` |
+| Boneco | números em `data/units.json`; cadastro em `data/bonecos.json`; código e shader em `game/unidades`, ligados em `UnitModels.cs`; modelo em `assets/personagens/NOME`; gerador em `tools/blender`; ficha em `docs/jogo/unidades/ID.md` |
+| Mapa | posições em `data`; pintura 2D em `game/mapa/FlatMap.cs` |
 | Técnica que funcionou | `docs/tecnicas/TECNICAS.md` |
 | Decisão de regra | `docs/jogo/funcionamento` |
 | Raça, unidade, item ou planeta | a pasta de mesmo nome em `docs/jogo` |

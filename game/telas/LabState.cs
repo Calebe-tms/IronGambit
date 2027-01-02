@@ -5,8 +5,8 @@ namespace IronGambit;
 /// <summary>Onde o usuário estava no Lab, para a janela do Lab ao vivo reabrir no mesmo lugar. Nulo: a tela não foi aberta.</summary>
 public sealed record LabState
 {
-    public sealed record HangarState(string Unit, int Act, float[] View, bool AutoTurn);
-    public sealed record FieldState(string Map, string UnitA, int CountA, string UnitB, int CountB, bool Fighting, bool United, float[] View);
+    public sealed record HangarState(string Unit, int Act, float[] View, bool AutoTurn, string Clip = "", string Other = "", string Panel = "");
+    public sealed record FieldState(string UnitA, int CountA, string UnitB, int CountB, bool Fighting, float[] View);
 
     public string Tab { get; init; } = "";
     public HangarState? Hangar { get; init; }

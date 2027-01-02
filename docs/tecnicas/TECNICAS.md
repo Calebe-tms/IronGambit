@@ -81,7 +81,7 @@ Luz do mapa Base: sol a 40°, energia 2,1; SSAO 3,2; contraste 1,12; névoa rasa
 
 O botão **"Peças unidas ao chão"** liga e desliga o tratamento. Comparar assim, na mesma cena, mostra na hora se a mudança ajudou.
 
-### Amostra em um mapa grande, o território (aba Mapa)
+### Amostra em um mapa grande, o território (Mapas › Território)
 
 - O mesmo código (`SampleGround`) monta o território: a rocha sobe onde a simulação barra (`sim/Territory.cs`), com os conjuntos na beira e pedras grandes fechando o miolo.
 - Chão em blocos; cópias agrupadas por região de 80 m, para só desenhar o que aparece.
@@ -97,7 +97,7 @@ O botão **"Peças unidas ao chão"** liga e desliga o tratamento. Comparar assi
 |---|---|---|---|
 | **Peças por código**, a partir da prancha | Robôs e máquinas, de placas duras | Rifleman (`tools/blender/rifleman*.py`) | 109.869 / 17.775 / 4.446 |
 | **Escultura por código** | Criaturas, de formas orgânicas | Boomstrider (`tools/blender/boomstrider*.py`) | 15.000 |
-| **Matriz do Tripo reduzida** | Já existe um modelo 3D pronto e pesado | Stingwing (`tools/blender/stingwing*.py`) | 19.999 |
+| **Matriz do Tripo reduzida** | Já existe um modelo 3D pronto e pesado | Corredor (`tools/blender/corredor*.py`), Stingwing (`stingwing*.py`) | 30.000 e 19.999 |
 
 Para os robôs, a prancha precisa seguir o [guia](guia-da-prancha.md): medida que falta vira chute. As matrizes pesadas ficam no Drive, fora do git.
 

@@ -7,6 +7,7 @@ $godot = Get-Godot
 
 if (Get-Process IronGambit -ErrorAction SilentlyContinue) { throw 'Feche o jogo antes de atualizar o executavel.' }
 
+Update-Models $raiz
 Use-BuildLock { dotnet build "$raiz\IronGambit.sln" -v quiet --nologo }
 if ($LASTEXITCODE -ne 0) { throw 'A compilacao falhou.' }
 

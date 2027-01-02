@@ -106,22 +106,6 @@ public partial class Effects : Node3D
         Smoke(position + Scatter(0.08f), Scatter(0.3f), 0.25f, 0.8f, 0.6f, new Color(0.35f, 0.31f, 0.28f), 0.35f, 1);
     }
 
-    /// <summary>Disparo da mão-míssil: clarão ácido e um sopro para trás.</summary>
-    public void MissileLaunch(Vector3 position, Vector3 direction, Color glow)
-    {
-        Fire(position, direction, 0.7f, 0.35f, 0.12f, 2.2f, glow);
-        Light(position, 3, 5, 0.18f);
-        for (int i = 0; i < 6; i++)
-            Smoke(position, -direction * Range(0.5f, 2.5f) + Scatter(0.8f), 0.15f, 0.6f, Range(0.35f, 0.7f), new Color(0.6f, 0.62f, 0.55f), 0.4f, 3);
-    }
-
-    /// <summary>Rastro do míssil: chama ácida curta e um fio de fumaça que fica desenhando a curva.</summary>
-    public void MissileTrail(Vector3 position, Color glow)
-    {
-        Fire(position, Scatter(0.15f), 0.3f, 0.08f, 0.14f, 2.4f, glow);
-        Smoke(position, Scatter(0.12f) + Vector3.Up * 0.1f, 0.13f, 0.42f, 0.9f, new Color(0.72f, 0.74f, 0.68f), 0.42f, 1);
-    }
-
     /// <summary>A barreira do som se rompe: disco de vapor em volta do corpo, anel no chão e poeira para os lados.</summary>
     public void SonicBoom(Vector3 position, Vector3 direction)
     {
@@ -149,12 +133,6 @@ public partial class Effects : Node3D
     {
         Vector3 from = mouth + direction * Range(0.9f, 1.8f) + Scatter(0.7f);
         Smoke(from, (mouth - from) * 4.5f, 0.16f, 0.04f, 0.22f, new Color(0.85f, 0.83f, 0.78f), 0.35f, 0);
-    }
-
-    public void MissileHit(Vector3 position, Color glow)
-    {
-        Explosion(position, 0.7f);
-        Fire(position, Vector3.Zero, 1.3f, 0.5f, 0.14f, 1.8f, glow);
     }
 
     public void BulletHit(Vector3 position, Vector3 normal)

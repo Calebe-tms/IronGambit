@@ -12,7 +12,8 @@ dead_quiver_branch_01, wild_rooibos_bush, shrub_03, modular_electricity_poles, c
 
 ## Tripo — gerado por IA em plano pago
 
-- Stingwing (`assets/personagens/stingwing/stingwing.glb`), gerada em https://www.tripo3d.ai e simplificada por `tools/blender/stingwing.py`.
+- Corredor (`assets/personagens/corredor/corredor.glb`), versão 2: modelo 3D gerado por IA no Tripo e reduzido por `tools/blender/corredor.py`.
+- Stingwing (`assets/personagens/stingwing/stingwing.glb`), gerada em https://www.tripo3d.ai e simplificada por `tools/blender/stingwing.py` (hoje em `arquivo/unidades/stingwing`).
   Os direitos de uso dependem dos termos do plano contratado.
 
 ## Quaternius — CC0 (domínio público)

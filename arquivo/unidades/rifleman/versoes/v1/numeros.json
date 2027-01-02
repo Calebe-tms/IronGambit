@@ -1,0 +1,9 @@
+[
+  {
+    "id": "rifleman", "name": "Rifleman",
+    "maxHp": 500, "damage": 22, "range": 10, "speed": 2.5, "turnSpeed": 240, "radius": 0.6,
+    "cooldownTicks": 20, "projectileSpeed": 36, "splashRadius": 0,
+    "armor": 3, "accuracy": 0.85, "critChance": 0.05, "critFactor": 1.5, "magazine": 30, "reloadTicks": 90,
+    "anchorRange": 13, "anchorAccuracy": 0.95, "anchorTicks": 15
+  }
+]

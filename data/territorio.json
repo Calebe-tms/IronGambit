@@ -1,7 +1,7 @@
 {
  "titulo": "Planta do território: proposta 3",
  "subtitulo": "Um território ocupado, sem divisões. 1 px = 1 m, norte para cima.",
- "velocidade": 6,
+ "velocidade": 9,
  "base": { "at": [-360, 260], "raio": 100, "entradas": [[-360, 160], [-460, 260], [-289, 331]] },
  "manchas": [
   { "tipo": "naves", "at": [-420, -150], "raio": 150 }, { "tipo": "naves", "at": [180, 470], "raio": 130 }, { "tipo": "naves", "at": [300, -420], "raio": 120 },

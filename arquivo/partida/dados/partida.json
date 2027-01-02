@@ -1,0 +1,371 @@
+{
+ "startMoney": 150,
+ "firstWave": 100,
+ "waveInterval": 90,
+ "waveGrowth": 10,
+ "waveSpawnDistance": 80,
+ "slots": 2,
+ "channelSeconds": 5,
+ "channelCrates": 2,
+ "crateValue": 70,
+ "recruitRifleman": 70,
+ "recruitMedic": 90,
+ "guardCost": 50,
+ "towerCost": 100,
+ "wallCost": 15,
+ "repairCost": 100,
+ "repairAmount": 600,
+ "grenadeDamage": 120,
+ "grenadeRadius": 4.5,
+ "grenadeRange": 14,
+ "grenadeCooldown": 10,
+ "waves": [
+  {
+   "skitterling": 12,
+   "stingwing": 0,
+   "shield": 0,
+   "looter": 1
+  },
+  {
+   "skitterling": 18,
+   "stingwing": 2,
+   "shield": 0,
+   "looter": 2
+  },
+  {
+   "skitterling": 22,
+   "stingwing": 3,
+   "shield": 2,
+   "looter": 2
+  },
+  {
+   "skitterling": 30,
+   "stingwing": 5,
+   "shield": 3,
+   "looter": 3
+  },
+  {
+   "skitterling": 38,
+   "stingwing": 7,
+   "shield": 5,
+   "looter": 3
+  },
+  {
+   "skitterling": 46,
+   "stingwing": 9,
+   "shield": 7,
+   "looter": 4
+  }
+ ],
+ "nests": [
+  {
+   "name": "Nave caída",
+   "at": [
+    -190,
+    -90
+   ],
+   "skitterling": 7,
+   "stingwing": 1,
+   "shield": 0,
+   "crates": [
+    [
+     -180,
+     -82
+    ],
+    [
+     -201,
+     -84
+    ],
+    [
+     -188,
+     -102
+    ]
+   ]
+  },
+  {
+   "name": "Posto de mineração",
+   "at": [
+    -60,
+    165
+   ],
+   "skitterling": 9,
+   "stingwing": 2,
+   "shield": 1,
+   "crates": [
+    [
+     -50,
+     173
+    ],
+    [
+     -71,
+     171
+    ],
+    [
+     -58,
+     153
+    ]
+   ]
+  },
+  {
+   "name": "Templo",
+   "at": [
+    130,
+    -215
+   ],
+   "skitterling": 11,
+   "stingwing": 3,
+   "shield": 2,
+   "crates": [
+    [
+     140,
+     -207
+    ],
+    [
+     119,
+     -209
+    ],
+    [
+     132,
+     -227
+    ]
+   ]
+  }
+ ],
+ "bounty": {
+  "skitterling": 4,
+  "looter": 8,
+  "stingwing": 14,
+  "shield": 20,
+  "nest": 150
+ },
+ "walls": [
+  [
+   -12,
+   -17
+  ],
+  [
+   -9.4,
+   -17
+  ],
+  [
+   -6.8,
+   -17
+  ],
+  [
+   6.8,
+   -17
+  ],
+  [
+   9.4,
+   -17
+  ],
+  [
+   12,
+   -17
+  ],
+  [
+   -12,
+   17
+  ],
+  [
+   -9.4,
+   17
+  ],
+  [
+   9.4,
+   17
+  ],
+  [
+   12,
+   17
+  ]
+ ],
+ "towers": [
+  [
+   -16,
+   -10
+  ],
+  [
+   16,
+   -10
+  ]
+ ],
+ "guards": [
+  [
+   -5,
+   -13
+  ],
+  [
+   5,
+   -13
+  ],
+  [
+   -13,
+   8
+  ],
+  [
+   13,
+   8
+  ]
+ ],
+ "units": [
+  {
+   "id": "hero",
+   "name": "Herói",
+   "maxHp": 900,
+   "damage": 30,
+   "range": 11,
+   "speed": 8, "turnSpeed": 360,
+   "radius": 0.8,
+   "cooldownTicks": 12,
+   "projectileSpeed": 40,
+   "splashRadius": 0,
+   "armor": 4
+  },
+  {
+   "id": "rifleman",
+   "name": "Rifleman",
+   "maxHp": 350,
+   "damage": 18,
+   "range": 10,
+   "speed": 7, "turnSpeed": 240,
+   "radius": 0.6,
+   "cooldownTicks": 18,
+   "projectileSpeed": 36,
+   "splashRadius": 0,
+   "armor": 2
+  },
+  {
+   "id": "medic",
+   "name": "Médico",
+   "maxHp": 260,
+   "damage": 0,
+   "range": 8,
+   "speed": 7, "turnSpeed": 270,
+   "radius": 0.6,
+   "cooldownTicks": 20,
+   "projectileSpeed": 20,
+   "splashRadius": 0,
+   "heal": 28
+  },
+  {
+   "id": "guard",
+   "name": "Guarda",
+   "maxHp": 400,
+   "damage": 18,
+   "range": 11,
+   "speed": 4.5, "turnSpeed": 200,
+   "radius": 0.6,
+   "cooldownTicks": 20,
+   "projectileSpeed": 36,
+   "splashRadius": 0,
+   "armor": 2
+  },
+  {
+   "id": "tower",
+   "name": "Torre",
+   "maxHp": 700,
+   "damage": 36,
+   "range": 17,
+   "speed": 0, "turnSpeed": 120,
+   "radius": 1.8,
+   "cooldownTicks": 30,
+   "projectileSpeed": 40,
+   "splashRadius": 0,
+   "armor": 3
+  },
+  {
+   "id": "wall",
+   "name": "Muralha",
+   "maxHp": 600,
+   "damage": 0,
+   "range": 1,
+   "speed": 0,
+   "radius": 1.3,
+   "cooldownTicks": 20,
+   "projectileSpeed": 20,
+   "splashRadius": 0,
+   "armor": 4
+  },
+  {
+   "id": "core",
+   "name": "Núcleo",
+   "maxHp": 3000,
+   "damage": 0,
+   "range": 1,
+   "speed": 0,
+   "radius": 5,
+   "cooldownTicks": 20,
+   "projectileSpeed": 20,
+   "splashRadius": 0,
+   "armor": 3
+  },
+  {
+   "id": "nest",
+   "name": "Ninho",
+   "maxHp": 2500,
+   "damage": 0,
+   "range": 1,
+   "speed": 0,
+   "radius": 4.5,
+   "cooldownTicks": 20,
+   "projectileSpeed": 20,
+   "splashRadius": 0,
+   "armor": 2
+  },
+  {
+   "id": "skitterling",
+   "name": "Skitterling",
+   "maxHp": 60,
+   "damage": 11,
+   "range": 1.2,
+   "speed": 7, "turnSpeed": 360,
+   "speedSpread": 0.12, "weave": 0.3, "mass": 60,
+   "pounceRange": 3, "pounceTicks": 13, "pounceCooldownTicks": 0, "knockback": 0, "windupTicks": 6,
+   "radius": 0.5,
+   "cooldownTicks": 18,
+   "projectileSpeed": 20,
+   "splashRadius": 0
+  },
+  {
+   "id": "looter",
+   "name": "Saqueador",
+   "maxHp": 90,
+   "damage": 6,
+   "range": 1.2,
+   "speed": 7, "turnSpeed": 360,
+   "radius": 0.5,
+   "cooldownTicks": 24,
+   "projectileSpeed": 20,
+   "splashRadius": 0
+  },
+  {
+   "id": "stingwing",
+   "name": "Stingwing",
+   "maxHp": 160,
+   "damage": 24,
+   "range": 8,
+   "speed": 8, "turnSpeed": 300,
+   "radius": 0.6,
+   "cooldownTicks": 48,
+   "projectileSpeed": 14,
+   "splashRadius": 0,
+   "flying": true,
+   "windupTicks": 20
+  },
+  {
+   "id": "shield",
+   "name": "Casco-duro",
+   "maxHp": 420,
+   "damage": 32,
+   "range": 1.5,
+   "speed": 4, "turnSpeed": 90,
+   "radius": 1.0,
+   "cooldownTicks": 40,
+   "projectileSpeed": 20,
+   "splashRadius": 0,
+   "armor": 2,
+   "shield": 0.85
+  }
+ ]
+}

@@ -1,0 +1,11 @@
+[
+  { "name": "Área", "beats": ["Enxame"], "losesTo": ["Atirador"] },
+  { "name": "Enxame", "beats": ["Tanque"], "losesTo": ["Área"] },
+  { "name": "Tanque", "beats": ["Assassino"], "losesTo": ["Enxame"] },
+  { "name": "Assassino", "beats": ["Atirador"], "losesTo": ["Tanque"] },
+  { "name": "Atirador", "beats": ["Área"], "losesTo": ["Assassino"] },
+  { "name": "Colosso", "parts": ["Tanque", "Área"], "beats": ["Assassino", "Enxame"], "losesTo": ["Atirador"] },
+  { "name": "Artilharia", "parts": ["Atirador", "Área"], "beats": ["Área", "Enxame"], "losesTo": ["Assassino", "Atirador"] },
+  { "name": "Matilha", "parts": ["Enxame", "Assassino"], "beats": ["Tanque", "Atirador"], "losesTo": ["Área"] },
+  { "name": "Caçador", "parts": ["Assassino", "Atirador"], "beats": ["Atirador", "Área"], "losesTo": ["Tanque", "Assassino"] }
+]

@@ -10,7 +10,6 @@ namespace IronGambit;
 /// </summary>
 public partial class TerritoryMap : Control
 {
-    private const int Pixels = 570;
     /// <summary>Quanto do território aparece, do centro até a borda do quadro.</summary>
     private const float Reach = 700;
 
@@ -27,30 +26,7 @@ public partial class TerritoryMap : Control
     public TerritoryMap(Territory land, Explore walk)
     {
         (_land, _walk) = (land, walk);
-        var image = Image.CreateEmpty(Pixels, Pixels, false, Image.Format.Rgb8);
-        for (int y = 0; y < Pixels; y++)
-            for (int x = 0; x < Pixels; x++)
-            {
-                var p = new Vec2((x + 0.5f) / Pixels * 2 * Reach - Reach, (y + 0.5f) / Pixels * 2 * Reach - Reach);
-                float depth = land.Depth(p);
-                var color = !land.Inside(p) ? new Color("241c17") : depth > 0 ? new Color("4a3425").Darkened(Mathf.Min(0.35f, depth * 0.03f)) : new Color("8f6c46");
-                if (depth == 0)
-                    foreach (var patch in land.Patches)
-                    {
-                        float weight = 1 - Mathf.SmoothStep(patch.Radius * 0.3f, patch.Radius * 1.2f, (p - patch.At).Length);
-                        var tone = patch.Kind switch { "naves" => new Color("5f7482"), "mina" => new Color("b08a3a"), "ruinas" => new Color("a8553a"), _ => new Color("6e5540") };
-                        color = color.Lerp(tone, weight * 0.55f);
-                    }
-                image.SetPixel(x, y, color);
-            }
-        foreach (var path in land.Paths)
-            foreach (var point in path.Points)
-            {
-                int wide = path.IsRoad ? 4 : 2;
-                int cx = (int)((point.X + Reach) / (2 * Reach) * Pixels), cy = (int)((point.Y + Reach) / (2 * Reach) * Pixels);
-                image.FillRect(new Rect2I(cx - wide / 2, cy - wide / 2, wide + 1, wide + 1), path.IsRoad ? new Color("e6cfa4") : new Color("c2a477"));
-            }
-        _ground = ImageTexture.CreateFromImage(image);
+        _ground = ImageTexture.CreateFromImage(FlatMap.Paint(land));
         _shade = ImageTexture.CreateFromImage(Image.CreateEmpty(Explore.FogSize, Explore.FogSize, false, Image.Format.Rgba8));
         ClipContents = true;
     }
@@ -75,9 +51,9 @@ public partial class TerritoryMap : Control
 
     public override void _Draw()
     {
-        float side = Reach * 2 * Scale_, grid = Territory.Half * 2 * Scale_;
+        float grid = Territory.Half * 2 * Scale_;
         DrawRect(new Rect2(Vector2.Zero, Size), new Color(0.03f, 0.025f, 0.02f, 0.96f));
-        DrawTextureRect(_ground, new Rect2(Size / 2 - Vector2.One * side / 2, Vector2.One * side), false);
+        DrawTextureRect(_ground, new Rect2(Size / 2 - Vector2.One * grid / 2, Vector2.One * grid), false);
         DrawTextureRect(_shade, new Rect2(Size / 2 - Vector2.One * grid / 2, Vector2.One * grid), false);
 
         float dot = Names ? 9 : 4;

@@ -1,0 +1,23 @@
+{
+  "corredor": [
+    { "id": "parado", "name": "Parado", "button": "Idle", "clips": ["Idle"], "effect": "" },
+    { "id": "andar", "name": "Andar", "button": "Walk", "clips": ["Walk"], "effect": "" },
+    { "id": "correr", "name": "Correr", "button": "Run", "clips": ["Run"], "effect": "" },
+    { "id": "ataque", "name": "Atacar", "button": "Fire", "clips": ["Attack"], "effect": "no fim do preparo, quando a boca fecha" },
+    { "id": "bote", "name": "Bote", "button": "Pounce", "clips": ["Leap", "Land"], "effect": "no contato, ao fim do salto" },
+    { "id": "morrer", "name": "Destruir", "button": "Destroy", "clips": [], "code": "sem animação própria: o boneco some com um efeito feito pelo jogo", "effect": "" }
+  ],
+  "rifleman": [
+    { "id": "parado", "name": "Parado", "button": "Idle", "clips": ["Idle"], "effect": "" },
+    { "id": "andar", "name": "Andar", "button": "Walk", "clips": ["Walk"], "effect": "" },
+    { "id": "correr", "name": "Correr", "button": "Run", "clips": ["Run"], "effect": "" },
+    { "id": "ataque", "name": "Atacar", "button": "Fire", "clips": ["Fire"], "effect": "no disparo" },
+    { "id": "morrer", "name": "Destruir", "button": "Destroy", "clips": [], "code": "efeito feito pelo jogo", "effect": "" }
+  ],
+  "stingwing": [
+    { "id": "parado", "name": "Parado", "button": "Idle", "clips": ["Hover"], "effect": "" },
+    { "id": "andar", "name": "Andar", "button": "Walk", "clips": ["Fly"], "effect": "" },
+    { "id": "ataque", "name": "Atacar", "button": "Fire", "clips": ["Shoot"], "effect": "no disparo" },
+    { "id": "morrer", "name": "Destruir", "button": "Destroy", "clips": [], "code": "queda feita pelo código", "effect": "" }
+  ]
+}
