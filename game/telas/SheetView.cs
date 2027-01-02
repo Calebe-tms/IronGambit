@@ -94,12 +94,7 @@ public partial class SheetView : VBoxContainer
     /// <summary>Os prompts da ficha, com um botão para copiar.</summary>
     private static PanelContainer Code(string text, int size)
     {
-        var panel = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        var back = Ui.Box(Palette.Well);
-        back.SetContentMarginAll(12);
-        panel.AddThemeStyleboxOverride("panel", back);
-        var column = Ui.Column(6);
-        panel.AddChild(column);
+        var (panel, column) = Ui.Inset();
         Button copy = null!;
         copy = Ui.Small(Ui.Push("Copiar", () =>
         {

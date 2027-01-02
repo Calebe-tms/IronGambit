@@ -34,21 +34,15 @@ public partial class Showroom
     private Button _autoTurn = null!, _rulerButton = null!, _gameButton = null!, _pause = null!, _duel = null!;
     private VBoxContainer _content = null!;
     private ScrollContainer _contentScroll = null!;
-    private Control? _overlay;
     private string _panel = "resumo";
 
     private void BuildPanels()
     {
         AddChild(_layer);
-        var root = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
-        root.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        _layer.AddChild(root);
+        var root = Ui.Canvas(_layer);
 
         // Esquerda: quem é, versões, comparação e testes.
-        var (left, side) = Ui.Panel(Left);
-        left.SetAnchorsPreset(Control.LayoutPreset.LeftWide);
-        (left.OffsetLeft, left.OffsetTop, left.OffsetRight, left.OffsetBottom) = (24, LabApp.BarHeight + 20, 24 + Left, -24);
-        root.AddChild(left);
+        var side = Ui.SidePanel(root, Left);
         side.AddChild(Ui.Small(Ui.Push("‹  Todos os bonecos", () => BackPressed?.Invoke())));
         _name.ClipText = true;
         side.AddChild(_name);
@@ -67,10 +61,7 @@ public partial class Showroom
         side.AddChild(_duel = Ui.Small(Ui.Push("Duelo entre os dois", () => TestPressed?.Invoke(_edition, 5, _other, 5)), 42));
 
         // Direita: resumo, ficha, imagens e comparação.
-        var (right, sheet) = Ui.Panel(RightWidth);
-        right.SetAnchorsPreset(Control.LayoutPreset.RightWide);
-        (right.OffsetLeft, right.OffsetTop, right.OffsetRight, right.OffsetBottom) = (-24 - RightWidth, LabApp.BarHeight + 20, -24, -24);
-        root.AddChild(right);
+        var sheet = Ui.SidePanel(root, RightWidth, right: true);
         var tabs = Ui.Row(6);
         sheet.AddChild(tabs);
         var group = new ButtonGroup();
@@ -83,8 +74,8 @@ public partial class Showroom
         sheet.AddChild(_contentScroll);
 
         // Em cima do palco: de onde olhar.
-        var views = Ui.Row(6);
-        Dock(root, views, top: true, LabApp.BarHeight + 20);
+        const float middle = (Left - RightWidth) / 2f; // no espaço livre entre os dois painéis
+        var views = Ui.Dock(root, Ui.Row(6), top: true, middle);
         foreach (var (name, yaw, pitch) in ((string, float, float)[])[("Frente", 0, 6), ("Lado", 90, 6), ("Verso", 180, 6), ("Cima", 0, 88)])
             views.AddChild(Ui.Small(Ui.Push(name, () =>
             {
@@ -94,12 +85,11 @@ public partial class Showroom
                 _camera.LookFrom(yaw, pitch);
             })));
         views.AddChild(_gameButton = Ui.Small(Ui.Toggle("Distância do jogo", null, false, GameView)));
-        views.AddChild(_rulerButton = Ui.Small(Ui.Toggle("Régua", null, false, () => ShowRuler(_rulerButton.ButtonPressed))));
-        views.AddChild(_autoTurn = Ui.Small(Ui.Toggle("Giro", null, true, () => _camera.AutoTurn = _autoTurn.ButtonPressed)));
+        views.AddChild(_rulerButton = Ui.Small(Ui.Switch("Régua", false, ShowRuler)));
+        views.AddChild(_autoTurn = Ui.Small(Ui.Switch("Giro", true, on => _camera.AutoTurn = on)));
 
         // Embaixo do palco: o que ele faz.
-        var below = Ui.Column(8);
-        Dock(root, below, top: false, -24);
+        var below = Ui.Dock(root, Ui.Column(), top: false, middle);
         _caption.HorizontalAlignment = HorizontalAlignment.Center;
         below.AddChild(_caption);
         var (box, controls) = Ui.Panel(0);
@@ -111,12 +101,9 @@ public partial class Showroom
         controls.AddChild(Ui.Title("Animações do modelo"));
         controls.AddChild(_clipRow);
         controls.AddChild(_timeRow);
-        _timeRow.AddChild(_pause = Ui.Small(Ui.Toggle("Pausar", null, false, () => _paused = _pause.ButtonPressed), 34, 15));
-        var speeds = new ButtonGroup();
-        foreach (var (text, speed) in ((string, float)[])[("0,1x", 0.1f), ("0,25x", 0.25f), ("0,5x", 0.5f), ("1x", 1)])
-            _timeRow.AddChild(Ui.Small(Ui.Toggle(text, speeds, speed == 1, () => _speed = speed), 34, 15));
-        Button loop = null!;
-        _timeRow.AddChild(loop = Ui.Small(Ui.Toggle("Repetir", null, true, () => _loop = loop.ButtonPressed), 34, 15));
+        _timeRow.AddChild(_pause = Ui.Small(Ui.Switch("Pausar", false, on => _paused = on), 34, 15));
+        _timeRow.AddChild(Ui.Speeds([0.1f, 0.25f, 0.5f, 1], speed => _speed = speed, 34, 15, stretch: false));
+        _timeRow.AddChild(Ui.Small(Ui.Switch("Repetir", true, on => _loop = on), 34, 15));
         // Arrastar a linha do tempo pausa e leva a animação até o ponto.
         _timeline.ValueChanged += value =>
         {
@@ -129,18 +116,6 @@ public partial class Showroom
         _timeRow.AddChild(_timeline);
         _clock.CustomMinimumSize = new Vector2(96, 0);
         _timeRow.AddChild(_clock);
-    }
-
-    /// <summary>Centraliza no espaço livre entre os dois painéis.</summary>
-    private static void Dock(Control root, Control bar, bool top, float offset)
-    {
-        bar.SetAnchorsPreset(top ? Control.LayoutPreset.CenterTop : Control.LayoutPreset.CenterBottom);
-        bar.GrowHorizontal = Control.GrowDirection.Both;
-        bar.GrowVertical = top ? Control.GrowDirection.End : Control.GrowDirection.Begin;
-        bar.OffsetTop = bar.OffsetBottom = offset;
-        bar.OffsetLeft = bar.OffsetRight = (Left - RightWidth) / 2f;
-        bar.MouseFilter = Control.MouseFilterEnum.Ignore;
-        root.AddChild(bar);
     }
 
     private static string ClipName(string clip) => ClipNames.GetValueOrDefault(clip, clip);
@@ -246,9 +221,7 @@ public partial class Showroom
         {
             int done = steps.Count(s => s.Done);
             _content.AddChild(Ui.Title($"Andamento: {done} de {steps.Length}"));
-            var bar = new ProgressBar { MaxValue = steps.Length, Step = 0, Value = done, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 12) };
-            bar.AddThemeStyleboxOverride("fill", Ui.Box(Palette.Good));
-            _content.AddChild(bar);
+            _content.AddChild(Ui.Meter(done, steps.Length, Palette.Good));
             foreach (var (text, ready) in steps)
             {
                 var row = Ui.Row(10);
@@ -276,13 +249,7 @@ public partial class Showroom
             title.CustomMinimumSize = new Vector2(150, 0);
             row.AddChild(title);
             // A barra cheia é o maior valor entre todos os bonecos.
-            var bar = new ProgressBar
-            {
-                MaxValue = Math.Max(0.01f, _catalog.Editions.Max(e => stat(e.Def))), Step = 0, Value = stat(tuned), ShowPercentage = false, CustomMinimumSize = new Vector2(0, 10),
-                SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
-            };
-            bar.AddThemeStyleboxOverride("fill", Ui.Box(Palette.Accent));
-            row.AddChild(bar);
+            row.AddChild(Ui.Meter(stat(tuned), Math.Max(0.01f, _catalog.Editions.Max(e => stat(e.Def))), Palette.Accent, 10));
             var value = Ui.Text(Format.Number(stat(tuned)), 16);
             value.CustomMinimumSize = new Vector2(64, 0);
             value.HorizontalAlignment = HorizontalAlignment.Right;
@@ -320,14 +287,13 @@ public partial class Showroom
     {
         string id = _edition.Figure.Id;
         _content.AddChild(Ui.Title("Apelido"));
-        var nickname = new LineEdit { MaxLength = 18, CustomMinimumSize = new Vector2(0, 40), Text = _loadout.Names.GetValueOrDefault(id, ""), PlaceholderText = _edition.Figure.Name };
-        nickname.TextChanged += text =>
+        var nickname = Ui.Input(_edition.Figure.Name, text =>
         {
             _loadout.Names[id] = text;
             _loadout.Save();
             _name.Text = text.Trim().Length > 0 ? text.Trim() : _edition.Figure.Name;
-        };
-        nickname.TextSubmitted += _ => nickname.ReleaseFocus(); // Enter devolve o teclado ao Lab
+        }, _loadout.Names.GetValueOrDefault(id, ""));
+        nickname.MaxLength = 18;
         _content.AddChild(nickname);
         _content.AddChild(Ui.Title("Cor do esquadrão"));
         var grid = new GridContainer { Columns = 6 };
@@ -359,64 +325,23 @@ public partial class Showroom
         _content.AddChild(new SheetView(_edition));
     }
 
-    /// <summary>Um painel por cima de tudo; Esc ou o botão fecham.</summary>
-    private (HBoxContainer Body, VBoxContainer Side) OpenOverlay(string title)
-    {
-        CloseOverlay();
-        var back = new ColorRect { Color = Palette.Shade };
-        back.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        _layer.AddChild(_overlay = back);
-        var (panel, page) = Ui.Panel(0);
-        panel.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        (panel.OffsetLeft, panel.OffsetTop, panel.OffsetRight, panel.OffsetBottom) = (60, LabApp.BarHeight + 20, -60, -24);
-        back.AddChild(panel);
-        var head = Ui.Row();
-        page.AddChild(head);
-        var name = Ui.Text(title, 24);
-        name.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
-        head.AddChild(name);
-        head.AddChild(Ui.Small(Ui.Push("Fechar  [Esc]", CloseOverlay)));
-        var body = Ui.Row(28);
-        body.SizeFlagsVertical = Control.SizeFlags.ExpandFill;
-        page.AddChild(body);
-        var side = Ui.Column(6);
-        side.CustomMinimumSize = new Vector2(330, 0);
-        body.AddChild(side);
-        return (body, side);
-    }
-
-    private void CloseOverlay()
-    {
-        _overlay?.QueueFree();
-        _overlay = null;
-    }
-
     private void OpenSheet()
     {
         if (_edition.Sheet.Length == 0) return;
-        var (body, side) = OpenOverlay($"Ficha: {_edition.FullName}");
+        var window = new ModalWindow($"Ficha: {_edition.FullName}");
+        _layer.AddChild(window);
         var (scroll, content) = Ui.Scrolling();
-        body.AddChild(scroll);
+        window.Body.AddChild(scroll);
         var sheet = new SheetView(_edition, 18);
         content.AddChild(sheet);
-        foreach (var (name, start) in sheet.Sections)
-        {
-            var button = Ui.Small(Ui.Push(name, () => scroll.ScrollVertical = (int)start.Position.Y));
-            button.Alignment = HorizontalAlignment.Left;
-            side.AddChild(button);
-        }
+        foreach (var (name, start) in sheet.Sections) window.AddLink(name, () => scroll.ScrollVertical = (int)start.Position.Y);
     }
 
     public override void _UnhandledKeyInput(InputEvent e)
     {
         if (e is not InputEventKey { Pressed: true, Echo: false } key) return;
-        if (key.Keycode == Key.F11) RtsCamera.ToggleFullscreen();
-        else if (key.Keycode == Key.Space) _pause.ButtonPressed = _paused = !_paused;
-        else if (key.Keycode == Key.Escape)
-        {
-            if (_overlay != null) CloseOverlay();
-            else BackPressed?.Invoke();
-        }
+        if (key.Keycode == Key.Space) _pause.ButtonPressed = _paused = !_paused;
+        else if (key.Keycode == Key.Escape) BackPressed?.Invoke();
     }
 
     // ---------- imagens ----------
@@ -430,17 +355,17 @@ public partial class Showroom
             return;
         }
         _content.AddChild(Ui.Note("As referências usadas para modelar. Clique para ampliar; elas não mudam com a versão.", 15));
-        foreach (string path in images)
+        for (int i = 0; i < images.Length; i++)
         {
-            string name = ImageName(path);
+            var (index, path) = (i, images[i]);
             var texture = GD.Load<Texture2D>(path);
-            _content.AddChild(Ui.Text(name, 17));
+            _content.AddChild(Ui.Text(ImageName(path), 17));
             var button = new TextureButton
             {
                 TextureNormal = texture, IgnoreTextureSize = true, StretchMode = TextureButton.StretchModeEnum.KeepAspectCentered, FocusMode = Control.FocusModeEnum.None,
                 CustomMinimumSize = new Vector2(0, Mathf.Min(420, 500f * texture.GetHeight() / texture.GetWidth())), MouseDefaultCursorShape = Control.CursorShape.PointingHand,
             };
-            button.Pressed += () => OpenImage(path);
+            button.Pressed += () => _layer.AddChild(ModalWindow.Images(_edition.Figure.Name, [.. images.Select(p => (ImageName(p), p))], index));
             _content.AddChild(button);
         }
     }
@@ -449,17 +374,6 @@ public partial class Showroom
     {
         string name = path.GetFile().GetBaseName()[(_edition.Figure.Id.Length + 1)..].Replace('_', ' ').Replace("tres", "três");
         return name[..1].ToUpper() + name[1..];
-    }
-
-    private void OpenImage(string path)
-    {
-        var (body, side) = OpenOverlay($"{_edition.Figure.Name}: {ImageName(path)}");
-        foreach (string other in _edition.Figure.Images) side.AddChild(Ui.Small(Ui.Push(ImageName(other), () => OpenImage(other))));
-        body.AddChild(new TextureRect
-        {
-            Texture = GD.Load<Texture2D>(path), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ExpandFill,
-        });
     }
 
     // ---------- comparação ----------

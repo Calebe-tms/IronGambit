@@ -27,27 +27,21 @@ public partial class Gallery : CanvasLayer
     private readonly Dictionary<Filter, Dictionary<string, Button>> _buttons = [];
     private readonly Dictionary<Figure, Control> _cards = [];
     private readonly Label _count = Ui.Text("", 22), _empty = Ui.Text("Nenhum boneco com esses filtros.", 20);
-    private readonly LineEdit _search = new() { PlaceholderText = "Buscar pelo nome", CustomMinimumSize = new Vector2(0, 42), ClearButtonEnabled = true };
+    private readonly LineEdit _search;
 
     public event Action<Figure>? Picked;
 
     public Gallery(Catalog catalog)
     {
         _catalog = catalog;
-        var back = new ColorRect { Color = Palette.Page };
-        back.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        AddChild(back);
+        AddChild(Ui.Fill(new ColorRect { Color = Palette.Page }));
 
-        var page = Ui.Row(28);
-        page.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        (page.OffsetLeft, page.OffsetTop, page.OffsetRight, page.OffsetBottom) = (24, LabApp.BarHeight + 20, -24, -24);
+        var page = Ui.Fill(Ui.Row(28), Ui.Edge, Ui.Top, Ui.Edge, Ui.Edge);
         AddChild(page);
 
         var (panel, side) = Ui.Panel(310);
         page.AddChild(panel);
-        side.AddChild(_search);
-        _search.TextChanged += _ => Refresh();
-        _search.TextSubmitted += _ => _search.ReleaseFocus();
+        side.AddChild(_search = Ui.Search("Buscar pelo nome", _ => Refresh()));
         var (scroll, filters) = Ui.Scrolling(6);
         side.AddChild(scroll);
         foreach (var filter in Filters)
@@ -56,10 +50,7 @@ public partial class Gallery : CanvasLayer
             filters.AddChild(Ui.Title(filter.Name));
             var group = new ButtonGroup();
             _buttons[filter] = [];
-            var flow = new HFlowContainer();
-            flow.AddThemeConstantOverride("h_separation", 6);
-            flow.AddThemeConstantOverride("v_separation", 6);
-            Container holder = main ? Ui.Column(6) : flow;
+            Container holder = main ? Ui.Column(6) : Ui.Flow(6);
             filters.AddChild(holder);
             foreach (string value in _catalog.Figures.Select(filter.Value).Distinct().Order().Prepend(Any))
             {
@@ -82,9 +73,7 @@ public partial class Gallery : CanvasLayer
         right.AddChild(_empty);
         var (cardsScroll, cards) = Ui.Scrolling();
         right.AddChild(cardsScroll);
-        var grid = new HFlowContainer();
-        grid.AddThemeConstantOverride("h_separation", 18);
-        grid.AddThemeConstantOverride("v_separation", 18);
+        var grid = Ui.Flow(18);
         cards.AddChild(grid);
         foreach (var figure in _catalog.Figures) grid.AddChild(_cards[figure] = Card(figure));
         Refresh();
@@ -92,22 +81,10 @@ public partial class Gallery : CanvasLayer
 
     private Button Card(Figure figure)
     {
-        var card = Ui.Push("", () => Picked?.Invoke(figure));
-        card.CustomMinimumSize = new Vector2(290, 372);
-        var margin = new MarginContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
-        margin.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        foreach (string edge in (string[])["left", "right", "top", "bottom"]) margin.AddThemeConstantOverride($"margin_{edge}", 14);
-        card.AddChild(margin);
-        var column = Ui.Column(6);
-        column.MouseFilter = Control.MouseFilterEnum.Ignore;
-        margin.AddChild(column);
+        var (card, column) = Ui.Card(new Vector2(290, 372), () => Picked?.Invoke(figure));
         var render = new Portrait(figure.Id, figure.Current.Def.Radius);
         AddChild(render);
-        column.AddChild(new TextureRect
-        {
-            Texture = render.GetTexture(), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            SizeFlagsVertical = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore,
-        });
+        column.AddChild(Ui.Picture(render.GetTexture()));
         column.AddChild(Ui.Text(figure.Name, 24));
         var race = Ui.Text($"{figure.Race}  ·  {figure.Role}", 16);
         race.AddThemeColorOverride("font_color", Palette.Race(figure.Race));

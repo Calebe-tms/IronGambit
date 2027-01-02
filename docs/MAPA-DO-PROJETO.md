@@ -56,7 +56,12 @@ data (números) → sim (calcula a batalha) → game (desenha o que aconteceu) �
 | Tecnologias dos bonecos (nenhuma por enquanto) | `sim/TechDef.cs`, `data/techs.json` |
 | Caminho até o alvo, desviando de obstáculos | `sim/FlowField.cs` |
 | Mapas em 2D: o território pintado no chão, e a bancada de teste | `game/mapa/FlatMap.cs` e `flat.gdshader` |
-| Regras de controle da câmera, iguais em todas as telas | `game/interface/RtsCamera.cs` |
+| Regras de controle da câmera, iguais em todas as telas | `game/interface/RtsCamera.cs`; mover e zoom, também da Planta: `game/interface/MapControls.cs` |
+| Teclas do programa inteiro (F11) | `game/interface/AppKeys.cs` |
+| Peças de interface: textos e botões, lugares e painéis, campos e escolhas | `game/interface/Ui.cs`, `Ui.Layout.cs`, `Ui.Inputs.cs` |
+| Janela por cima da tela (ficha, imagens) | `game/interface/ModalWindow.cs` |
+| Base das telas com batalha: relógio, câmera, efeitos, barras de vida | `game/telas/BattleScreen.cs` |
+| Névoa em imagem, para o chão e os mapas | `game/mapa/FogTexture.cs` |
 
 ## Bonecos
 
@@ -84,7 +89,7 @@ Números em `data/units.json`. O código e os shaders ficam em `game/unidades`.
 | `unidades` | Bonecos, seus shaders e as cores do time |
 | `mapa` | Os mapas em 2D, o chão da bancada de teste, a luz e as construções das unidades |
 | `efeitos` | Tiros, explosões, poeira, destroços e acabamento da luz |
-| `interface` | Câmeras, painéis e retratos e a paleta de cores |
+| `interface` | Câmeras, teclas, peças de interface, janelas, retratos e a paleta de cores |
 | `dados` | A leitura dos arquivos pelo Godot |
 
 ## Cenário
@@ -100,6 +105,8 @@ Números em `data/units.json`. O código e os shaders ficam em `game/unidades`.
 |---|---|
 | Boneco | números em `data/units.json`; cadastro em `data/bonecos.json`; código e shader em `game/unidades`, ligados em `UnitModels.cs`; modelo em `assets/personagens/NOME`; gerador em `tools/blender`; ficha em `docs/jogo/unidades/ID.md` |
 | Mapa | posições em `data`; pintura 2D em `game/mapa/FlatMap.cs` |
+| Tela com batalha | `game/telas`, herdando de `BattleScreen` |
+| Peça de interface | `game/interface/Ui.Layout.cs` (lugar) ou `Ui.Inputs.cs` (campo, escolha, medidor) |
 | Técnica que funcionou | `docs/tecnicas/TECNICAS.md` |
 | Decisão de regra | `docs/jogo/funcionamento` |
 | Raça, unidade, item ou planeta | a pasta de mesmo nome em `docs/jogo` |

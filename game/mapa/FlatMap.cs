@@ -10,8 +10,6 @@ namespace IronGambit;
 /// </summary>
 public sealed partial class FlatMap : MeshInstance3D
 {
-    private ImageTexture? _fog;
-
     /// <param name="half">Meio lado, em metros, do quadrado que a pintura cobre.</param>
     private FlatMap(Image paint, float half)
     {
@@ -33,20 +31,11 @@ public sealed partial class FlatMap : MeshInstance3D
     }
 
     /// <summary>O chão do território, com a névoa por cima.</summary>
-    public static FlatMap Of(Territory land, Territory.Point hive) => new(Paint(land, hive), Territory.Half);
-
-    /// <summary>Escurece o que o herói não vê, na grade de <see cref="Explore.Fog"/>.</summary>
-    public void SetFog(System.Collections.Generic.IReadOnlyList<byte> fog)
+    public static FlatMap Of(Territory land, Territory.Point hive, FogTexture fog)
     {
-        var bytes = new byte[fog.Count * 4];
-        for (int i = 0; i < fog.Count; i++) bytes[i * 4 + 3] = fog[i] switch { Explore.Unseen => 255, Explore.Explored => 120, _ => 0 };
-        var image = Image.CreateFromData(Explore.FogSize, Explore.FogSize, false, Image.Format.Rgba8, bytes);
-        if (_fog != null)
-        {
-            _fog.Update(image);
-            return;
-        }
-        ((ShaderMaterial)MaterialOverride).SetShaderParameter("fog", _fog = ImageTexture.CreateFromImage(image));
+        var map = new FlatMap(Paint(land, hive), Territory.Half);
+        ((ShaderMaterial)map.MaterialOverride).SetShaderParameter("fog", fog.Texture);
+        return map;
     }
 
     /// <summary>O território visto de cima, um ponto por célula. Sem a colmeia, quando quem desenha a marca por conta própria.</summary>

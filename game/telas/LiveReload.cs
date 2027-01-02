@@ -59,14 +59,10 @@ public partial class LiveReload : Node
         var layer = new CanvasLayer { Layer = 20 };
         AddChild(layer);
         (_panel, var column) = Ui.Panel(560);
-        _panel.SetAnchorsPreset(Control.LayoutPreset.CenterTop);
-        _panel.GrowHorizontal = Control.GrowDirection.Both;
-        _panel.OffsetTop = 170;
         _panel.Visible = false;
-        _panel.MouseFilter = Control.MouseFilterEnum.Ignore;
         _notice.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         column.AddChild(_notice);
-        layer.AddChild(_panel);
+        Ui.Dock(layer, _panel, top: true, away: 86);
     }
 
     [DllImport("user32.dll")] private static extern nint GetForegroundWindow();

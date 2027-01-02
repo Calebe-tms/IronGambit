@@ -15,28 +15,18 @@ public partial class TerritoryMap : Control
 
     private readonly Territory _land;
     private readonly Explore _walk;
-    private readonly ImageTexture _ground, _shade;
-    private int _seen = -1;
+    private readonly Texture2D _ground, _fog;
 
     /// <summary>Com nomes nos pontos, para a tela cheia.</summary>
     public bool Names { get; init; }
     public Func<Vector2> CameraAt { get; init; } = () => Vector2.Zero;
     public event Action<Vec2>? Look, Order;
 
-    public TerritoryMap(Territory land, Explore walk)
+    /// <param name="ground">A pintura do território, a mesma em todos os tamanhos do mapa.</param>
+    public TerritoryMap(Territory land, Explore walk, Texture2D ground, FogTexture fog)
     {
-        (_land, _walk) = (land, walk);
-        _ground = ImageTexture.CreateFromImage(FlatMap.Paint(land));
-        _shade = ImageTexture.CreateFromImage(Image.CreateEmpty(Explore.FogSize, Explore.FogSize, false, Image.Format.Rgba8));
+        (_land, _walk, _ground, _fog) = (land, walk, ground, fog.Texture);
         ClipContents = true;
-    }
-
-    private void Shade()
-    {
-        _seen = _walk.FogRevision;
-        var bytes = new byte[_walk.Fog.Count * 4];
-        for (int i = 0; i < _walk.Fog.Count; i++) bytes[i * 4 + 3] = _walk.Fog[i] switch { Explore.Unseen => 255, Explore.Explored => 120, _ => 0 };
-        _shade.Update(Image.CreateFromData(Explore.FogSize, Explore.FogSize, false, Image.Format.Rgba8, bytes));
     }
 
     private float Scale_ => Mathf.Min(Size.X, Size.Y) / (2 * Reach);
@@ -44,9 +34,7 @@ public partial class TerritoryMap : Control
 
     public override void _Process(double delta)
     {
-        if (!IsVisibleInTree()) return;
-        if (_seen != _walk.FogRevision) Shade();
-        QueueRedraw();
+        if (IsVisibleInTree()) QueueRedraw();
     }
 
     public override void _Draw()
@@ -54,7 +42,7 @@ public partial class TerritoryMap : Control
         float grid = Territory.Half * 2 * Scale_;
         DrawRect(new Rect2(Vector2.Zero, Size), Palette.Mark.Back);
         DrawTextureRect(_ground, new Rect2(Size / 2 - Vector2.One * grid / 2, Vector2.One * grid), false);
-        DrawTextureRect(_shade, new Rect2(Size / 2 - Vector2.One * grid / 2, Vector2.One * grid), false);
+        DrawTextureRect(_fog, new Rect2(Size / 2 - Vector2.One * grid / 2, Vector2.One * grid), false);
 
         float dot = Names ? 9 : 4;
         var way = _walk.Hero.Pos;
@@ -88,13 +76,7 @@ public partial class TerritoryMap : Control
         DrawArc(Spot(new Vec2(camera.X, camera.Y)), dot * 2.2f, 0, Mathf.Tau, 24, Colors.White, 1.5f);
     }
 
-    private void Label(Vector2 at, string text)
-    {
-        var font = ThemeDB.FallbackFont;
-        var on = at - new Vector2(100, 16);
-        DrawStringOutline(font, on, text, HorizontalAlignment.Center, 200, 18, 6, Palette.Outline);
-        DrawString(font, on, text, HorizontalAlignment.Center, 200, 18, Colors.White);
-    }
+    private void Label(Vector2 at, string text) => Ui.MapLabel(this, at - new Vector2(0, 16), text);
 
     public override void _GuiInput(InputEvent e)
     {

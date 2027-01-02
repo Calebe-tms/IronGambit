@@ -9,7 +9,7 @@ namespace IronGambit;
 /// <summary>
 /// Verificação automática: salva imagens da tela, clica sozinho e fecha.
 /// godot [cena] -- --capture=PASTA [--every=segundos] [--stop=segundos] [--clicks=x,y;x,y,x2,y2;...]
-/// Um clique a cada 0,4 s; com quatro números, arrasta; com três (x,y,n), gira a roda n vezes (negativo afasta); com cinco, arrasta com o botão direito; com seis, com o botão do meio.
+/// Um clique a cada 0,4 s; com quatro números, arrasta; com três (x,y,n), gira a roda n vezes (negativo afasta); com cinco, arrasta com o botão direito; com seis, com o botão do meio. O nome de uma tecla (Escape, B, F11) a aperta.
 /// </summary>
 public partial class Automation : Node
 {
@@ -17,7 +17,7 @@ public partial class Automation : Node
     private readonly Func<string> _summary;
     private readonly string _dir = Argument("--capture=") ?? "";
     private readonly double _every = Number("--every=") ?? 3, _stopAfter = Number("--stop=") ?? double.MaxValue;
-    private readonly Queue<float[]> _clicks = [];
+    private readonly Queue<string> _clicks = [];
     private double _worstFrame, _clock, _endClock, _nextCapture, _gpu, _cpu, _measured;
     private int _frames;
     private bool _closing;
@@ -29,15 +29,13 @@ public partial class Automation : Node
     public Automation(Func<bool> finished, Func<string> summary)
     {
         (_finished, _summary) = (finished, summary);
-        foreach (string click in Argument("--clicks=")?.Split(';') ?? [])
-        {
-            float[] p = Numbers(click);
-            _clicks.Enqueue(p);
-        }
+        foreach (string click in Argument("--clicks=")?.Split(';') ?? []) _clicks.Enqueue(click);
     }
 
     public static string? Argument(string prefix) =>
         OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith(prefix))?[prefix.Length..];
+
+    public static bool Has(string option) => OS.GetCmdlineUserArgs().Contains(option);
 
     public static float[] Numbers(string list) => [.. list.Split(',').Select(s => float.Parse(s, CultureInfo.InvariantCulture))];
 
@@ -53,7 +51,7 @@ public partial class Automation : Node
     {
         if (_closing) return;
         float dt = (float)Mathf.Min(delta, 0.25);
-        if (_clicks.Count > 0 && _clock > 0.5 && (int)(_clock / 0.4) != (int)((_clock + dt) / 0.4)) Click(_clicks.Dequeue());
+        if (_clicks.Count > 0 && _clock > 0.5 && (int)(_clock / 0.4) != (int)((_clock + dt) / 0.4)) Act(_clicks.Dequeue());
         _clock += dt;
         if (_clock > 1 && _clock - dt > 1) _worstFrame = Mathf.Max(_worstFrame, dt);
         if (_clock > 3) // o começo carrega modelos e materiais
@@ -80,6 +78,16 @@ public partial class Automation : Node
         if (_frames > 0) GD.Print($"média: quadro {_measured / _frames * 1000:F1} ms, placa de vídeo {_gpu / _frames:F1} ms, desenho no processador {_cpu / _frames:F1} ms");
         GD.Print($"{Engine.GetFramesPerSecond():F0} quadros/s, pior quadro {_worstFrame * 1000:F1} ms\nFIM {_summary()}");
         GetTree().Quit();
+    }
+
+    private void Act(string step)
+    {
+        if (!Enum.TryParse<Key>(step, out var key) || char.IsDigit(step[0]))
+        {
+            Click(Numbers(step));
+            return;
+        }
+        foreach (bool pressed in (bool[])[true, false]) GetViewport().PushInput(new InputEventKey { Keycode = key, PhysicalKeycode = key, Pressed = pressed }, true);
     }
 
     private void Click(float[] p)

@@ -4,8 +4,8 @@ using Godot;
 
 namespace IronGambit;
 
-/// <summary>Peças de interface usadas nas telas do laboratório.</summary>
-public static class Ui
+/// <summary>As peças de interface de todas as telas: textos e botões aqui; lugares em Ui.Layout.cs; campos e escolhas em Ui.Inputs.cs.</summary>
+public static partial class Ui
 {
     public static VBoxContainer Column(int gap = 8) => Spaced(new VBoxContainer(), gap);
 
@@ -114,18 +114,6 @@ public static class Ui
     {
         box.AddThemeConstantOverride("separation", gap);
         return box;
-    }
-
-    /// <summary>Painel com margem interna; devolve a coluna onde o conteúdo entra.</summary>
-    public static (PanelContainer Panel, VBoxContainer Content) Panel(int width)
-    {
-        var panel = new PanelContainer { CustomMinimumSize = new Vector2(width, 0) };
-        var margin = new MarginContainer();
-        foreach (string side in (string[])["left", "right", "top", "bottom"]) margin.AddThemeConstantOverride($"margin_{side}", 14);
-        panel.AddChild(margin);
-        var content = Column();
-        margin.AddChild(content);
-        return (panel, content);
     }
 
     public static Label Text(string text, int size = 18)

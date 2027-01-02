@@ -29,17 +29,11 @@ public partial class AssetScreen : Node3D
         AddChild(_camera);
         var layer = new CanvasLayer();
         AddChild(layer);
-        var (panel, column) = Ui.Panel(360);
-        panel.SetAnchorsPreset(Control.LayoutPreset.LeftWide);
-        (panel.OffsetLeft, panel.OffsetTop, panel.OffsetRight, panel.OffsetBottom) = (24, LabApp.BarHeight + 20, 384, -24);
-        layer.AddChild(panel);
-        var search = new LineEdit { PlaceholderText = "Buscar", CustomMinimumSize = new Vector2(0, 42), ClearButtonEnabled = true };
-        search.TextChanged += text =>
+        var column = Ui.SidePanel(layer, 360);
+        column.AddChild(Ui.Search("Buscar", text =>
         {
             foreach (var (button, name) in _buttons) button.Visible = name.Contains(text.Trim(), StringComparison.CurrentCultureIgnoreCase);
-        };
-        search.TextSubmitted += _ => search.ReleaseFocus();
-        column.AddChild(search);
+        }));
         var (scroll, list) = Ui.Scrolling(5);
         column.AddChild(scroll);
         var group = new ButtonGroup();
@@ -59,14 +53,10 @@ public partial class AssetScreen : Node3D
             Add(name, () => Show(name, Piece(file)));
         }
 
-        var info = Ui.Column(4);
-        info.SetAnchorsPreset(Control.LayoutPreset.TopRight);
-        info.GrowHorizontal = Control.GrowDirection.Begin;
-        (info.OffsetLeft, info.OffsetRight, info.OffsetTop) = (-32, -32, LabApp.BarHeight + 20);
+        var info = Ui.TopRight(layer, 4);
         info.AddChild(_name);
         info.AddChild(_facts);
         info.AddChild(Ui.Text("Arraste para girar, roda aproxima", 15));
-        layer.AddChild(info);
     }
 
     public override void _Ready()
@@ -127,10 +117,5 @@ public partial class AssetScreen : Node3D
         long triangles = piece.FindChildren("*", "MeshInstance3D", true, false).Sum(m => ((MeshInstance3D)m).Mesh.GetFaces().Length / 3L);
         _name.Text = name;
         _facts.Text = $"{Format.Meters(box.Size.X)} x {Format.Meters(box.Size.Z)}, altura {Format.Meters(box.Size.Y)}\n{triangles.ToString("N0", new System.Globalization.CultureInfo("pt-BR"))} triângulos";
-    }
-
-    public override void _UnhandledKeyInput(InputEvent e)
-    {
-        if (e is InputEventKey { Pressed: true, Echo: false, Keycode: Key.F11 }) RtsCamera.ToggleFullscreen();
     }
 }

@@ -4,10 +4,11 @@ using Godot;
 namespace IronGambit;
 
 /// <summary>
-/// A câmera de todos os mapas, e o único lugar das regras de controle: a tela não trata tecla nem botão de câmera,
+/// A câmera de todos os mapas. As regras de controle ficam só aqui e em <see cref="MapControls"/> (mover e zoom, que a
+/// planta também usa): a tela não trata tecla nem botão de câmera,
 /// só informa o que ela tem (limites, herói, base, mapa grande). Borda, setas, WASD, botão do meio ou espaço + mouse
 /// movem; botão direito arrastando ou Q/E giram; um clique direito manda andar; a roda dá zoom; um toque no espaço
-/// segue o herói; B volta à base; N põe o norte para cima; M ou Tab abrem o mapa grande; F11 alterna a tela cheia.
+/// segue o herói; B volta à base; N põe o norte para cima; M ou Tab abrem o mapa grande.
 /// </summary>
 public partial class RtsCamera : Camera3D
 {
@@ -16,7 +17,7 @@ public partial class RtsCamera : Camera3D
     /// <summary>Onde está o herói, nas telas que têm um.</summary>
     public Func<Vector3>? Hero { get; set; }
     /// <summary>O que B faz: ir à base ou, sem base, voltar ao enquadramento do começo.</summary>
-    public Action? Home { get; set; }
+    public Action? Home { get => _controls.Home; set => _controls.Home = value; }
     /// <summary>Abre e fecha o mapa grande, nas telas que têm um.</summary>
     public Action? ToggleMap { get; set; }
     /// <summary>Clique direito num ponto do chão, sem arrastar.</summary>
@@ -25,13 +26,10 @@ public partial class RtsCamera : Camera3D
     public bool Following { get; private set; }
 
     private const float MinDistance = 8, MaxDistance = 230;
-    /// <summary>Faixa junto à borda que move o mapa, em pixels da tela de 1920×1080.</summary>
-    private const float EdgeWidth = 14;
     /// <summary>Menos que isso, em pixels, é um clique ou um toque, não um arrasto.</summary>
     private const float Click = 8;
 
-    /// <summary>Última posição do mouse; nula enquanto ele está fora da janela.</summary>
-    private Vector2? _mouse;
+    private readonly MapControls _controls = new();
     private Vector2? _rightDown, _spaceDown;
 
     private Vector3 _focus, _focusGoal;
@@ -41,6 +39,7 @@ public partial class RtsCamera : Camera3D
     {
         Fov = 40;
         Far = 1600;
+        AddChild(_controls);
         SetView(0, 48, 62, Vector3.Zero);
     }
 
@@ -89,28 +88,7 @@ public partial class RtsCamera : Camera3D
     public Vector3? GroundAt(Vector2 mouse) =>
         new Plane(Vector3.Up, 0).IntersectsRay(ProjectRayOrigin(mouse), ProjectRayNormal(mouse));
 
-    public static void ToggleFullscreen()
-    {
-        bool full = DisplayServer.WindowGetMode() == DisplayServer.WindowMode.Fullscreen;
-        DisplayServer.WindowSetMode(full ? DisplayServer.WindowMode.Maximized : DisplayServer.WindowMode.Fullscreen);
-    }
-
-    // A borda vale também por cima dos painéis, por isso o mouse é lido antes da interface.
-    public override void _Input(InputEvent e)
-    {
-        if (e is InputEventMouse mouse) _mouse = mouse.Position;
-    }
-
-    public override void _Notification(int what)
-    {
-        if (what == NotificationWMMouseExit) _mouse = null;
-    }
-
-    public override void _ExitTree()
-    {
-        Input.MouseMode = Input.MouseModeEnum.Visible;
-        _rightDown = _spaceDown = null;
-    }
+    public override void _ExitTree() => _rightDown = _spaceDown = null;
 
     public override void _UnhandledKeyInput(InputEvent e)
     {
@@ -125,10 +103,8 @@ public partial class RtsCamera : Camera3D
         if (!key.Pressed) return;
         switch (key.Keycode)
         {
-            case Key.B: Home?.Invoke(); break;
             case Key.N: FaceNorth(); break;
             case Key.M or Key.Tab: ToggleMap?.Invoke(); break;
-            case Key.F11: ToggleFullscreen(); break;
         }
     }
 
@@ -142,15 +118,14 @@ public partial class RtsCamera : Camera3D
                 else if (_rightDown is { } down && button.Position.DistanceTo(down) < Click && GroundAt(button.Position) is { } hit) Ordered?.Invoke(hit);
             }
             if (!button.Pressed) return;
-            float factor = button.ButtonIndex switch { MouseButton.WheelUp => 0.88f, MouseButton.WheelDown => 1 / 0.88f, _ => 1 };
-            _distanceGoal = Mathf.Clamp(_distanceGoal * factor, MinDistance, MaxDistance);
+            _distanceGoal = Mathf.Clamp(_distanceGoal * MapControls.Zoom(button), MinDistance, MaxDistance);
         }
         else if (e is InputEventMouseMotion motion && (motion.ButtonMask & MouseButtonMask.Right) != 0)
         {
             _yawGoal -= motion.Relative.X * 0.005f;
             _pitchGoal = Mathf.Clamp(_pitchGoal + motion.Relative.Y * 0.004f, Mathf.DegToRad(12), Mathf.DegToRad(85));
         }
-        else if (e is InputEventMouseMotion drag && ((drag.ButtonMask & MouseButtonMask.Middle) != 0 || Input.IsPhysicalKeyPressed(Key.Space))
+        else if (e is InputEventMouseMotion drag && _controls.Drags(drag)
             && GroundAt(drag.Position - drag.Relative) is { } from && GroundAt(drag.Position) is { } to)
         {
             // O chão acompanha o mouse, sem suavizar.
@@ -166,19 +141,11 @@ public partial class RtsCamera : Camera3D
     {
         float dt = (float)delta;
         _yawGoal += (Held(Key.E) - Held(Key.Q)) * 1.8f * dt;
-        // Em tela cheia o mouse fica preso na janela, para a borda não escapar para outro monitor.
-        var mode = !Automation.Running && DisplayServer.WindowGetMode() == DisplayServer.WindowMode.Fullscreen
-            ? Input.MouseModeEnum.Confined : Input.MouseModeEnum.Visible;
-        if (Input.MouseMode != mode) Input.MouseMode = mode;
-
-        var keys = new Vector3(
-            Math.Max(Held(Key.D), Held(Key.Right)) - Math.Max(Held(Key.A), Held(Key.Left)), 0,
-            Math.Max(Held(Key.S), Held(Key.Down)) - Math.Max(Held(Key.W), Held(Key.Up)));
-        Vector3 pan = (keys + Edge()).LimitLength(1);
-        if (pan != Vector3.Zero)
+        Vector2 way = _controls.Pan();
+        if (way != Vector2.Zero)
         {
             Following = false;
-            _focusGoal += pan.Rotated(Vector3.Up, _yaw) * _distance * 0.9f * dt;
+            _focusGoal += new Vector3(way.X, 0, way.Y).Rotated(Vector3.Up, _yaw) * _distance * MapControls.PanSpeed * dt;
         }
         if (Following && Hero != null) _focusGoal = Hero() with { Y = 0 };
         _focusGoal = Limit(_focusGoal);
@@ -191,20 +158,6 @@ public partial class RtsCamera : Camera3D
 
         var basis = new Basis(Vector3.Up, _yaw) * new Basis(Vector3.Right, -_pitch);
         Transform = new Transform3D(basis, _focus + basis.Z * _distance);
-    }
-
-    /// <summary>Para onde o mouse encostado na borda empurra o mapa, no referencial da tela.</summary>
-    private Vector3 Edge()
-    {
-        // Arrastando ou girando, a borda não interfere; sem foco, o mouse é de outro programa.
-        if (_mouse is not { } at || !(Automation.Running || GetWindow().HasFocus())
-            || Input.IsMouseButtonPressed(MouseButton.Right) || Input.IsMouseButtonPressed(MouseButton.Middle)
-            || Input.IsPhysicalKeyPressed(Key.Space))
-            return Vector3.Zero;
-        Vector2 screen = GetViewport().GetVisibleRect().Size;
-        float x = at.X <= EdgeWidth ? -1 : at.X >= screen.X - EdgeWidth ? 1 : 0;
-        float z = at.Y <= EdgeWidth ? -1 : at.Y >= screen.Y - EdgeWidth ? 1 : 0;
-        return new Vector3(x, 0, z);
     }
 
     private static float Held(Key key) => Input.IsPhysicalKeyPressed(key) ? 1 : 0;

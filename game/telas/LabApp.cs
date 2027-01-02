@@ -12,8 +12,6 @@ namespace IronGambit;
 /// </summary>
 public partial class LabApp : Node
 {
-    public const int BarHeight = 64;
-
     private sealed record Page(string Id, string Name, Func<Node> Create);
     private sealed record Module(string Name, Page[] Pages)
     {
@@ -38,6 +36,7 @@ public partial class LabApp : Node
     {
         GetWindow().Title = LiveReload.Active ? "IronGambit Lab (ao vivo)" : "IronGambit Lab";
         Ui.ApplyTheme();
+        AddChild(new AppKeys());
         LiveReload? live = null;
         if (LiveReload.Active)
         {
@@ -74,17 +73,7 @@ public partial class LabApp : Node
     {
         var layer = new CanvasLayer { Layer = 2 };
         AddChild(layer);
-        var bar = new PanelContainer();
-        var back = Ui.Box(Palette.Bar);
-        back.SetCornerRadiusAll(0);
-        (back.BorderColor, back.BorderWidthBottom) = (Palette.Border, 1);
-        (back.ContentMarginLeft, back.ContentMarginRight) = (24, 24);
-        bar.AddThemeStyleboxOverride("panel", back);
-        bar.SetAnchorsPreset(Control.LayoutPreset.TopWide);
-        bar.OffsetBottom = BarHeight;
-        layer.AddChild(bar);
-        var row = Ui.Row(8);
-        bar.AddChild(row);
+        var row = Ui.TopBar(layer);
         var brand = Ui.Text("IRONGAMBIT LAB", 20);
         brand.AddThemeColorOverride("font_color", Palette.Highlight);
         brand.CustomMinimumSize = new Vector2(230, 0);
@@ -146,10 +135,8 @@ public partial class LabApp : Node
         }
         _loading = true;
         var notice = new CanvasLayer { Layer = 3 };
-        var shade = new ColorRect { Color = Palette.Shade };
-        shade.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-        var text = Ui.Text("Montando o território…\nA primeira abertura leva alguns segundos.", 28);
-        text.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+        var shade = Ui.Fill(new ColorRect { Color = Palette.Shade });
+        var text = Ui.Fill(Ui.Text("Montando o território…\nA primeira abertura leva alguns segundos.", 28));
         (text.HorizontalAlignment, text.VerticalAlignment) = (HorizontalAlignment.Center, VerticalAlignment.Center);
         shade.AddChild(text);
         notice.AddChild(shade);

@@ -40,4 +40,19 @@ public class StandardsTests
             Forbid($@"""{id}""|\b{id}View\b".Replace($"{id}View", $"{char.ToUpper(id[0])}{id[1..]}View"), $"trata {id} à parte; use IUnitView ou os dados dele",
                 ["game/telas", "game/interface", "game/mapa", "game/efeitos", "game/dados", "sim"], "sim/GameData.cs");
     }
+
+    [Fact]
+    public void ScreensAreBuiltFromTheSharedPieces() => Forbid(
+        @"new (Button|OptionButton|LineEdit|ProgressBar|PanelContainer|MarginContainer|HFlowContainer|StyleBoxFlat)\b(?!\[)|SetAnchors|\bOffset(Left|Right|Top|Bottom)\b",
+        "peça de interface montada na tela; use ou acrescente em game/interface/Ui*.cs", ["game/telas"]);
+
+    [Fact]
+    public void MapAndAppKeysLiveInOnePlace() => Forbid(
+        @"Key\.(F11|W|A|S|D|Q|E|B|N|M|Tab|Left|Right|Up|Down)\b|MouseButton\.Wheel|WindowSetMode", "tecla de mapa ou do programa tratada na tela; use RtsCamera, MapControls ou AppKeys",
+        ["game"], "game/interface/RtsCamera.cs", "game/interface/MapControls.cs", "game/interface/AppKeys.cs", "game/interface/OrbitCamera.cs", "game/telas/Automation.cs");
+
+    [Fact]
+    public void OnlyTheBattleScreenRunsTheClock() => Forbid(
+        @"_accumulator|new BattleView\(|new RtsCamera\(", "relógio ou montagem de batalha fora do lugar; herde de BattleScreen",
+        ["game"], "game/telas/BattleScreen.cs");
 }
