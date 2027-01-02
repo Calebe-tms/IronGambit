@@ -28,7 +28,7 @@ public partial class LabApp : Node
     private Node? _current;
     private string _page = "";
     private Catalog _catalog = null!;
-    private TechDef[] _techs = [];
+    private IReadOnlyList<TechDef> _techs = [];
     private readonly Loadout _loadout = Loadout.Load();
     /// <summary>No Lab ao vivo, o que cada tela mostrava na janela anterior.</summary>
     private LabState _before = new();
@@ -45,7 +45,7 @@ public partial class LabApp : Node
             AddChild(live = new LiveReload(Capture));
         }
         _catalog = new Catalog();
-        _techs = TechDef.ParseAll(FileAccess.GetFileAsString("res://data/techs.json"));
+        _techs = GameFiles.Data.Techs;
         _modules =
         [
             // O palco não tem aba: abre ao escolher um boneco.
@@ -75,9 +75,9 @@ public partial class LabApp : Node
         var layer = new CanvasLayer { Layer = 2 };
         AddChild(layer);
         var bar = new PanelContainer();
-        var back = Ui.Box(new Color("0c1015"));
+        var back = Ui.Box(Palette.Bar);
         back.SetCornerRadiusAll(0);
-        (back.BorderColor, back.BorderWidthBottom) = (new Color("2f3946"), 1);
+        (back.BorderColor, back.BorderWidthBottom) = (Palette.Border, 1);
         (back.ContentMarginLeft, back.ContentMarginRight) = (24, 24);
         bar.AddThemeStyleboxOverride("panel", back);
         bar.SetAnchorsPreset(Control.LayoutPreset.TopWide);
@@ -86,7 +86,7 @@ public partial class LabApp : Node
         var row = Ui.Row(8);
         bar.AddChild(row);
         var brand = Ui.Text("IRONGAMBIT LAB", 20);
-        brand.AddThemeColorOverride("font_color", Ui.Highlight);
+        brand.AddThemeColorOverride("font_color", Palette.Highlight);
         brand.CustomMinimumSize = new Vector2(230, 0);
         row.AddChild(brand);
         var group = new ButtonGroup();
@@ -146,7 +146,7 @@ public partial class LabApp : Node
         }
         _loading = true;
         var notice = new CanvasLayer { Layer = 3 };
-        var shade = new ColorRect { Color = new Color(0.03f, 0.04f, 0.05f, 0.92f) };
+        var shade = new ColorRect { Color = Palette.Shade };
         shade.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         var text = Ui.Text("Montando o território…\nA primeira abertura leva alguns segundos.", 28);
         text.SetAnchorsPreset(Control.LayoutPreset.FullRect);

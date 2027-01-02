@@ -75,8 +75,7 @@ public partial class BattleView : Node3D
         {
             // Ser empurrado não é andar.
             Vector3 velocity = _battle.Finished ? Vector3.Zero : Ground(u.Pos - u.PrevPos - u.Shove) / Battle.Dt;
-            if (view is CorredorView runner)
-                (runner.Leaping, runner.Biting) = (u.Leaping > 0 && !_battle.Finished, u.Windup > 0 && !_battle.Finished);
+            (view.Leaping, view.WindingUp) = (u.Leaping > 0 && !_battle.Finished, u.Windup > 0 && !_battle.Finished);
             view.Animate(Ground(u.PrevPos).Lerp(Ground(u.Pos), alpha), velocity, Ground(u.Facing), dt);
             foreach (var foot in view.Footfalls) _effects.FootDust(foot, view.StepWeight);
         }
@@ -183,7 +182,7 @@ public partial class BattleView : Node3D
         shot.Node.Mesh = shot.Heavy ? _shellMesh : _tracerMesh;
         shot.Node.MaterialOverride = shot.Heavy ? look.Shell : look.Tracer;
         AddChild(shot.Node);
-        if (!p.Source.Def.Melee) _effects.MuzzleFlash(muzzle, Ground(p.Source.Facing), shot.Heavy ? new Color("ffa050") : look.Color.Lightened(0.3f), shot.Heavy);
+        if (!p.Source.Def.Melee) _effects.MuzzleFlash(muzzle, Ground(p.Source.Facing), look.Flash(shot.Heavy), shot.Heavy);
         return shot;
     }
 

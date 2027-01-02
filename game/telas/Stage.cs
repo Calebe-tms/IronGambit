@@ -6,7 +6,6 @@ namespace IronGambit;
 public partial class Stage : Node3D
 {
     private static readonly Color Background = new("20262f");
-    public static readonly Color Accent = new("3f8cff");
     private readonly ShaderMaterial _floor = new() { Shader = GD.Load<Shader>("res://game/telas/stage.gdshader") };
 
     public Stage()
@@ -32,7 +31,7 @@ public partial class Stage : Node3D
         AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-15, -60, 0), LightColor = new Color("9dbdff"), LightEnergy = 0.5f });
         AddChild(new DirectionalLight3D { RotationDegrees = new Vector3(-30, 190, 0), LightColor = new Color("cfe0ff"), LightEnergy = 1.1f });
         _floor.SetShaderParameter("background", Background);
-        _floor.SetShaderParameter("accent", Accent);
+        _floor.SetShaderParameter("accent", Palette.Accent);
         AddChild(new MeshInstance3D { Mesh = new PlaneMesh { Size = new Vector2(160, 160) }, MaterialOverride = _floor });
     }
 

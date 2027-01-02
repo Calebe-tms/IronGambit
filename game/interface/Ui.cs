@@ -7,8 +7,6 @@ namespace IronGambit;
 /// <summary>Peças de interface usadas nas telas do laboratório.</summary>
 public static class Ui
 {
-    public static readonly Color Highlight = new("ffd23c");
-
     public static VBoxContainer Column(int gap = 8) => Spaced(new VBoxContainer(), gap);
 
     public static HBoxContainer Row(int gap = 8) => Spaced(new HBoxContainer(), gap);
@@ -17,38 +15,36 @@ public static class Ui
     public static void ApplyTheme()
     {
         var theme = ThemeDB.GetDefaultTheme();
-        StyleBoxFlat Plate(string color, string border, int width = 1)
+        StyleBoxFlat Plate(Color color, Color border, int width = 1)
         {
-            var box = Box(new Color(color));
-            box.BorderColor = new Color(border);
+            var box = Box(color);
+            box.BorderColor = border;
             box.SetBorderWidthAll(width);
             box.SetCornerRadiusAll(6);
             (box.ContentMarginLeft, box.ContentMarginRight) = (12, 12);
             return box;
         }
-        var panel = Plate("151a21f2", "2f3946");
+        var panel = Plate(Palette.Panel, Palette.Border);
         panel.SetContentMarginAll(0);
         theme.SetStylebox("panel", "PanelContainer", panel);
         foreach (string kind in (string[])["Button", "OptionButton"])
         {
-            theme.SetStylebox("normal", kind, Plate("242c37", "38434f"));
-            theme.SetStylebox("hover", kind, Plate("303b49", "5a6a7c"));
-            theme.SetStylebox("pressed", kind, Plate("1b222b", "5a6a7c"));
-            theme.SetStylebox("disabled", kind, Plate("1a1f26", "262e38"));
+            theme.SetStylebox("normal", kind, Plate(Palette.Button, Palette.ButtonBorder));
+            theme.SetStylebox("hover", kind, Plate(Palette.ButtonHover, Palette.ButtonBorderHover));
+            theme.SetStylebox("pressed", kind, Plate(Palette.ButtonDown, Palette.ButtonBorderHover));
+            theme.SetStylebox("disabled", kind, Plate(Palette.ButtonOff, Palette.ButtonBorderOff));
             theme.SetStylebox("focus", kind, new StyleBoxEmpty());
         }
-        theme.SetStylebox("normal", "LineEdit", Plate("0f1318", "38434f"));
-        theme.SetStylebox("focus", "LineEdit", Plate("0f1318", "ffd23c"));
-        theme.SetStylebox("background", "ProgressBar", Box(new Color("0c1014")));
+        theme.SetStylebox("normal", "LineEdit", Plate(Palette.Field, Palette.ButtonBorder));
+        theme.SetStylebox("focus", "LineEdit", Plate(Palette.Field, Palette.Highlight));
+        theme.SetStylebox("background", "ProgressBar", Box(Palette.Well));
     }
-
-    public static readonly Color Faint = new("9aa7b6"), Good = new("7ddc7a"), Warn = new("e0a04a");
 
     /// <summary>Texto secundário, que quebra a linha no espaço que tiver.</summary>
     public static Label Note(string text, int size = 15)
     {
         var label = Text(text, size);
-        label.Modulate = Faint;
+        label.Modulate = Palette.Faint;
         label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         return label;
     }
@@ -56,7 +52,7 @@ public static class Ui
     public static Label Title(string text)
     {
         var label = Text(text.ToUpper(), 14);
-        label.Modulate = Faint;
+        label.Modulate = Palette.Faint;
         return label;
     }
 
@@ -146,8 +142,8 @@ public static class Ui
         (button.ToggleMode, button.ButtonGroup) = (true, group);
         button.SetPressedNoSignal(pressed);
         // Moldura clara: o escolhido precisa ser visto de relance.
-        var chosen = Box(new Color(0.1f, 0.1f, 0.1f, 0.9f));
-        chosen.BorderColor = Highlight;
+        var chosen = Box(Palette.ButtonChosen);
+        chosen.BorderColor = Palette.Highlight;
         chosen.SetBorderWidthAll(3);
         // A mesma margem do botão solto, para o texto não pular ao escolher.
         (chosen.ContentMarginLeft, chosen.ContentMarginRight) = (12, 12);
@@ -184,10 +180,10 @@ public static class Ui
     {
         var button = Push(text, action);
         button.CustomMinimumSize = new Vector2(0, 64);
-        foreach (var (state, color) in ((string, Color)[])[("normal", Highlight), ("hover", Highlight.Lightened(0.3f)), ("pressed", Highlight.Darkened(0.2f))])
+        foreach (var (state, color) in ((string, Color)[])[("normal", Palette.Highlight), ("hover", Palette.Highlight.Lightened(0.3f)), ("pressed", Palette.Highlight.Darkened(0.2f))])
             button.AddThemeStyleboxOverride(state, Box(color));
         foreach (string state in (string[])["font_color", "font_hover_color", "font_pressed_color"])
-            button.AddThemeColorOverride(state, new Color("1a1a1a"));
+            button.AddThemeColorOverride(state, Palette.OnHighlight);
         return button;
     }
 

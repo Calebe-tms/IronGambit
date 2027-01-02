@@ -1,19 +1,12 @@
 using IronGambit.Sim;
 using Xunit;
 
-namespace IronGambit.Sim.Tests;
+namespace IronGambit.Tests;
 
 public class TerritoryTests
 {
-    private static string Data(string name)
-    {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (!File.Exists(Path.Combine(dir!.FullName, "data", name))) dir = dir.Parent;
-        return File.ReadAllText(Path.Combine(dir.FullName, "data", name));
-    }
-
-    private static readonly Territory Land = new(Data("territorio.json"));
-    private static readonly UnitDef Walker = UnitDef.ParseAll(Data("units.json"))["corredor"];
+    private static readonly Territory Land = TestData.Game.Territory;
+    private static readonly UnitDef Walker = TestData.Game.Units[GameData.Lead];
 
     private static void Walk(Explore walk, Vec2 goal)
     {

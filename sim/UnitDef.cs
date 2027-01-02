@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace IronGambit.Sim;
 
 public sealed record UnitDef(
@@ -30,14 +28,10 @@ public sealed record UnitDef(
     public bool Melee => Range <= 1.5f;
     /// <summary>Passos entre um tiro e o seguinte.</summary>
     public int ShotTicks => CooldownTicks + WindupTicks;
+    public float DamagePerSecond => Damage * Battle.TicksPerSecond / Math.Max(1, ShotTicks);
     public float DamageTo(UnitDef target) =>
         Damage <= 0 ? 0 : MathF.Max(1, Damage - target.Armor);
 
-    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
-    {
-        RespectRequiredConstructorParameters = true,
-    };
-
     public static Dictionary<string, UnitDef> ParseAll(params string[] jsons) =>
-        jsons.SelectMany(json => JsonSerializer.Deserialize<UnitDef[]>(json, Options)!).ToDictionary(d => d.Id);
+        jsons.SelectMany(json => GameData.Parse<UnitDef[]>(json)).ToDictionary(d => d.Id);
 }

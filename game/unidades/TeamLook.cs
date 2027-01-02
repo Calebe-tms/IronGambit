@@ -10,6 +10,8 @@ public sealed class TeamLook(Color color)
     public StandardMaterial3D Tracer { get; } = Emissive(color, 4);
     /// <summary>Tiros pesados.</summary>
     public StandardMaterial3D Shell { get; } = Emissive(new Color("ff8a35"), 5);
+    /// <summary>O clarão na boca da arma.</summary>
+    public Color Flash(bool heavy) => heavy ? new Color("ffa050") : Color.Lightened(0.3f);
 
     /// <summary>Pintura dos prédios de cenário.</summary>
     public ShaderMaterial Structure { get; } = StructurePaint(color);

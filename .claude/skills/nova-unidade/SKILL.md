@@ -25,7 +25,7 @@ A ficha `docs/jogo/unidades/ID.md` nasce na etapa 1 e é completada a cada etapa
 
 ## Regras
 
-- Número e atributo que o código ainda não tem: anotar na ficha, em "Decididos, mas ainda não estão no jogo", e avisar o dono. Não fingir que funciona.
+- Número e atributo que o código ainda não tem: anotar na ficha, em "Decididos, mas ainda não estão no jogo", e avisar o dono. Quando o código passar a ter, ele entra em `sim/UnitAttribute.cs`. Não fingir que funciona.
 - Toda ação ou habilidade tem uma animação no modelo, ou o motivo em `code`. O tempo é o da regra em `sim`; a animação se ajusta a ele.
 - `inGame: true` só depois da etapa 6. Até lá o boneco é de teste.
 - Não criar versão guardada sem o dono pedir.

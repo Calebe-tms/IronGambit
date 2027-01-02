@@ -106,7 +106,7 @@ public partial class Showroom : Node3D
         _rival = null;
         var look = new TeamLook(_loadout.Paint);
         AddChild(_actor = new StageActor(_edition, look, _effects));
-        if (_other != null) AddChild(_rival = new StageActor(_other, new TeamLook(TestField.TeamColors[1]), _effects));
+        if (_other != null) AddChild(_rival = new StageActor(_other, new TeamLook(Palette.Teams[1]), _effects));
         Play(_act, _clip);
         Arrange(frame);
     }
@@ -181,15 +181,15 @@ public partial class Showroom : Node3D
             _ruler.AddChild(new MeshInstance3D
             {
                 Mesh = new CylinderMesh { TopRadius = 0.012f, BottomRadius = 0.012f, Height = 2 }, Position = Vector3.Up,
-                MaterialOverride = new StandardMaterial3D { AlbedoColor = Ui.Highlight, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded },
+                MaterialOverride = new StandardMaterial3D { AlbedoColor = Palette.Highlight, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded },
                 CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             });
             for (int i = 0; i <= 4; i++)
             {
                 _ruler.AddChild(new Label3D
                 {
-                    Text = $"{Catalog.Number(i * 0.5f)} m", FontSize = 40, PixelSize = 0.0032f, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
-                    Position = new Vector3(0, i * 0.5f, 0), Offset = new Vector2(200, 0), Modulate = Ui.Highlight, NoDepthTest = true,
+                    Text = $"{Format.Number(i * 0.5f)} m", FontSize = 40, PixelSize = 0.0032f, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled,
+                    Position = new Vector3(0, i * 0.5f, 0), Offset = new Vector2(200, 0), Modulate = Palette.Highlight, NoDepthTest = true,
                 });
             }
         }

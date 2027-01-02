@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using IronGambit.Sim;
 
 namespace IronGambit;
 
@@ -18,7 +19,7 @@ public partial class AssetScreen : Node3D
     private readonly Stage _stage = new();
     private readonly OrbitCamera _camera = new() { Shift = -0.14f };
     private readonly Label _name = Ui.Text("", 28), _facts = Ui.Text("", 17);
-    private readonly TeamLook _look = new(TestField.TeamColors[0]);
+    private readonly TeamLook _look = new(Palette.Teams[0]);
     private readonly List<(Button Button, string Name)> _buttons = [];
     private Node3D? _piece;
 
@@ -125,9 +126,7 @@ public partial class AssetScreen : Node3D
         _camera.Fit(Vector3.Up * box.Size.Y * 0.45f, size * 2.6f);
         long triangles = piece.FindChildren("*", "MeshInstance3D", true, false).Sum(m => ((MeshInstance3D)m).Mesh.GetFaces().Length / 3L);
         _name.Text = name;
-        _facts.Text = $"{Meters(box.Size.X)} x {Meters(box.Size.Z)}, altura {Meters(box.Size.Y)}\n{triangles.ToString("N0", new System.Globalization.CultureInfo("pt-BR"))} triângulos";
-
-        static string Meters(float value) => $"{Catalog.Number(Mathf.Snapped(value, 0.1f))} m";
+        _facts.Text = $"{Format.Meters(box.Size.X)} x {Format.Meters(box.Size.Z)}, altura {Format.Meters(box.Size.Y)}\n{triangles.ToString("N0", new System.Globalization.CultureInfo("pt-BR"))} triângulos";
     }
 
     public override void _UnhandledKeyInput(InputEvent e)

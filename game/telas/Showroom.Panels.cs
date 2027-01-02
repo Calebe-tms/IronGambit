@@ -152,7 +152,7 @@ public partial class Showroom
         string nickname = _loadout.Names.GetValueOrDefault(figure.Id, "").Trim();
         _name.Text = nickname.Length > 0 ? nickname : figure.Name;
         _race.Text = $"{(nickname.Length > 0 ? figure.Name + "  ·  " : "")}{figure.Race}  ·  {figure.Role}";
-        _race.AddThemeColorOverride("font_color", Gallery.RaceColor(figure.Race));
+        _race.AddThemeColorOverride("font_color", Palette.Race(figure.Race));
         Ui.Clear(_tags);
         _tags.AddChild(Gallery.StatusTag(figure));
 
@@ -166,8 +166,8 @@ public partial class Showroom
                 : changes.Length == 0 ? $"igual à versão {figure.Versions[0].Number}" : $"mudou: {string.Join(", ", changes)}";
             var button = Ui.Small(Ui.Toggle($"{edition.Label}\n{detail}", group, edition == _edition, () => Show(edition)), 60, 15);
             button.Alignment = HorizontalAlignment.Left;
-            if (edition.Number == 0 && changes.Length > 0) button.AddThemeColorOverride("font_color", Ui.Warn);
-            if (edition.Official) button.AddThemeColorOverride("font_color", Ui.Good);
+            if (edition.Number == 0 && changes.Length > 0) button.AddThemeColorOverride("font_color", Palette.Warn);
+            if (edition.Official) button.AddThemeColorOverride("font_color", Palette.Good);
             _versions.AddChild(button);
             if (edition.Note.Length > 0) _versions.AddChild(Ui.Note(edition.Note, 14));
         }
@@ -207,7 +207,7 @@ public partial class Showroom
         _timeline.Editable = raw != null;
         _timeline.Modulate = raw != null ? Colors.White : Colors.Transparent;
         _timeline.SetValueNoSignal(raw is { Length: > 0 } ? raw.Time / raw.Length : 0);
-        _clock.Text = raw != null ? $"{Catalog.Number(Mathf.Snapped(raw.Time, 0.01f))} / {Catalog.Number(Mathf.Snapped(raw.Length, 0.01f))} s" : "";
+        _clock.Text = raw != null ? $"{Format.Number(Mathf.Snapped(raw.Time, 0.01f))} / {Format.Number(Mathf.Snapped(raw.Length, 0.01f))} s" : "";
     }
 
     private void OpenPanel(string id)
@@ -247,12 +247,12 @@ public partial class Showroom
             int done = steps.Count(s => s.Done);
             _content.AddChild(Ui.Title($"Andamento: {done} de {steps.Length}"));
             var bar = new ProgressBar { MaxValue = steps.Length, Step = 0, Value = done, ShowPercentage = false, CustomMinimumSize = new Vector2(0, 12) };
-            bar.AddThemeStyleboxOverride("fill", Ui.Box(Ui.Good));
+            bar.AddThemeStyleboxOverride("fill", Ui.Box(Palette.Good));
             _content.AddChild(bar);
             foreach (var (text, ready) in steps)
             {
                 var row = Ui.Row(10);
-                var state = Ui.Tag(ready ? "Feito" : "Falta", ready ? Ui.Good : Ui.Warn, 13);
+                var state = Ui.Tag(ready ? "Feito" : "Falta", ready ? Palette.Good : Palette.Warn, 13);
                 state.CustomMinimumSize = new Vector2(58, 0);
                 state.HorizontalAlignment = HorizontalAlignment.Center;
                 state.SizeFlagsVertical = Control.SizeFlags.ShrinkBegin;
@@ -269,7 +269,7 @@ public partial class Showroom
         _content.AddChild(Ui.Title("Força"));
         var tuned = Tuned;
         foreach (var (label, stat) in ((string, Func<UnitDef, float>)[])
-            [("Vida", d => d.MaxHp), ("Dano por segundo", Catalog.DamagePerSecond), ("Alcance", d => d.Range), ("Velocidade", d => d.Speed), ("Giro", d => d.TurnSpeed)])
+            [("Vida", d => d.MaxHp), ("Dano por segundo", d => d.DamagePerSecond), ("Alcance", d => d.Range), ("Velocidade", d => d.Speed), ("Giro", d => d.TurnSpeed)])
         {
             var row = Ui.Row();
             var title = Ui.Text(label, 16);
@@ -281,9 +281,9 @@ public partial class Showroom
                 MaxValue = Math.Max(0.01f, _catalog.Editions.Max(e => stat(e.Def))), Step = 0, Value = stat(tuned), ShowPercentage = false, CustomMinimumSize = new Vector2(0, 10),
                 SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ShrinkCenter,
             };
-            bar.AddThemeStyleboxOverride("fill", Ui.Box(Stage.Accent));
+            bar.AddThemeStyleboxOverride("fill", Ui.Box(Palette.Accent));
             row.AddChild(bar);
-            var value = Ui.Text(Catalog.Number(stat(tuned)), 16);
+            var value = Ui.Text(Format.Number(stat(tuned)), 16);
             value.CustomMinimumSize = new Vector2(64, 0);
             value.HorizontalAlignment = HorizontalAlignment.Right;
             row.AddChild(value);
@@ -292,13 +292,11 @@ public partial class Showroom
 
         var size = _actor.Measure().Size;
         _content.AddChild(Ui.Title("Medidas do modelo"));
-        _content.AddChild(Ui.Text($"Altura {Meters(size.Y)}   ·   comprimento {Meters(size.Z)}   ·   largura {Meters(size.X)}", 16));
+        _content.AddChild(Ui.Text($"Altura {Format.Meters(size.Y)}   ·   comprimento {Format.Meters(size.Z)}   ·   largura {Format.Meters(size.X)}", 16));
         _content.AddChild(Ui.Title("Atributos"));
         _content.AddChild(SheetView.Attributes(_edition, 15));
         FillTechs();
         FillOwner();
-
-        static string Meters(float value) => $"{Catalog.Number(Mathf.Snapped(value, 0.1f))} m";
     }
 
     private UnitDef Tuned => _edition.Number == 0 ? _loadout.Apply(_edition.Def, _techs) : _edition.Def;
@@ -334,10 +332,10 @@ public partial class Showroom
         _content.AddChild(Ui.Title("Cor do esquadrão"));
         var grid = new GridContainer { Columns = 6 };
         var group = new ButtonGroup();
-        for (int i = 0; i < Loadout.Colors.Length; i++)
+        for (int i = 0; i < Palette.Squad.Length; i++)
         {
             int index = i;
-            var (name, color) = Loadout.Colors[i];
+            var (name, color) = Palette.Squad[i];
             grid.AddChild(Ui.Small(Ui.TeamToggle(name, color, group, i == _loadout.Color, () =>
             {
                 _loadout.Color = index;
@@ -365,7 +363,7 @@ public partial class Showroom
     private (HBoxContainer Body, VBoxContainer Side) OpenOverlay(string title)
     {
         CloseOverlay();
-        var back = new ColorRect { Color = new Color(0.03f, 0.04f, 0.05f, 0.9f) };
+        var back = new ColorRect { Color = Palette.Shade };
         back.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         _layer.AddChild(_overlay = back);
         var (panel, page) = Ui.Panel(0);
@@ -477,7 +475,7 @@ public partial class Showroom
             _content.AddChild(Ui.Note(changed.Length == 0 ? "Modelo e ficha são iguais nas duas." : $"Diferente entre as duas: {string.Join(" e ", changed)}.", 16));
         }
         Vector3 a = _actor.Measure().Size, b = _rival!.Measure().Size;
-        _content.AddChild(Ui.Note($"Altura: {Catalog.Number(Mathf.Snapped(a.Y, 0.1f))} m contra {Catalog.Number(Mathf.Snapped(b.Y, 0.1f))} m", 16));
+        _content.AddChild(Ui.Note($"Altura: {Format.Meters(a.Y)} contra {Format.Meters(b.Y)}", 16));
         _content.AddChild(Ui.Title("Números"));
         _content.AddChild(SheetView.Compare(_edition.Def, other.Def, mine, theirs, 15));
         _content.AddChild(Ui.Note("Em amarelo, o que está diferente.", 14));

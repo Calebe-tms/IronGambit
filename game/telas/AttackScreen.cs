@@ -16,7 +16,7 @@ public partial class AttackScreen : Node3D
 
     private readonly UnitDef _attacker;
     private readonly List<UnitDef> _targets;
-    private readonly TeamLook[] _teams = [new(TestField.TeamColors[0]), new(TestField.TeamColors[1])];
+    private readonly TeamLook[] _teams = [new(Palette.Teams[0]), new(Palette.Teams[1])];
     private readonly RtsCamera _camera = new();
     private readonly Label _status = Ui.Text("", 22);
     private Effects _effects = null!;
@@ -32,10 +32,10 @@ public partial class AttackScreen : Node3D
 
     public AttackScreen(Catalog catalog, Func<UnitDef, UnitDef> tune)
     {
-        _attacker = catalog.Editions.First(e => e.Def.Id == "corredor").Def;
+        _attacker = catalog.Editions.First(e => e.Def.Id == GameData.Lead).Def;
         // Os bonecos do Lab e as construções. Voador fica de fora: o bote não alcança.
         var lab = catalog.Figures.Select(f => f.Current.Def);
-        var buildings = UnitDef.ParseAll(FileAccess.GetFileAsString("res://data/construcoes.json")).Values;
+        var buildings = GameFiles.Data.Buildings.Values;
         _targets = [.. lab.Concat(buildings).Where(u => !u.Flying).Select(tune)];
     }
 

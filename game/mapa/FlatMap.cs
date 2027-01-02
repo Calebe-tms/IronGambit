@@ -10,8 +10,6 @@ namespace IronGambit;
 /// </summary>
 public sealed partial class FlatMap : MeshInstance3D
 {
-    private static readonly Color Outside = new("241c17"), Rock = new("4a3425"), Floor = new("8f6c46");
-
     private ImageTexture? _fog;
 
     /// <param name="half">Meio lado, em metros, do quadrado que a pintura cobre.</param>
@@ -60,12 +58,12 @@ public sealed partial class FlatMap : MeshInstance3D
         {
             var p = Territory.Center(cell);
             float depth = land.Depth(p);
-            var color = !land.Inside(p) ? Outside : depth > 0 ? Rock.Darkened(Mathf.Min(0.35f, depth * 0.03f)) : Floor;
+            var color = !land.Inside(p) ? Palette.Map.Outside : depth > 0 ? Palette.Map.Rock.Darkened(Mathf.Min(0.35f, depth * 0.03f)) : Palette.Map.Floor;
             if (depth == 0)
                 foreach (var patch in land.Patches)
                 {
                     float weight = 1 - Mathf.SmoothStep(patch.Radius * 0.3f, patch.Radius * 1.2f, (p - patch.At).Length);
-                    var tone = patch.Kind switch { "naves" => new Color("5f7482"), "mina" => new Color("b08a3a"), "ruinas" => new Color("a8553a"), _ => new Color("6e5540") };
+                    var tone = Palette.Map.Patch(patch.Kind);
                     color = color.Lerp(tone, weight * 0.55f);
                 }
             image.SetPixel(cell % size, cell / size, color);
@@ -77,14 +75,14 @@ public sealed partial class FlatMap : MeshInstance3D
                 Vec2 a = path.Points[i - 1], d = path.Points[i] - a;
                 int steps = Math.Max(1, (int)(d.Length / 2));
                 for (int s = 0; s <= steps; s++)
-                    Disc(image, a + d * (s / (float)steps), path.Width / 4, path.IsRoad ? new Color("c9ad80") : new Color("ab8c62"), half, scale);
+                    Disc(image, a + d * (s / (float)steps), path.Width / 4, path.IsRoad ? Palette.Map.Road : Palette.Map.Trail, half, scale);
             }
-        foreach (var wall in land.Walls) Disc(image, wall.At, 2, new Color("b9b2a4"), half, scale);
-        foreach (var b in land.Buildings) Square(b.At, b.Size, new Color("6f7c8a"));
-        foreach (var cargo in land.Cargo) Square(cargo, 5, new Color("b08a3a"));
-        foreach (var place in land.Places) Square(Territory.LandmarkAt(place), 16, new Color("3a8f9c"));
-        foreach (var spawner in land.Spawners) Disc(image, spawner.At, 14, new Color("a8321f"), half, scale);
-        if (hive != null) Disc(image, hive.At, 20, new Color("8a37b8"), half, scale);
+        foreach (var wall in land.Walls) Disc(image, wall.At, 2, Palette.Map.Wall, half, scale);
+        foreach (var b in land.Buildings) Square(b.At, b.Size, Palette.Map.Building);
+        foreach (var cargo in land.Cargo) Square(cargo, 5, Palette.Map.Cargo);
+        foreach (var place in land.Places) Square(Territory.LandmarkAt(place), 16, Palette.Map.Landmark);
+        foreach (var spawner in land.Spawners) Disc(image, spawner.At, 14, Palette.Map.Nest, half, scale);
+        if (hive != null) Disc(image, hive.At, 20, Palette.Map.Hive, half, scale);
         return image;
 
         void Square(Vec2 at, float side, Color color) => image.FillRect(new Rect2I(

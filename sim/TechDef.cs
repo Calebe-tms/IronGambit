@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace IronGambit.Sim;
 
 /// <summary>Tecnologia que se instala em um robô. Os fatores multiplicam os atributos; Splash soma metros de área.</summary>
@@ -10,12 +8,7 @@ public sealed record TechDef(
     /// <summary>Quantas cabem em um robô.</summary>
     public const int Slots = 2;
 
-    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
-    {
-        RespectRequiredConstructorParameters = true,
-    };
-
-    public static TechDef[] ParseAll(string json) => JsonSerializer.Deserialize<TechDef[]>(json, Options)!;
+    public static TechDef[] ParseAll(string json) => GameData.Parse<TechDef[]>(json);
 
     public UnitDef Apply(UnitDef def) => def with
     {

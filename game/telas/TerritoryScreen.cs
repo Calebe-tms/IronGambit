@@ -14,7 +14,7 @@ public partial class TerritoryScreen : Node3D
     private const float Pitch = 58, Near = 55;
 
     private readonly RtsCamera _camera = new();
-    private readonly TeamLook[] _teams = [new(TestField.TeamColors[0]), new(TestField.TeamColors[1])];
+    private readonly TeamLook[] _teams = [new(Palette.Teams[0]), new(Palette.Teams[1])];
     private Territory _land = null!;
     private FlatMap _ground = null!;
     private Explore _walk = null!;
@@ -28,8 +28,8 @@ public partial class TerritoryScreen : Node3D
     
     public override void _Ready()
     {
-        _land = new Territory(FileAccess.GetFileAsString("res://data/territorio.json"));
-        var walker = UnitDef.ParseAll(FileAccess.GetFileAsString("res://data/units.json"))["corredor"];
+        _land = GameFiles.Data.Territory;
+        var walker = GameFiles.Data.Units[GameData.Lead];
         // Cada visita sorteia onde fica o coração da colmeia.
         ulong seed = Automation.Argument("--colmeia=") is { } hive ? (ulong)Automation.Numbers(hive)[0]
             : Automation.Running ? 1 : (ulong)Time.GetTicksUsec();
@@ -45,8 +45,8 @@ public partial class TerritoryScreen : Node3D
         var effects = new Effects(_camera);
         AddChild(effects);
         AddChild(_view = new BattleView(_walk, _teams, effects));
-        AddChild(_heroRing = Ring(1.4f, Ui.Highlight));
-        AddChild(_goal = Ring(0.9f, new Color("7dff9a")));
+        AddChild(_heroRing = Ring(1.4f, Palette.Highlight));
+        AddChild(_goal = Ring(0.9f, Palette.Mark.Order));
         _goal.Visible = false;
         BuildInterface();
         _camera.SetView(0, Pitch, Near, At(_walk.Hero.Pos));
@@ -163,7 +163,7 @@ public partial class TerritoryScreen : Node3D
             var on3d = At(at, 1);
             if (_walk.SeenAt(at) == Explore.Unseen || _camera.IsPositionBehind(on3d) || _camera.Position.DistanceTo(on3d) > 320) continue;
             var on = _camera.UnprojectPosition(on3d) - new Vector2(100, 0);
-            _labels.DrawStringOutline(font, on, name, HorizontalAlignment.Center, 200, 20, 8, new Color(0, 0, 0, 0.85f));
+            _labels.DrawStringOutline(font, on, name, HorizontalAlignment.Center, 200, 20, 8, Palette.Outline);
             _labels.DrawString(font, on, name, HorizontalAlignment.Center, 200, 20, Colors.White);
         }
     }

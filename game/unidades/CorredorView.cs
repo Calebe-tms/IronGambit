@@ -25,12 +25,13 @@ public partial class CorredorView : Node3D, IUnitView
 
     public float CenterHeight => 0.65f;
     public float Extent => 1.4f;
+    public float WalkSpeed => WalkStride;
     public IEnumerable<Vector3> Footfalls => [];
 
     /// <summary>No ar, no meio do bote.</summary>
     public bool Leaping { set => _leaping = value && _full; }
     /// <summary>Preparando a mordida: a animação começa antes do dano, para a boca fechar junto com ele.</summary>
-    public bool Biting { set => _biting = value && _full; }
+    public bool WindingUp { set => _biting = value && _full; }
 
     public CorredorView(Vector3 position, Vector3 facing, string path = "res://assets/personagens/corredor/corredor.glb")
     {

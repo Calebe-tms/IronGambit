@@ -1,11 +1,10 @@
-using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using IronGambit.Sim;
 using Xunit;
 
-namespace IronGambit.Sim.Tests;
+namespace IronGambit.Tests;
 
 /// <summary>
 /// Confere se cada boneco do jogo está completo: classe, ficha, atributos, modelo e animações.
@@ -13,40 +12,24 @@ namespace IronGambit.Sim.Tests;
 /// </summary>
 public class UnitSheetTests
 {
-    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web);
-    private static readonly string Root = FindRoot();
+    private static GameData Game => TestData.Game;
+    private static string At(string path) => TestData.At(path);
+    private static string Text(string path) => TestData.Text(path);
 
-    private sealed record Figure(string Id, string? Class, bool InGame);
-    private sealed record Kind(string Name);
-    private sealed record Move(string Id, string Name, string[] Clips, string? Effect, string? Code);
-
-    private static string FindRoot()
-    {
-        var folder = new DirectoryInfo(AppContext.BaseDirectory);
-        while (folder != null && !File.Exists(Path.Combine(folder.FullName, "data", "bonecos.json"))) folder = folder.Parent;
-        return folder!.FullName;
-    }
-
-    private static string At(string path) => Path.Combine(Root, path);
-    private static string Text(string path) => File.ReadAllText(At(path)).Replace("\r\n", "\n");
-    private static T Json<T>(string path) => JsonSerializer.Deserialize<T>(Text(path), Options)!;
-
-    private static Figure[] InGame() => [.. Json<Figure[]>("data/bonecos.json").Where(f => f.InGame)];
+    private static FigureEntry[] InGame() => [.. Game.Figures.Where(f => f.InGame)];
     private static string SheetPath(string id) => $"docs/jogo/unidades/{id}.md";
     private static string ModelPath(string id) => $"assets/personagens/{id}/{id}.glb";
-    private static Dictionary<string, Move[]> Actions() => Json<Dictionary<string, Move[]>>("data/animacoes.json");
-    private static Dictionary<string, UnitDef> Units() => UnitDef.ParseAll(Text("data/units.json"));
 
     [Fact]
     public void EveryUnitInTheGameHasClassSheetAndModel()
     {
-        var classes = Json<Kind[]>("data/classes.json").Select(k => k.Name).ToHashSet();
-        var units = Units();
+        var classes = Game.Classes;
+        var units = Game.Units;
         var missing = new List<string>();
         foreach (var figure in InGame())
         {
             if (!units.ContainsKey(figure.Id)) missing.Add($"{figure.Id}: sem números em data/units.json");
-            if (figure.Class == null || !classes.Contains(figure.Class)) missing.Add($"{figure.Id}: sem classe válida");
+            if (figure.Class == null || !classes.ContainsKey(figure.Class)) missing.Add($"{figure.Id}: sem classe válida");
             if (!File.Exists(At(ModelPath(figure.Id)))) missing.Add($"{figure.Id}: sem modelo");
             if (!File.Exists(At(SheetPath(figure.Id)))) missing.Add($"{figure.Id}: sem ficha");
         }
@@ -77,8 +60,8 @@ public class UnitSheetTests
     [Fact]
     public void EveryActionHasAnAnimationThatExistsInTheModel()
     {
-        var actions = Actions();
-        var units = Units();
+        var actions = Game.Actions;
+        var units = Game.Units;
         var missing = new List<string>();
         foreach (var figure in InGame())
         {
@@ -107,8 +90,8 @@ public class UnitSheetTests
     public void GeneratedPartsOfTheSheetsMatchTheData()
     {
         bool write = Environment.GetEnvironmentVariable("IRONGAMBIT_FICHAS") == "1";
-        var units = Units();
-        var actions = Actions();
+        var units = Game.Units;
+        var actions = Game.Actions;
         var stale = new List<string>();
         foreach (var figure in InGame())
         {
@@ -129,27 +112,14 @@ public class UnitSheetTests
         return block.Replace(sheet, _ => $"<!-- gerado:{name} -->\n{content}<!-- /gerado:{name} -->", 1);
     }
 
-    private static string Number(float value) => value.ToString("0.##", CultureInfo.InvariantCulture).Replace('.', ',');
-    private static string Seconds(int ticks) => $"{Number(ticks * Battle.Dt)} s";
-
     private static string Numbers(UnitDef unit)
     {
-        (string Name, Func<UnitDef, string> Value)[] rows =
-        [
-            ("Vida", d => Number(d.MaxHp)), ("Blindagem", d => Number(d.Armor)), ("Dano normal", d => Number(d.Damage)),
-            ("Intervalo de ataque", d => Seconds(d.ShotTicks)), ("Preparo", d => Seconds(d.WindupTicks)),
-            ("Alcance", d => $"{Number(d.Range)} m"), ("Projétil", d => d.Melee ? "não usa" : $"{Number(d.ProjectileSpeed)} m/s"),
-            ("Área", d => $"{Number(d.SplashRadius)} m"), ("Velocidade", d => $"{Number(d.Speed)} m/s"),
-            ("Arranque", d => d.PounceRange > 0 ? $"bote de até {Number(d.PounceRange)} m{(d.PounceCooldownTicks == 0 ? ", uma vez" : "")}" : "não tem"),
-            ("Giro", d => d.TurnSpeed > 0 ? $"{Number(d.TurnSpeed)}°/s" : "na hora"), ("Tamanho (raio)", d => $"{Number(d.Radius)} m"),
-            ("Peso", d => Number(d.Weight)), ("Voo", d => d.Flying ? "sim" : "não"), ("Cura", d => $"{Number(d.Heal)}/s"),
-        ];
         var table = new StringBuilder("| Atributo | Valor |\n|---|---|\n");
-        foreach (var (name, value) in rows) table.Append($"| {name} | {value(unit)} |\n");
+        foreach (var row in UnitAttribute.All.Where(a => a.InSheet)) table.Append($"| {row.Name} | {row.Value(unit)} |\n");
         return table.ToString();
     }
 
-    private static string Animations(Move[] actions)
+    private static string Animations(ActionEntry[] actions)
     {
         var table = new StringBuilder("| Ação ou habilidade | Animação no modelo | Momento do efeito |\n|---|---|---|\n");
         foreach (var action in actions)

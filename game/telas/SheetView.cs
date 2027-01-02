@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using IronGambit.Sim;
 
 namespace IronGambit;
 
@@ -26,7 +27,7 @@ public partial class SheetView : VBoxContainer
                     if (block.Level <= 2)
                     {
                         if (Sections.Count > 0) AddChild(new HSeparator());
-                        title.AddThemeColorOverride("font_color", Ui.Highlight);
+                        title.AddThemeColorOverride("font_color", Palette.Highlight);
                         Sections.Add((title.Text, title));
                     }
                     AddChild(title);
@@ -39,14 +40,14 @@ public partial class SheetView : VBoxContainer
                 case Markdown.Kind.Code: AddChild(Code(block.Text, size)); break;
                 case Markdown.Kind.Table: AddChild(Table(block.Rows!, size)); break;
                 case Markdown.Kind.List: AddChild(Rich(Markdown.ListToBbCode(block.Text), size)); break;
-                case Markdown.Kind.Quote: AddChild(Rich($"[color=#9aa7b6][i]{Markdown.ToBbCode(block.Text)}[/i][/color]", size)); break;
+                case Markdown.Kind.Quote: AddChild(Rich($"[color={Palette.Code(Palette.Faint)}][i]{Markdown.ToBbCode(block.Text)}[/i][/color]", size)); break;
                 default: AddChild(Rich(Markdown.ToBbCode(block.Text), size)); break;
             }
     }
 
     /// <summary>A classe do boneco e quem a countera.</summary>
     public static RichTextLabel Matchup(UnitClass kind, int size) => Rich(
-        $"Classe: [b]{kind.Name}[/b]\nCounterada por: [color=#ffd23c][b]{string.Join(" e ", kind.LosesTo)}[/b][/color]\nVence: {string.Join(" e ", kind.Beats)}", size);
+        $"Classe: [b]{kind.Name}[/b]\nCounterada por: [color={Palette.Code(Palette.Highlight)}][b]{string.Join(" e ", kind.LosesTo)}[/b][/color]\nVence: {string.Join(" e ", kind.Beats)}", size);
 
     private static RichTextLabel Rich(string bbcode, int size)
     {
@@ -66,24 +67,26 @@ public partial class SheetView : VBoxContainer
     {
         format ??= Markdown.ToBbCode;
         int columns = rows.Max(r => r.Length);
-        string Cell(string text, string color) => $"[cell expand=1 shrink=false border=#2f3946 bg={color} padding=8,5,8,5]{text}[/cell]";
+        string Cell(string text, Color color) => $"[cell expand=1 shrink=false border={Palette.Code(Palette.Border)} bg={Palette.Code(color)} padding=8,5,8,5]{text}[/cell]";
         return Rich($"[table={columns}]" + string.Concat(rows.Select((row, i) => string.Concat(Enumerable.Range(0, columns).Select(c =>
-            c >= row.Length || row[c].Length == 0 ? Cell(i == 0 ? " " : "[color=#5d6876]–[/color]", i == 0 ? "#242c37" : "#151a21")
-            : i == 0 ? Cell($"[b]{format(row[c])}[/b]", "#242c37") : Cell(format(row[c]), i % 2 == 0 ? "#1a2028" : "#151a21"))))) + "[/table]", size);
+            c >= row.Length || row[c].Length == 0 ? Cell(i == 0 ? " " : $"[color={Palette.Code(Palette.Missing)}]–[/color]", i == 0 ? Palette.Button : Palette.Surface)
+            : i == 0 ? Cell($"[b]{format(row[c])}[/b]", Palette.Button) : Cell(format(row[c]), i % 2 == 0 ? Palette.SurfaceAlt : Palette.Surface))))) + "[/table]", size);
     }
 
     /// <summary>Os números do boneco.</summary>
     public static RichTextLabel Attributes(Edition e, int size) => Compare(e.Def, null, "Valor", "", size);
 
-    public static RichTextLabel Compare(Sim.UnitDef a, Sim.UnitDef? b, string nameA, string nameB, int size)
+    public static RichTextLabel Compare(UnitDef a, UnitDef? b, string nameA, string nameB, int size)
     {
         var rows = new List<string[]> { new[] { "Atributo", nameA }.Concat(b == null ? [] : [nameB]).ToArray() };
-        foreach (var (name, value) in Catalog.Attributes)
+        foreach (var attribute in UnitAttribute.All)
         {
-            string left = value(a), right = b == null ? "" : value(b);
+            string name = attribute.Name, left = Show(a), right = b == null ? "" : Show(b);
             if (left.Length + right.Length == 0) continue;
-            string Mark(string text) => b != null && left != right ? $"[color=#ffd23c]{(text.Length > 0 ? text : "não tem")}[/color]" : text;
+            string Mark(string text) => b != null && left != right ? $"[color={Palette.Code(Palette.Highlight)}]{(text.Length > 0 ? text : "não tem")}[/color]" : text;
             rows.Add(b == null ? [name, left] : [name, Mark(left), Mark(right)]);
+
+            string Show(UnitDef d) => attribute.Has(d) ? attribute.Value(d) : "";
         }
         return Table([.. rows], size, text => text);
     }
@@ -92,7 +95,7 @@ public partial class SheetView : VBoxContainer
     private static PanelContainer Code(string text, int size)
     {
         var panel = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        var back = Ui.Box(new Color("0c1014"));
+        var back = Ui.Box(Palette.Well);
         back.SetContentMarginAll(12);
         panel.AddThemeStyleboxOverride("panel", back);
         var column = Ui.Column(6);
@@ -109,7 +112,7 @@ public partial class SheetView : VBoxContainer
         var label = Ui.Text(text, size - 2);
         label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         label.AddThemeFontOverride("font", Mono);
-        label.Modulate = new Color("c9d4e0");
+        label.Modulate = Palette.CodeText;
         column.AddChild(label);
         return panel;
     }

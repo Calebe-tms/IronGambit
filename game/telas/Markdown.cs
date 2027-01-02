@@ -84,10 +84,10 @@ public static partial class Markdown
         {
             result.Append(Escape(text[at..m.Index]));
             at = m.Index + m.Length;
-            if (m.Groups[1].Success) result.Append($"[color=#9fd0ff]{Escape(m.Groups[1].Value)}[/color]");
+            if (m.Groups[1].Success) result.Append($"[color={Palette.Code(Palette.Link)}]{Escape(m.Groups[1].Value)}[/color]");
             else if (m.Groups[2].Success) result.Append($"[b]{ToBbCode(m.Groups[2].Value)}[/b]");
             else if (m.Groups[3].Success) result.Append($"[i]{ToBbCode(m.Groups[3].Value)}[/i]");
-            else result.Append($"[color=#9fd0ff]{Escape(m.Groups[4].Value)}[/color]");
+            else result.Append($"[color={Palette.Code(Palette.Link)}]{Escape(m.Groups[4].Value)}[/color]");
         }
         return result.Append(Escape(text[at..])).ToString();
     }
@@ -99,9 +99,9 @@ public static partial class Markdown
         {
             string mark = Item().Match(item).Value.Trim(), body = Item().Replace(item, "", 1);
             string indent = new('\u2003', (item.Length - item.TrimStart().Length) / 2);
-            if (body.StartsWith("[ ] ")) lines.Add($"{indent}[color=#e0a04a]Falta[/color]\u2003{ToBbCode(body[4..])}");
-            else if (body.StartsWith("[x] ") || body.StartsWith("[X] ")) lines.Add($"{indent}[color=#7ddc7a]Feito[/color]\u2003{ToBbCode(body[4..])}");
-            else lines.Add($"{indent}[color=#8a97a8]{(mark is "-" or "*" ? "•" : mark)}[/color] {ToBbCode(body)}");
+            if (body.StartsWith("[ ] ")) lines.Add($"{indent}[color={Palette.Code(Palette.Warn)}]Falta[/color]\u2003{ToBbCode(body[4..])}");
+            else if (body.StartsWith("[x] ") || body.StartsWith("[X] ")) lines.Add($"{indent}[color={Palette.Code(Palette.Good)}]Feito[/color]\u2003{ToBbCode(body[4..])}");
+            else lines.Add($"{indent}[color={Palette.Code(Palette.Bullet)}]{(mark is "-" or "*" ? "•" : mark)}[/color] {ToBbCode(body)}");
         }
         return string.Join('\n', lines);
     }

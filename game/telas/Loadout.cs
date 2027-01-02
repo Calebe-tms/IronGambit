@@ -11,17 +11,11 @@ public sealed class Loadout
 {
     private const string Path = "user://lab.json";
 
-    public static readonly (string Name, Color Color)[] Colors =
-    [
-        ("Azul", new("2f74e6")), ("Ciano", new("14b8c4")), ("Verde", new("3f9e4a")),
-        ("Violeta", new("8457d6")), ("Ouro", new("c9971f")), ("Branco", new("c9d1dc")),
-    ];
-
     public int Color { get; set; }
     public Dictionary<string, string> Names { get; set; } = [];
     public Dictionary<string, List<string>> Techs { get; set; } = [];
 
-    public Color Paint => Colors[Mathf.Clamp(Color, 0, Colors.Length - 1)].Color;
+    public Color Paint => Palette.Squad[Mathf.Clamp(Color, 0, Palette.Squad.Length - 1)].Color;
 
     public bool Has(TechDef tech) => Techs.TryGetValue(tech.Unit, out var list) && list.Contains(tech.Id);
 

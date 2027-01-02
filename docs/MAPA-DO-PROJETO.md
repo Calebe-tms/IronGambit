@@ -43,6 +43,10 @@ data (números) → sim (calcula a batalha) → game (desenha o que aconteceu) �
 | O que barra a passagem no território e os caminhos do herói | `sim/Territory.cs`, `sim/PathFinder.cs` |
 | Exploração, sem inimigos: o Corredor, névoa, colmeia sorteada; tela e minimapa | `sim/Explore.cs`, `game/telas/TerritoryScreen.cs`, `game/interface/TerritoryMap.cs` |
 | Ficha de uma unidade e a conta do dano | `sim/UnitDef.cs` |
+| Lista única dos atributos, com nome e formato (Lab, comparação e fichas) | `sim/UnitAttribute.cs` |
+| Leitura de tudo o que está em `data` | `sim/GameData.cs`; o jogo usa por `game/dados/GameFiles.cs` |
+| Cores da interface, dos times, das raças e do mapa | `game/interface/Palette.cs` |
+| Regras padrão conferidas por teste | `tests/StandardsTests.cs` |
 | Cadastro dos bonecos (raça, papel, classe, se está no jogo) | `data/bonecos.json` |
 | Classes, o que cada uma vence e quem a countera (só o Lab mostra) | `data/classes.json`, explicadas em `docs/jogo/unidades/classes.md` |
 | Ações e habilidades de cada boneco e as animações que usam | `data/animacoes.json` |
@@ -80,7 +84,8 @@ Números em `data/units.json`. O código e os shaders ficam em `game/unidades`.
 | `unidades` | Bonecos, seus shaders e as cores do time |
 | `mapa` | Os mapas em 2D, o chão da bancada de teste, a luz e as construções das unidades |
 | `efeitos` | Tiros, explosões, poeira, destroços e acabamento da luz |
-| `interface` | Câmeras, painéis e retratos |
+| `interface` | Câmeras, painéis e retratos e a paleta de cores |
+| `dados` | A leitura dos arquivos pelo Godot |
 
 ## Cenário
 

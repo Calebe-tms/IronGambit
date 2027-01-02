@@ -12,12 +12,11 @@ namespace IronGambit;
 /// </summary>
 public partial class TestField : Node3D
 {
-    public static readonly Color[] TeamColors = [new("2f74e6"), new("cc3a20")];
     private const int Most = 40;
 
     private readonly IReadOnlyList<UnitDef> _units;
     private readonly Func<UnitDef, UnitDef> _tune;
-    private readonly TeamLook[] _teams = [new(TeamColors[0]), new(TeamColors[1])];
+    private readonly TeamLook[] _teams = [new(Palette.Teams[0]), new(Palette.Teams[1])];
     private readonly RtsCamera _camera = new();
     private Effects _effects = null!;
     private Duel _duel = null!;
@@ -149,7 +148,7 @@ public partial class TestField : Node3D
         {
             int side = i;
             var title = Ui.Text(side == 0 ? "Lado azul" : "Lado vermelho");
-            title.AddThemeColorOverride("font_color", TeamColors[side].Lightened(0.35f));
+            title.AddThemeColorOverride("font_color", Palette.Teams[side].Lightened(0.35f));
             column.AddChild(title);
             column.AddChild(_unitLists[side] = Ui.Options(_units.Select(u => u.Name), 0, index =>
             {

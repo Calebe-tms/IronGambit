@@ -6,9 +6,7 @@ namespace IronGambit.Tests;
 /// <summary>Corrida e bote do Corredor.</summary>
 public class PounceTests
 {
-    private static readonly Dictionary<string, UnitDef> Troops =
-        UnitDef.ParseAll(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "units.json")));
-    private static UnitDef Runner => Troops["corredor"];
+    private static UnitDef Runner => TestData.Game.Units["corredor"];
     private static UnitDef Dummy => TestUnits.All["atirador"] with { Speed = 0.001f, Damage = 0, MaxHp = 100000, Armor = 0, TurnSpeed = 0 };
 
     [Fact]

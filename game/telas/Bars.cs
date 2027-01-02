@@ -18,8 +18,8 @@ public static class Bars
             if (camera.IsPositionBehind(at)) continue;
             float width = big ? 120 : 40;
             var corner = camera.UnprojectPosition(at) - new Vector2(width / 2, 0);
-            canvas.DrawRect(new Rect2(corner - Vector2.One, new Vector2(width + 2, 8)), new Color(0, 0, 0, 0.7f));
-            canvas.DrawRect(new Rect2(corner, new Vector2(width * Math.Clamp(u.Hp / u.Def.MaxHp, 0, 1), 6)), TestField.TeamColors[u.Team].Lightened(0.25f));
+            canvas.DrawRect(new Rect2(corner - Vector2.One, new Vector2(width + 2, 8)), Palette.LifeBack);
+            canvas.DrawRect(new Rect2(corner, new Vector2(width * Math.Clamp(u.Hp / u.Def.MaxHp, 0, 1), 6)), Palette.Teams[u.Team].Lightened(0.25f));
         }
     }
 }

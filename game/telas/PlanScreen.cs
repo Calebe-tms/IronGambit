@@ -12,7 +12,7 @@ public partial class PlanScreen : CanvasLayer
 
     public override void _Ready()
     {
-        var back = new ColorRect { Color = new Color("14100d"), MouseFilter = Control.MouseFilterEnum.Ignore };
+        var back = new ColorRect { Color = Palette.Plan, MouseFilter = Control.MouseFilterEnum.Ignore };
         back.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(back);
         // Níveis reduzidos, para os textos não serrilharem com a planta inteira na tela.

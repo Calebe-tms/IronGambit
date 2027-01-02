@@ -15,6 +15,12 @@ public interface IUnitView
     float StepWeight => 1;
     /// <summary>Meio tamanho de quem é mais comprido que alto, para o hangar enquadrar; 0 usa a altura e o raio.</summary>
     float Extent => 0;
+    /// <summary>Velocidade do andar no palco, em m/s; 0 usa a da ficha.</summary>
+    float WalkSpeed => 0;
+    /// <summary>No ar, no meio do bote. Quem não salta ignora.</summary>
+    bool Leaping { set { } }
+    /// <summary>Preparando o golpe: a animação pode começar antes do dano. Quem não mostra o preparo ignora.</summary>
+    bool WindingUp { set { } }
 
     void Animate(Vector3 position, Vector3 velocity, Vector3 facing, float dt);
     /// <summary>Dispara e devolve a posição da boca da arma no mundo.</summary>

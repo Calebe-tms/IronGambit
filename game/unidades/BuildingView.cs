@@ -6,7 +6,7 @@ namespace IronGambit;
 /// <summary>Construção: mira com a torre e desaba ao ser destruída.</summary>
 public partial class BuildingView : Node3D, IHeavyView
 {
-    private static readonly TeamLook Look = new(new Color("2f74e6"));
+    private static readonly TeamLook Look = new(Palette.Teams[0]);
     private readonly StructureModels.Model _model;
     private readonly Node3D _rise = new(), _turret = new();
     private readonly List<MeshInstance3D> _parts = [];

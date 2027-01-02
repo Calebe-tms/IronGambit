@@ -87,7 +87,7 @@ public partial class StageActor : Node3D
         {
             float speed = _act switch
             {
-                Act.Walk => _view is CorredorView ? CorredorView.WalkStride : _def.Speed,
+                Act.Walk => _view.WalkSpeed > 0 ? _view.WalkSpeed : _def.Speed,
                 Act.Run => _def.Speed,
                 Act.Pounce => Bounding(),
                 _ => 0,
@@ -95,10 +95,8 @@ public partial class StageActor : Node3D
             Walked += speed * dt;
             Vector3 position = Facing * Walked;
             _carrier.Position = -position;
-            if (_view is CorredorView runner && _act == Act.Pounce)
-                runner.Leaping = Beat is >= Charge and < Contact;
-            bool windup = _act == Act.Fire && _time >= _nextShot - _def.WindupTicks * Battle.Dt;
-            if (_view is CorredorView biter) biter.Biting = windup; // como na batalha: a mordida toca desde o começo
+            _view.Leaping = _act == Act.Pounce && Beat >= Charge && Beat < Contact;
+            _view.WindingUp = _act == Act.Fire && _time >= _nextShot - _def.WindupTicks * Battle.Dt; // como na batalha: a mordida toca desde o começo
             _view.Animate(Spot + position, Facing * speed, Facing, dt);
             foreach (var foot in _view.Footfalls) _effects.FootDust(foot - position, _view.StepWeight * 0.4f);
         }
@@ -107,7 +105,9 @@ public partial class StageActor : Node3D
     }
 
     // O bote no palco, em segundos: corre, salta sem parar, aterrissa e recomeça.
-    private const float Charge = 0.9f, Contact = Charge + 13 / 30f, Cycle = Contact + 1.2f;
+    private const float Charge = 0.9f;
+    private float Contact => Charge + _def.PounceTicks * Battle.Dt;
+    private float Cycle => Contact + 1.2f;
     private float Beat => _time % Cycle;
     private float Bounding() => Beat < Contact ? _def.Speed : 0;
 
@@ -124,7 +124,7 @@ public partial class StageActor : Node3D
         };
         AddChild(node);
         _shots.Add((node, _def.ProjectileSpeed));
-        _effects.MuzzleFlash(muzzle, Facing, heavy ? new Color("ffa050") : Look.Color.Lightened(0.3f), heavy);
+        _effects.MuzzleFlash(muzzle, Facing, Look.Flash(heavy), heavy);
     }
 
     private void MoveShots(float dt)

@@ -34,7 +34,7 @@ public partial class Gallery : CanvasLayer
     public Gallery(Catalog catalog)
     {
         _catalog = catalog;
-        var back = new ColorRect { Color = new Color("10141a") };
+        var back = new ColorRect { Color = Palette.Page };
         back.SetAnchorsPreset(Control.LayoutPreset.FullRect);
         AddChild(back);
 
@@ -90,8 +90,6 @@ public partial class Gallery : CanvasLayer
         Refresh();
     }
 
-    public static Color RaceColor(string race) => race switch { "Nhar'ek" => new("9be564"), "Vorrak" => new("e2785c"), _ => new("9dbdff") };
-
     private Button Card(Figure figure)
     {
         var card = Ui.Push("", () => Picked?.Invoke(figure));
@@ -112,19 +110,19 @@ public partial class Gallery : CanvasLayer
         });
         column.AddChild(Ui.Text(figure.Name, 24));
         var race = Ui.Text($"{figure.Race}  ·  {figure.Role}", 16);
-        race.AddThemeColorOverride("font_color", RaceColor(figure.Race));
+        race.AddThemeColorOverride("font_color", Palette.Race(figure.Race));
         column.AddChild(race);
         column.AddChild(Ui.Note(figure.Summary));
         var tags = Ui.Row(6);
         tags.MouseFilter = Control.MouseFilterEnum.Ignore;
         tags.AddChild(StatusTag(figure));
         int count = figure.Versions.Length;
-        tags.AddChild(Ui.Tag(count switch { 0 => "Sem versão", 1 => "1 versão", _ => $"{count} versões" }, Ui.Faint));
+        tags.AddChild(Ui.Tag(count switch { 0 => "Sem versão", 1 => "1 versão", _ => $"{count} versões" }, Palette.Faint));
         column.AddChild(tags);
         return card;
     }
 
-    public static Label StatusTag(Figure figure) => figure.InGame ? Ui.Tag("No jogo", Ui.Good) : Ui.Tag("Só teste", Ui.Warn);
+    public static Label StatusTag(Figure figure) => figure.InGame ? Ui.Tag("No jogo", Palette.Good) : Ui.Tag("Só teste", Palette.Warn);
 
     private void Reset()
     {
