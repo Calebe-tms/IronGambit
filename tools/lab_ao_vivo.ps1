@@ -53,7 +53,7 @@ function Get-Snapshot {
     $fotos = @{}
     $arquivos = @(Get-Item "$raiz\project.godot", "$raiz\IronGambit.csproj")
     $arquivos += Get-ChildItem "$raiz\game", "$raiz\lab", "$raiz\data", "$raiz\assets" -Recurse -File
-    $arquivos += Get-ChildItem "$raiz\sim" -File
+    $arquivos += Get-ChildItem "$raiz\sim", "$raiz\player" -File
     $arquivos += Get-ChildItem "$raiz\docs\conteudo\unidades" -Recurse -File
     foreach ($a in $arquivos) {
         if ($a.Extension -in '.cs', '.csproj', '.json', '.md', '.txt', '.tscn', '.godot', '.glb', '.gltf', '.res', '.png', '.jpg', '.hdr', '.wav', '.ogg') {

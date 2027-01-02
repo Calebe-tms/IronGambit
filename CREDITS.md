@@ -30,3 +30,8 @@ https://creativecommons.org/licenses/by/4.0/
 
 Obtidos pelo acervo Objaverse (Allen Institute for AI). Alterações: escala, orientação, cores dos times
 e, no drone, animação das patas.
+
+## Banco de dados do jogador
+
+- SQLite, domínio público: https://sqlite.org/copyright.html
+- Microsoft.Data.Sqlite, licença MIT, e SQLitePCLRaw, licença Apache 2.0.

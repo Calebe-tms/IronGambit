@@ -19,6 +19,7 @@ Ele sempre sai em `build/IronGambit/IronGambit.exe`, que abre o Lab. Não crie o
 - **Regras padrão, cada assunto em um lugar só** (`tests/StandardsTests.cs` acusa quem sair):
   - cores da interface, dos times, das raças e do mapa: `game/interface/Palette.cs`; a tela usa o nome da cor;
   - conteúdo de `data`: `GameFiles.Data`; nenhuma tela abre arquivo de `data`;
+  - dado de quem joga (escolhas, e o que vier de progresso): banco SQLite em `player`, usado só por `PlayerData.Profile`; nenhuma tela grava arquivo. Estrutura nova do banco é um passo novo no fim de `PlayerDatabase.Steps`; nunca mude um passo já publicado;
   - nome e formato de atributo: `sim/UnitAttribute.cs`, que alimenta o Lab e as fichas;
   - a batalha e as telas não tratam um boneco pelo nome: o que ele tem de próprio entra por `IUnitView` ou pelos dados.
   - painel, botão, campo, barra, janela e posição na tela: `game/interface/Ui*.cs` e `ModalWindow.cs`; faltou uma peça, ela nasce ali, não na tela;

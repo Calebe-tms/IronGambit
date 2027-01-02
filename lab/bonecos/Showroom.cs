@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using IronGambit.Player;
 using IronGambit.Sim;
 
 namespace IronGambit;
@@ -16,7 +17,7 @@ public partial class Showroom : Node3D
 
     private readonly Catalog _catalog;
     private readonly IReadOnlyList<TechDef> _techs;
-    private readonly Loadout _loadout;
+    private readonly PlayerProfile _player;
     private readonly Stage _stage = new();
     private readonly OrbitCamera _camera = new() { Shift = 0.115f };
     private readonly Effects _effects;
@@ -35,9 +36,9 @@ public partial class Showroom : Node3D
     public event Action<Edition, int, Edition?, int>? TestPressed;
     public event Action? BackPressed;
 
-    public Showroom(Catalog catalog, IReadOnlyList<TechDef> techs, Loadout loadout)
+    public Showroom(Catalog catalog, IReadOnlyList<TechDef> techs, PlayerProfile player)
     {
-        (_catalog, _techs, _loadout) = (catalog, techs, loadout);
+        (_catalog, _techs, _player) = (catalog, techs, player);
         _edition = catalog.Figures[0].Current;
         AddChild(_stage);
         AddChild(_camera);
@@ -104,7 +105,7 @@ public partial class Showroom : Node3D
         _actor?.QueueFree();
         _rival?.QueueFree();
         _rival = null;
-        var look = new TeamLook(_loadout.Paint);
+        var look = new TeamLook(Palette.SquadColor(_player.SquadColor));
         AddChild(_actor = new StageActor(_edition, look, _effects));
         if (_other != null) AddChild(_rival = new StageActor(_other, new TeamLook(Palette.Teams[1]), _effects));
         Play(_act, _clip);

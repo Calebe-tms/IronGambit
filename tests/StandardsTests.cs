@@ -66,4 +66,9 @@ public class StandardsTests
         Assert.Contains("LabApp", types);
         Forbid($@"\b({string.Join("|", types)})\b|res://lab", "o jogo usa algo do Lab; mova a peça para game", ["game"]);
     }
+
+    [Fact]
+    public void PlayerChoicesAreSavedOnlyInTheDatabase() => Forbid(
+        @"user://|Sqlite|new PlayerProfile|PlayerProfile\.Open", "dado do jogador guardado fora do banco; use PlayerData.Profile",
+        ["game", "lab", "sim"], "game/dados/PlayerData.cs");
 }

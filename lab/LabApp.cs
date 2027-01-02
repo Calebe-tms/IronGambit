@@ -27,7 +27,6 @@ public partial class LabApp : Node
     private string _page = "";
     private Catalog _catalog = null!;
     private IReadOnlyList<TechDef> _techs = [];
-    private readonly Loadout _loadout = Loadout.Load();
     /// <summary>No Lab ao vivo, o que cada tela mostrava na janela anterior.</summary>
     private LabState _before = new();
     private readonly HashSet<string> _restored = [];
@@ -55,8 +54,8 @@ public partial class LabApp : Node
             ]),
             new("Testes",
             [
-                new("campo", "Campo de teste", () => new TestField(_catalog, def => _loadout.Apply(def, _techs))),
-                new("ataque", "Ataque", () => new AttackScreen(_catalog, def => _loadout.Apply(def, _techs))),
+                new("campo", "Campo de teste", () => new TestField(_catalog, def => PlayerData.Profile.Apply(def, _techs))),
+                new("ataque", "Ataque", () => new AttackScreen(_catalog, def => PlayerData.Profile.Apply(def, _techs))),
                 new("assets", "Assets", () => new AssetScreen()),
             ]),
         ];
@@ -99,7 +98,7 @@ public partial class LabApp : Node
 
     private Node NewShowroom()
     {
-        var showroom = new Showroom(_catalog, _techs, _loadout);
+        var showroom = new Showroom(_catalog, _techs, PlayerData.Profile);
         showroom.BackPressed += () => Open("galeria");
         showroom.TestPressed += (edition, count, rival, rivals) =>
         {

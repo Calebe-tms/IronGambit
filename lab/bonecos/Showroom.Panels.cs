@@ -124,7 +124,7 @@ public partial class Showroom
     private void FillPanels()
     {
         var figure = _edition.Figure;
-        string nickname = _loadout.Names.GetValueOrDefault(figure.Id, "").Trim();
+        string nickname = _player.Nickname(figure.Id);
         _name.Text = nickname.Length > 0 ? nickname : figure.Name;
         _race.Text = $"{(nickname.Length > 0 ? figure.Name + "  ·  " : "")}{figure.Race}  ·  {figure.Role}";
         _race.AddThemeColorOverride("font_color", Palette.Race(figure.Race));
@@ -266,18 +266,17 @@ public partial class Showroom
         FillOwner();
     }
 
-    private UnitDef Tuned => _edition.Number == 0 ? _loadout.Apply(_edition.Def, _techs) : _edition.Def;
+    private UnitDef Tuned => _edition.Number == 0 ? _player.Apply(_edition.Def, _techs) : _edition.Def;
 
     private void FillTechs()
     {
         var own = _edition.Number == 0 ? _techs.Where(t => t.Unit == _edition.Figure.Id).ToArray() : [];
         if (own.Length == 0) return;
-        _content.AddChild(Ui.Title($"Tecnologias: {own.Count(_loadout.Has)} de {TechDef.Slots}"));
+        _content.AddChild(Ui.Title($"Tecnologias: {own.Count(_player.Has)} de {TechDef.Slots}"));
         foreach (var tech in own)
-            _content.AddChild(Ui.Small(Ui.Toggle($"{tech.Name}\n{tech.Hint}", null, _loadout.Has(tech), () =>
+            _content.AddChild(Ui.Small(Ui.Toggle($"{tech.Name}\n{tech.Hint}", null, _player.Has(tech), () =>
             {
-                _loadout.Toggle(tech);
-                _loadout.Save();
+                _player.Toggle(tech);
                 OpenPanel("resumo");
             }), 52, 15));
     }
@@ -289,10 +288,9 @@ public partial class Showroom
         _content.AddChild(Ui.Title("Apelido"));
         var nickname = Ui.Input(_edition.Figure.Name, text =>
         {
-            _loadout.Names[id] = text;
-            _loadout.Save();
-            _name.Text = text.Trim().Length > 0 ? text.Trim() : _edition.Figure.Name;
-        }, _loadout.Names.GetValueOrDefault(id, ""));
+            _player.Rename(id, text);
+            _name.Text = _player.Nickname(id) is { Length: > 0 } nickname ? nickname : _edition.Figure.Name;
+        }, _player.Nickname(id));
         nickname.MaxLength = 18;
         _content.AddChild(nickname);
         _content.AddChild(Ui.Title("Cor do esquadrão"));
@@ -302,11 +300,10 @@ public partial class Showroom
         {
             int index = i;
             var (name, color) = Palette.Squad[i];
-            grid.AddChild(Ui.Small(Ui.TeamToggle(name, color, group, i == _loadout.Color, () =>
+            grid.AddChild(Ui.Small(Ui.TeamToggle(name, color, group, i == _player.SquadColor, () =>
             {
-                _loadout.Color = index;
-                _loadout.Save();
-                _actor.Look = new TeamLook(_loadout.Paint);
+                _player.SquadColor = index;
+                _actor.Look = new TeamLook(Palette.SquadColor(index));
             }), 36, 15));
         }
         _content.AddChild(grid);

@@ -12,6 +12,7 @@ Onde fica cada coisa no IronGambit.
 | `docs/conteudo` | O que existe no mundo: `racas`, `unidades`, `itens`, `mapas` e [lore](conteudo/LORE.md) |
 | `docs/tecnicas` | Como fazemos: [estilo](tecnicas/ESTILO.md), [técnicas de mapa e modelo](tecnicas/TECNICAS.md), [guia da prancha](tecnicas/guia-da-prancha.md), [referência do Mechabellum](tecnicas/referencia-mechabellum.md) |
 | `sim` | Regras e cálculos, sem nada de visual |
+| `player` | O banco de dados de quem joga (SQLite) e o que fica guardado nele, sem nada de visual |
 | `data` | Os números: vida, dano, mapas |
 | `game` | O que o jogo mostra: batalha, mapas, bonecos, efeitos e peças de interface |
 | `lab` | O IronGambit Lab, a ferramenta de ver e testar. Usa `game`; `game` nunca usa `lab` |
@@ -30,6 +31,8 @@ data (números) → sim (calcula a batalha) → game (desenha o que aconteceu) �
                                                                               ↑
                                                                      tools/blender (gera)
 ```
+
+`player` guarda as escolhas do jogador em `%APPDATA%\Godot\app_userdata\IronGambit\jogador.db`; `game` e `lab` leem e mudam por `PlayerData.Profile`.
 
 `lab` fica por cima de `game`: mostra os mesmos bonecos e batalhas em telas de teste. `game` nunca decide o resultado de uma luta; só mostra o que `sim` calculou.
 
@@ -50,7 +53,8 @@ data (números) → sim (calcula a batalha) → game (desenha o que aconteceu) �
 | Leitura de tudo o que está em `data` | `sim/GameData.cs`; o jogo usa por `game/dados/GameFiles.cs` |
 | Cores da interface, dos times, das raças e do mapa | `game/interface/Palette.cs` |
 | Regras padrão conferidas por teste | código: `tests/StandardsTests.cs`; documentos: `tests/DocsTests.cs` |
-| O que é de quem joga: apelidos, cor do esquadrão e tecnologias escolhidas | `game/dados/Loadout.cs` |
+| O que é de quem joga: apelidos, cor do esquadrão e tecnologias escolhidas | `player/PlayerProfile.cs`; o jogo usa por `game/dados/PlayerData.cs` |
+| Estrutura do banco do jogador e como ela muda sem perder dados | `player/PlayerDatabase.cs`, testado em `tests/PlayerTests.cs` |
 | Cadastro dos bonecos (raça, papel, classe, se está no jogo) | `data/bonecos.json` |
 | Classes, o que cada uma vence e quem a countera (só o Lab mostra) | `data/classes.json`, explicadas em `docs/mecanicas/classes.md` |
 | Ações e habilidades de cada boneco e as animações que usam | `data/animacoes.json` |

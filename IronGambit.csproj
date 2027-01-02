@@ -6,7 +6,8 @@
     <RootNamespace>IronGambit</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Remove="sim/**;tests/**;arquivo/**;assets/**" />
+    <Compile Remove="sim/**;player/**;tests/**;arquivo/**;assets/**" />
     <ProjectReference Include="sim/IronGambit.Sim.csproj" />
+    <ProjectReference Include="player/IronGambit.Player.csproj" />
   </ItemGroup>
 </Project>

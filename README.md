@@ -83,6 +83,7 @@ Onde fica cada boneco, cálculo e tela: [MAPA-DO-PROJETO.md](docs/MAPA-DO-PROJET
 | `docs/conteudo` | Raças, unidades, itens, mapas e lore |
 | `docs/tecnicas` | Estilo visual, técnicas de mapa e de modelo, guia da prancha |
 | `sim` | Regras do combate em C# puro, determinísticas, sem depender do Godot |
+| `player` | Banco de dados do jogador (SQLite), sem depender do Godot |
 | `game` | O que o jogo mostra: batalha, mapas, câmera, efeitos e interface |
 | `lab` | O IronGambit Lab: bonecos, planta e telas de teste. Usa `game`; `game` nunca usa o Lab |
 | `data` | Os números: unidades, construções, mapas e tecnologias |

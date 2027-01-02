@@ -34,6 +34,8 @@ public static class Palette
         ("Azul", new("2f74e6")), ("Ciano", new("14b8c4")), ("Verde", new("3f9e4a")),
         ("Violeta", new("8457d6")), ("Ouro", new("c9971f")), ("Branco", new("c9d1dc")),
     ];
+    /// <summary>A cor escolhida pelo jogador; uma posição que não existe mais vira a mais próxima.</summary>
+    public static Color SquadColor(int index) => Squad[Mathf.Clamp(index, 0, Squad.Length - 1)].Color;
 
     public static Color Race(string race) => race switch { "Nhar'ek" => new("9be564"), "Vorrak" => new("e2785c"), _ => new("9dbdff") };
 
