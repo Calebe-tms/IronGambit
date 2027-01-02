@@ -51,7 +51,7 @@ public partial class Automation : Node
     {
         if (_closing) return;
         float dt = (float)Mathf.Min(delta, 0.25);
-        if (_clicks.Count > 0 && _clock > 0.5 && (int)(_clock / 0.4) != (int)((_clock + dt) / 0.4)) Act(_clicks.Dequeue());
+        if (_clicks.Count > 0 && _clock > 0.5 && (int)(_clock / 0.4) != (int)((_clock + dt) / 0.4)) Perform(_clicks.Dequeue());
         _clock += dt;
         if (_clock > 1 && _clock - dt > 1) _worstFrame = Mathf.Max(_worstFrame, dt);
         if (_clock > 3) // o começo carrega modelos e materiais
@@ -80,7 +80,7 @@ public partial class Automation : Node
         GetTree().Quit();
     }
 
-    private void Act(string step)
+    private void Perform(string step)
     {
         if (!Enum.TryParse<Key>(step, out var key) || char.IsDigit(step[0]))
         {

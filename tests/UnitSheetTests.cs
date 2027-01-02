@@ -17,7 +17,7 @@ public class UnitSheetTests
     private static string Text(string path) => TestData.Text(path);
 
     private static FigureEntry[] InGame() => [.. Game.Figures.Where(f => f.InGame)];
-    private static string SheetPath(string id) => $"docs/jogo/unidades/{id}.md";
+    private static string SheetPath(string id) => $"docs/conteudo/unidades/{id}.md";
     private static string ModelPath(string id) => $"assets/personagens/{id}/{id}.glb";
 
     [Fact]
@@ -41,7 +41,7 @@ public class UnitSheetTests
     {
         string[] sections = ["Nome", "Conceito", "Atributos", "Habilidades", "Aparência", "Comportamento", "Silhueta", "Animações", "Efeitos e som", "Situação"];
         // Os nomes em negrito das tabelas de atributos.md, fora a dos efeitos.
-        string decided = Regex.Replace(Text("docs/jogo/unidades/atributos.md"), "### Efeitos.*?\n## ", "## ", RegexOptions.Singleline);
+        string decided = Regex.Replace(Text("docs/mecanicas/atributos.md"), "### Efeitos.*?\n## ", "## ", RegexOptions.Singleline);
         string[] attributes = [.. Regex.Matches(decided, @"^\| \*\*(.+?)\*\*", RegexOptions.Multiline).Select(m => m.Groups[1].Value)];
         Assert.True(attributes.Length > 20, "não achei os atributos em atributos.md");
         var missing = new List<string>();

@@ -13,7 +13,8 @@ Ele sempre sai em `build/IronGambit/IronGambit.exe`, que abre o Lab. Não crie o
 ## Projeto
 
 - O dono do projeto não modela nem configura nada à mão: tudo é feito por código.
-- Regras do jogo em `sim` (C# puro, determinístico, com testes em `tests`); visual em `game`; números em `data`.
+- Regras do jogo em `sim` (C# puro, determinístico, com testes em `tests`); visual em `game`; ferramentas do Lab em `lab`; números em `data`. `lab` usa `game`, nunca o contrário.
+- **Documentos:** `docs/mecanicas` tem as regras gerais e não cita raça nem unidade pelo nome; o que é de uma raça ou unidade vai em `docs/conteudo`. `tests/DocsTests.cs` confere isso e as ligações entre arquivos.
 - **Câmera:** as regras de controle do mapa são as mesmas em todo lugar e ficam só em `game/interface/RtsCamera.cs` e `MapControls.cs` (mover e zoom, que a Planta também usa). Tela nova usa essa câmera e informa o que tem (limites, herói, base, mapa grande); não trate tecla nem botão de câmera dentro da tela. F11 é do programa inteiro: `AppKeys.cs`.
 - **Regras padrão, cada assunto em um lugar só** (`tests/StandardsTests.cs` acusa quem sair):
   - cores da interface, dos times, das raças e do mapa: `game/interface/Palette.cs`; a tela usa o nome da cor;

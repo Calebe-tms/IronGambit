@@ -7,11 +7,14 @@ Onde fica cada coisa no IronGambit.
 | Pasta | O que tem |
 |---|---|
 | `abrir` | Atalhos de dois cliques: **Jogar**, **Lab ao vivo** e **Atualizar executavel** |
-| `docs/jogo` | O jogo: [a ideia](jogo/LEIA.md), [primeiro teste](jogo/primeiro-teste.md), `funcionamento`, `racas`, `unidades`, `itens`, `mapas` e [lore](jogo/LORE.md) |
+| `docs` | [A ideia do jogo](LEIA.md) e este mapa |
+| `docs/mecanicas` | As regras gerais: planeta, base, exploração, squad, progressão, atributos, classes e habilidades. Não citam raça nem unidade |
+| `docs/conteudo` | O que existe no mundo: `racas`, `unidades`, `itens`, `mapas` e [lore](conteudo/LORE.md) |
 | `docs/tecnicas` | Como fazemos: [estilo](tecnicas/ESTILO.md), [técnicas de mapa e modelo](tecnicas/TECNICAS.md), [guia da prancha](tecnicas/guia-da-prancha.md), [referência do Mechabellum](tecnicas/referencia-mechabellum.md) |
 | `sim` | Regras e cálculos, sem nada de visual |
 | `data` | Os números: vida, dano, mapas |
-| `game` | Tudo o que aparece na tela |
+| `game` | O que o jogo mostra: batalha, mapas, bonecos, efeitos e peças de interface |
+| `lab` | O IronGambit Lab, a ferramenta de ver e testar. Usa `game`; `game` nunca usa `lab` |
 | `assets` | Modelos e texturas prontos |
 | `tools` | Scripts que geram os modelos, o executável e o Lab ao vivo |
 | `tests` | Testes das regras |
@@ -28,7 +31,7 @@ data (números) → sim (calcula a batalha) → game (desenha o que aconteceu) �
                                                                      tools/blender (gera)
 ```
 
-`game` nunca decide o resultado de uma luta; só mostra o que `sim` calculou.
+`lab` fica por cima de `game`: mostra os mesmos bonecos e batalhas em telas de teste. `game` nunca decide o resultado de uma luta; só mostra o que `sim` calculou.
 
 ## Regras e cálculos
 
@@ -36,19 +39,20 @@ data (números) → sim (calcula a batalha) → game (desenha o que aconteceu) �
 |---|---|
 | Batalha: andar, mirar, atirar, voar, dano e morte | `sim/Battle.cs` |
 | Teste de uma unidade contra outra em um mapa | `sim/Duel.cs` |
-| Teste de ataque do Corredor contra o alvo escolhido | `sim/AttackDrill.cs`, `game/telas/AttackScreen.cs` |
+| Teste de ataque do Corredor contra o alvo escolhido | `sim/AttackDrill.cs`, `lab/testes/AttackScreen.cs` |
 | Números das construções (alvos do teste de ataque) | `data/construcoes.json` |
 | Território (Mapas › Território): base, caminhos, spawners, lugares, colmeia | `data/territorio.json` |
-| Desenho do território visto de cima | `docs/jogo/mapas/planta-territorio.svg`, `tools/planta.ps1`; no Lab: `game/telas/PlanScreen.cs` e `assets/plantas/` |
+| Desenho do território visto de cima | `docs/conteudo/mapas/planta-territorio.svg`, `tools/planta.ps1`; no Lab: `lab/mapas/PlanScreen.cs` e `assets/plantas/` |
 | O que barra a passagem no território e os caminhos do herói | `sim/Territory.cs`, `sim/PathFinder.cs` |
 | Exploração, sem inimigos: o Corredor, névoa, colmeia sorteada; tela e minimapa | `sim/Explore.cs`, `game/telas/TerritoryScreen.cs`, `game/interface/TerritoryMap.cs` |
 | Ficha de uma unidade e a conta do dano | `sim/UnitDef.cs` |
 | Lista única dos atributos, com nome e formato (Lab, comparação e fichas) | `sim/UnitAttribute.cs` |
 | Leitura de tudo o que está em `data` | `sim/GameData.cs`; o jogo usa por `game/dados/GameFiles.cs` |
 | Cores da interface, dos times, das raças e do mapa | `game/interface/Palette.cs` |
-| Regras padrão conferidas por teste | `tests/StandardsTests.cs` |
+| Regras padrão conferidas por teste | código: `tests/StandardsTests.cs`; documentos: `tests/DocsTests.cs` |
+| O que é de quem joga: apelidos, cor do esquadrão e tecnologias escolhidas | `game/dados/Loadout.cs` |
 | Cadastro dos bonecos (raça, papel, classe, se está no jogo) | `data/bonecos.json` |
-| Classes, o que cada uma vence e quem a countera (só o Lab mostra) | `data/classes.json`, explicadas em `docs/jogo/unidades/classes.md` |
+| Classes, o que cada uma vence e quem a countera (só o Lab mostra) | `data/classes.json`, explicadas em `docs/mecanicas/classes.md` |
 | Ações e habilidades de cada boneco e as animações que usam | `data/animacoes.json` |
 | Processo de criar unidade | `.claude/skills/nova-unidade/SKILL.md` |
 | Conferência dos bonecos e tabelas geradas das fichas | `tools/fichas.ps1`, `tests/UnitSheetTests.cs` |
@@ -65,7 +69,7 @@ data (números) → sim (calcula a batalha) → game (desenha o que aconteceu) �
 
 ## Bonecos
 
-O que cada atributo faz, como se explora e como se countera: `docs/jogo/unidades/atributos.md`. As regras das habilidades especiais: `docs/jogo/unidades/habilidades.md`.
+O que cada atributo faz, como se explora e como se countera: `docs/mecanicas/atributos.md`. As regras das habilidades especiais: `docs/mecanicas/habilidades.md`.
 
 Números em `data/units.json`. O código e os shaders ficam em `game/unidades`.
 
@@ -73,7 +77,7 @@ Números em `data/units.json`. O código e os shaders ficam em `game/unidades`.
 |---|---|---|---|---|
 | Corredor (Nhar'ek) | `corredor` | `CorredorView.cs` | `corredor` | `corredor*.py`, da matriz em `assets-originais/corredor` |
 - `tools/blender/animacoes/soldado.glb` emprestava animações aos geradores arquivados.
-- As imagens de referência das unidades ficam em `docs/jogo/unidades/imagens`, com o id do boneco no começo do nome; o Lab as mostra.
+- As imagens de referência das unidades ficam em `docs/conteudo/unidades/imagens`, com o id do boneco no começo do nome; o Lab as mostra.
 - Construções: `BuildingView.cs`.
 - Versões guardadas: `assets/versoes/BONECO/vN` (modelo, números, ficha e, em `fonte`, os geradores e o código visual da época). Só `tools/versionar.ps1` mexe ali.
 - `RawView.cs` toca as animações do arquivo sem o código do boneco.
@@ -85,12 +89,19 @@ Números em `data/units.json`. O código e os shaders ficam em `game/unidades`.
 
 | Pasta em `game` | O que tem |
 |---|---|
-| `telas` | `LabApp.cs` (módulos e barra de cima). **Bonecos:** `Gallery.cs` (filtros), `Showroom.cs` e `Showroom.Panels.cs` (palco e painéis), `StageActor.cs`, `Stage.cs`, `SheetView.cs` e `Markdown.cs` (ficha), `Catalog.cs` (cadastro e versões). **Mapas:** `TerritoryScreen.cs`, `PlanScreen.cs`. **Testes:** `TestField.cs`, `AttackScreen.cs`, `AssetScreen.cs`. Também `BattleView.cs` (desenha a batalha), barras de vida e Lab ao vivo |
+| `telas` | `BattleScreen.cs` (base das telas com batalha), `BattleView.cs` (desenha a batalha), `Bars.cs` (barras de vida), `TerritoryScreen.cs` e `Automation.cs` (verificação automática) |
 | `unidades` | Bonecos, seus shaders e as cores do time |
 | `mapa` | Os mapas em 2D, o chão da bancada de teste, a luz e as construções das unidades |
 | `efeitos` | Tiros, explosões, poeira, destroços e acabamento da luz |
 | `interface` | Câmeras, teclas, peças de interface, janelas, retratos e a paleta de cores |
-| `dados` | A leitura dos arquivos pelo Godot |
+| `dados` | A leitura dos arquivos pelo Godot e as escolhas de quem joga |
+
+| Pasta em `lab` | O que tem |
+|---|---|
+| (raiz) | `LabApp.cs` (módulos e barra de cima), `LiveReload.cs` e `LabState.cs` (Lab ao vivo) |
+| `bonecos` | `Gallery.cs` (filtros), `Showroom.cs` e `Showroom.Panels.cs` (palco e painéis), `Stage.cs`, `StageActor.cs`, `SheetView.cs` e `Markdown.cs` (ficha), `Catalog.cs` (cadastro e versões) |
+| `mapas` | `PlanScreen.cs` (a planta) |
+| `testes` | `TestField.cs`, `AttackScreen.cs`, `AssetScreen.cs` |
 
 ## Cenário
 
@@ -103,11 +114,12 @@ Números em `data/units.json`. O código e os shaders ficam em `game/unidades`.
 
 | O que é | Onde vai |
 |---|---|
-| Boneco | números em `data/units.json`; cadastro em `data/bonecos.json`; código e shader em `game/unidades`, ligados em `UnitModels.cs`; modelo em `assets/personagens/NOME`; gerador em `tools/blender`; ficha em `docs/jogo/unidades/ID.md` |
+| Boneco | números em `data/units.json`; cadastro em `data/bonecos.json`; código e shader em `game/unidades`, ligados em `UnitModels.cs`; modelo em `assets/personagens/NOME`; gerador em `tools/blender`; ficha em `docs/conteudo/unidades/ID.md` |
 | Mapa | posições em `data`; pintura 2D em `game/mapa/FlatMap.cs` |
-| Tela com batalha | `game/telas`, herdando de `BattleScreen` |
+| Tela com batalha | `game/telas`, ou `lab/testes` se for só para testar, herdando de `BattleScreen` |
+| Ferramenta do Lab | `lab`, na pasta do módulo |
 | Peça de interface | `game/interface/Ui.Layout.cs` (lugar) ou `Ui.Inputs.cs` (campo, escolha, medidor) |
 | Técnica que funcionou | `docs/tecnicas/TECNICAS.md` |
-| Decisão de regra | `docs/jogo/funcionamento` |
-| Raça, unidade, item ou planeta | a pasta de mesmo nome em `docs/jogo` |
-| História | `docs/jogo/LORE.md` |
+| Decisão de regra geral | `docs/mecanicas` |
+| Raça, unidade, item ou planeta | a pasta de mesmo nome em `docs/conteudo` |
+| História | `docs/conteudo/LORE.md` |

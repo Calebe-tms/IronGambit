@@ -12,7 +12,7 @@ public static class Format
 }
 
 /// <summary>
-/// Um atributo de unidade, com o nome usado em docs/jogo/unidades/atributos.md. Atributo novo entra só em <see cref="All"/>:
+/// Um atributo de unidade, com o nome usado em docs/mecanicas/atributos.md. Atributo novo entra só em <see cref="All"/>:
 /// o Lab, a comparação e as fichas leem daqui.
 /// </summary>
 /// <param name="Has">Se a unidade tem este atributo; quem não tem fica fora do Lab.</param>

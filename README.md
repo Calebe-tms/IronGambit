@@ -1,6 +1,6 @@
 # IronGambit
 
-Jogo de máquinas de guerra em um futuro em que a humanidade se espalhou pelo espaço (ver [LORE.md](docs/jogo/LORE.md)).
+Jogo de máquinas de guerra em um futuro em que a humanidade se espalhou pelo espaço (ver [LORE.md](docs/conteudo/LORE.md)).
 Em desenvolvimento.
 
 ## Requisitos
@@ -25,9 +25,9 @@ O jogo está sendo reinventado; por enquanto o que abre é o **IronGambit Lab**,
 - **Bonecos:** todos os bonecos, com filtros por raça (o principal), situação, papel, movimento, ataque e versões. Ao abrir um:
   - à esquerda, as versões guardadas, a comparação lado a lado e os botões de teste;
   - no centro, o palco, com as ações do jogo, cada animação do modelo, câmera lenta, linha do tempo, régua de altura e a distância da câmera do jogo. Espaço pausa e Esc volta;
-  - à direita, o resumo com o andamento, a [ficha](docs/jogo/unidades/LEIA.md) completa, as imagens de referência e a comparação dos números.
+  - à direita, o resumo com o andamento, a [ficha](docs/conteudo/unidades/LEIA.md) completa, as imagens de referência e a comparação dos números.
 - **Mapas:** o território em 2D (uns 1,3 km, com névoa de guerra; os pontos estão em `data/territorio.json`) e a planta dele.
-- **Testes:** o campo de teste, onde qualquer boneco ou versão luta contra outro, e os assets de cenário, um a um.
+- **Testes:** o campo de teste, onde qualquer boneco ou versão luta contra outro, o teste de ataque contra um alvo e os assets de cenário, um a um.
 
 #### Versões dos bonecos
 
@@ -51,9 +51,9 @@ Dois cliques em `abrir/Lab ao vivo.cmd` abrem um Lab que fica aberto e se atuali
 - código, dados, modelos e texturas abrem a versão nova por trás e ela troca de lugar com a antiga quando fica pronta, na mesma aba, com o mesmo mapa, as mesmas unidades e a mesma câmera. A luta recomeça;
 - se a mudança tiver erro, a versão anterior continua na tela com o motivo escrito.
 
-Para encerrar, feche o Lab. Ele roda direto da pasta do projeto, não pelo executável: publicar continua valendo e não exige fechá-lo. Quem vigia os arquivos é `tools/lab_ao_vivo.ps1`; a parte dentro do jogo é `game/telas/LiveReload.cs`, e o que cada tela lembra está em `game/telas/LabState.cs`.
+Para encerrar, feche o Lab. Ele roda direto da pasta do projeto, não pelo executável: publicar continua valendo e não exige fechá-lo. Quem vigia os arquivos é `tools/lab_ao_vivo.ps1`; a parte dentro do jogo é `lab/LiveReload.cs`, e o que cada tela lembra está em `lab/LabState.cs`.
 
-Atributos em `data/units.json`; mapas em `data/territorio.json` e `data/vale.json`.
+Atributos em `data/units.json`; o mapa do território em `data/territorio.json`.
 
 ## Testes
 
@@ -78,12 +78,15 @@ Onde fica cada boneco, cálculo e tela: [MAPA-DO-PROJETO.md](docs/MAPA-DO-PROJET
 | Pasta | Conteúdo |
 |---|---|
 | `abrir` | Atalhos: jogar, Lab ao vivo e atualizar o executável |
-| `docs/jogo` | [A ideia do jogo](docs/jogo/LEIA.md), regras, raças, unidades, itens, mapas e lore |
+| `docs` | [A ideia do jogo](docs/LEIA.md) |
+| `docs/mecanicas` | As regras gerais, sem citar raça nem unidade |
+| `docs/conteudo` | Raças, unidades, itens, mapas e lore |
 | `docs/tecnicas` | Estilo visual, técnicas de mapa e de modelo, guia da prancha |
 | `sim` | Regras do combate em C# puro, determinísticas, sem depender do Godot |
-| `game` | Visual, câmera, efeitos e interface |
-| `data` | Atributos das unidades |
-| `tests` | Testes da simulação |
+| `game` | O que o jogo mostra: batalha, mapas, câmera, efeitos e interface |
+| `lab` | O IronGambit Lab: bonecos, planta e telas de teste. Usa `game`; `game` nunca usa o Lab |
+| `data` | Os números: unidades, construções, mapas e tecnologias |
+| `tests` | Testes das regras do jogo, dos dados, dos documentos e da organização do código |
 | `tools` | Scripts que geram os modelos, o executável e o Lab ao vivo |
 | `arquivo` | O que saiu do jogo, guardado fora dele ([como trazer de volta](arquivo/LEIA.md)) |
 | `assets` | Modelos e texturas; autores e licenças em [CREDITS.md](CREDITS.md) |

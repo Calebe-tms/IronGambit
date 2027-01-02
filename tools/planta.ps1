@@ -1,8 +1,8 @@
 ﻿# Desenha a planta de um territorio (SVG) e mede as caminhadas pelos caminhos.
-# Entrada: data/territorio.json (o mesmo que o jogo le). Saida: docs/jogo/mapas/planta-territorio.svg e a imagem do Lab.
+# Entrada: data/territorio.json (o mesmo que o jogo le). Saida: docs/conteudo/mapas/planta-territorio.svg e a imagem do Lab.
 $ErrorActionPreference = 'Stop'
 [Threading.Thread]::CurrentThread.CurrentCulture = [Globalization.CultureInfo]::InvariantCulture
-$pasta = "$(Split-Path $PSScriptRoot -Parent)\docs\jogo\mapas"
+$pasta = "$(Split-Path $PSScriptRoot -Parent)\docs\conteudo\mapas"
 $m = Get-Content "$(Split-Path $PSScriptRoot -Parent)\data\territorio.json" -Raw -Encoding UTF8 | ConvertFrom-Json
 
 $pos = @{}

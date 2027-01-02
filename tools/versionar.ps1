@@ -18,7 +18,7 @@ $cadastro = (Read-Utf8 "$raiz\data\bonecos.json" | ConvertFrom-Json) | Where-Obj
 if (-not $cadastro) { throw "Boneco sem cadastro em data/bonecos.json: $Boneco" }
 $pasta = "$raiz\assets\versoes\$Boneco"
 $modelo = "$raiz\assets\personagens\$Boneco\$Boneco.glb"
-$ficha = "$raiz\docs\jogo\unidades\$Boneco.md"
+$ficha = "$raiz\docs\conteudo\unidades\$Boneco.md"
 
 # O bloco { ... } da unidade, com a formatação original.
 function Get-Block([string]$arquivo, [string]$id) {

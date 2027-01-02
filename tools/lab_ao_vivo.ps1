@@ -1,5 +1,5 @@
 ﻿# Lab ao vivo: deixa o Lab aberto e o atualiza sozinho quando algo muda no projeto.
-#   shaders                          -> trocados na hora pelo próprio Lab (game/telas/LiveReload.cs)
+#   shaders                          -> trocados na hora pelo próprio Lab (lab/LiveReload.cs)
 #   código, dados, modelos, texturas -> abre a versão nova por trás; a antiga só fecha quando a nova está pronta
 # Termina quando a janela do Lab é fechada. Conversa com o jogo por arquivos em .godot/ao_vivo.
 param([string[]]$Extra = @()) # opções a mais para o Lab, como --tab=campo
@@ -52,9 +52,9 @@ function Show-Notice([string]$texto) {
 function Get-Snapshot {
     $fotos = @{}
     $arquivos = @(Get-Item "$raiz\project.godot", "$raiz\IronGambit.csproj")
-    $arquivos += Get-ChildItem "$raiz\game", "$raiz\data", "$raiz\assets" -Recurse -File
+    $arquivos += Get-ChildItem "$raiz\game", "$raiz\lab", "$raiz\data", "$raiz\assets" -Recurse -File
     $arquivos += Get-ChildItem "$raiz\sim" -File
-    $arquivos += Get-ChildItem "$raiz\docs\jogo\unidades" -Recurse -File
+    $arquivos += Get-ChildItem "$raiz\docs\conteudo\unidades" -Recurse -File
     foreach ($a in $arquivos) {
         if ($a.Extension -in '.cs', '.csproj', '.json', '.md', '.txt', '.tscn', '.godot', '.glb', '.gltf', '.res', '.png', '.jpg', '.hdr', '.wav', '.ogg') {
             $fotos[$a.FullName] = $a.LastWriteTimeUtc.Ticks
@@ -109,7 +109,7 @@ function Open-Lab {
         if ($estado.WindowMode -eq 'Maximized') { $opcoes += '--maximized' }
         if ($estado.WindowMode -in 'Fullscreen', 'ExclusiveFullscreen') { $opcoes += '--fullscreen' }
     }
-    $opcoes += 'res://game/telas/LabApp.tscn', '--', '--ao-vivo'
+    $opcoes += 'res://lab/LabApp.tscn', '--', '--ao-vivo'
     if ($antiga -ne [IntPtr]::Zero -and $emUso -ne $antiga) { $opcoes += "--foco=$emUso" }
     $opcoes += $Extra
     $p = Start-Process $godot -ArgumentList $opcoes -PassThru
